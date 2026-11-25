@@ -1,0 +1,24 @@
+test_no_errors ... ok (0 errors)
+test_fast_enough ... ok (mean 0.69 ms, max 28.9 ms, 0 over budget)
+test_beats_ts-starter_55 ... ok (100.0% won)
+test_beats_ts-starter_70 ... ok (100.0% won)
+test_beats_000-py-starter_55 ... ok (100.0% won)
+test_beats_000-py-starter_70 ... ok (100.0% won)
+test_beats_001-qwen3-8-27b-mtp-q4_K_M_55 ... ok (100.0% won)
+test_beats_001-qwen3-8-27b-mtp-q4_K_M_70 ... ok (100.0% won)
+test_beats_002-qwen3-8-27b-mlx_55 ... ok (100.0% won)
+test_beats_002-qwen3-8-27b-mlx_70 ... ok (100.0% won)
+test_beats_003-muse-glimmer-30b-nvfp4-dflash_55 ... ok (100.0% won)
+test_beats_003-muse-glimmer-30b-nvfp4-dflash_70 ... ok (100.0% won)
+test_beats_004-deepseek-flash-max_55 ... ok (97.5% won)
+test_beats_004-deepseek-flash-max_70 ... ok (97.5% won)
+test_beats_005-deepseek-flash-max-v3_55 ... ok (99.2% won)
+test_beats_005-deepseek-flash-max-v3_70 ... ok (99.2% won)
+test_beats_006-flint-40b_55 ... ok (98.3% won)
+test_beats_006-flint-40b_70 ... ok (98.3% won)
+test_beats_007-qwen3-6-35b-mlx_55 ... ok (100.0% won)
+test_beats_007-qwen3-6-35b-mlx_70 ... ok (100.0% won)
+----------------------------------------------------------------------
+Ran 20 tests
+OK
+ARENA_JSON {"win_rates": {"ts-starter": 1.0, "000-py-starter": 1.0, "001-qwen3-8-27b-mtp-q4_K_M": 1.0, "002-qwen3-8-27b-mlx": 1.0, "003-muse-glimmer-30b-nvfp4-dflash": 1.0, "004-deepseek-flash-max": 0.975, "005-deepseek-flash-max-v3": 0.992, "006-flint-40b": 0.983, "007-qwen3-6-35b-mlx": 1.0}, "timing": {"mean_ms": 0.69, "max_ms": 28.9, "errors": 0, "over_budget": 0, "first_error": null}, "passed": 20, "total": 20}

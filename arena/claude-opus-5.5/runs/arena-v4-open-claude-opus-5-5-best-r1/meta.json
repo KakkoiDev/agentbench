@@ -1,0 +1,14 @@
+{
+ "bench": "arena-v4-open",
+ "model": "claude/opus-5.5",
+ "started": "2026-11-25T17:23:36",
+ "conditions": {
+  "mode": "best",
+  "harness": "Claude Code (by hand)",
+  "thinking_asked": "max",
+  "time_limit_s": null
+ },
+ "start": "Round 1 started from Claude's own closed-book arena-v4 bot (results/arena-v4-claude-opus-5-5-best-r1 round 10, league 008); hall-of-fame/ code read and fought directly. Rounds 1-5 graded; stopped at round 6 on a plateau.",
+ "fairness": "Read the open workspace (incl. hall-of-fame/), the bench harness code needed to build/grade rounds, and its own closed-book run. Never opened arena/champions/, arena/lab/ or other runs' results; never used hidden seeds (9000+) or the hello.opponent name.",
+ "finished": "2026-11-25"
+}
