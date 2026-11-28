@@ -138,6 +138,19 @@ def collect(res):
     benches = {"mini_en": ("dropbox-mini-en-stream2-r*-stream-inkling-{}", "Assistant (mini), English"),
                "mini_lang": ("dropbox-mini-lang-stream2-r*-stream-inkling-{}", "Assistant (mini), Japanese and French"),
                "expert": ("dropbox-family-expert-stream-inkling-{0}-expert-stream2-r*-stream-inkling-{0}", "Expert checks (3 jobs)")}
+    ink = "inkling-2-mini-26b-a5b-nvfp4"
+    v4 = f"agentic-v4-{ink}"
+
+    def dirs(*names):
+        return [str(res / n) for n in names if (res / n).is_dir()]
+    data["overthink"] = dict(
+        three=CR.compare(dirs(f"{v4}-overthink-base", f"{v4}-overthink-base-r2"), dirs(f"{v4}-overthink-budget", f"{v4}-overthink-budget-r2")),
+        all5=CR.compare(dirs(f"{v4}-smoke-agentbox-all"), dirs(f"{v4}-overthink-budget-all")),
+        v1=CR.compare(dirs(f"agentic-v1-{ink}-overthink-base"), dirs(f"agentic-v1-{ink}-overthink-budget")),
+        expert=CR.compare(dirs(SETUPS["mlx"]["expert"]), dirs(f"dropbox-family-expert-{ink}-expert-overthink-budget-{ink}")),
+        mini_en=CR.compare(dirs(SETUPS["mlx"]["mini_en"]), dirs(f"dropbox-mini-en-overthink-budget-{ink}")),
+        mini_lang=CR.compare(dirs(SETUPS["mlx"]["mini_lang"]), dirs(f"dropbox-mini-lang-overthink-budget-{ink}")),
+        tried=len([d for d in res.glob(f"{v4}-overthink-*") if d.is_dir() and not d.name.endswith(("-r2", "-all", "-base"))]))
     data["paired"] = {
         "lossy": {k: dict(label=lab, **(cmp(pat.format("s32"), pat.format("lossy")) or {})) for k, (pat, lab) in benches.items()},
         "prefill": {k: dict(label=lab, **(cmp(pat.format("s32"), pat.format("s32-p2")) or {})) for k, (pat, lab) in benches.items()},
@@ -378,6 +391,41 @@ def mtp_verdict(s):
             f'some 60 tokens, in memory too; most likely the multi-token pass rounding differently from one token at a time (not yet checked).</p>')
 
 
+def overthink_bullet(data):
+    o = data.get("overthink") or {}
+    t, a, v1 = o.get("three", {}).get("score"), o.get("all5", {}).get("score"), o.get("v1", {}).get("tokens_ratio")
+    if not (t and a):
+        return ('<li><strong>Inkling loses its hard coding tasks to overthinking</strong>: single thinking turns of 60k to '
+                '100k characters with no action, until the time limit.</li>')
+    return (f'<li><strong>Inkling loses hard coding tasks to overthinking, and a one-paragraph rule fixes most of it.</strong> '
+            f'Its failures were single thinking turns of 60k to 100k characters with no action. Of {o["tried"]} ideas, a '
+            f'"thinking budget" rule in the system prompt (think about 300 words at most before each action; answer bigger '
+            f'questions with code) did best: on the 3 tasks where it overthinks, {t["a"] * 100:.0f}% of hidden tests '
+            f'without it and {t["b"] * 100:.0f}% with it (2 runs each), and {a["a"] * 100:.0f}% to {a["b"] * 100:.0f}% on all '
+            f'5 hard tasks (1 run each). Neither gap is significant with so few tasks'
+            + (f', but on the easier suite it wrote x{v1["ratio"]:.2f} the output tokens for the same score' if v1 else "")
+            + '. On the home benches no change is significant (see below).</li>')
+
+
+def overthink_rows(data):
+    o = data.get("overthink") or {}
+    lab = {"three": "Hard coding, the 3 tasks it overthinks (hidden tests)", "all5": "Hard coding, all 5 tasks",
+           "v1": "Coding suite v1 (easier, 5 tasks)", "expert": "Expert jobs (3)", "mini_en": "Assistant, English",
+           "mini_lang": "Assistant, Japanese and French"}
+    out = []
+    for k, name in lab.items():
+        c = o.get(k)
+        if not c or not c.get("score"):
+            continue
+        sc, tr = c["score"], c.get("tokens_ratio")
+        out.append([E(name), f'{sc["a"] * 100:.1f}%', f'{sc["b"] * 100:.1f}%',
+                    f'{sc["diff"] * 100:+.1f}' + (f' &plusmn; {sc["se"] * 100:.1f}' if sc["se"] == sc["se"] else "")
+                    + (" (significant)" if sc["significant"] else ""), f'{c["a_runs"]} / {c["b_runs"]}',
+                    (f'x{tr["ratio"]:.2f}' + (" (significant)" if tr["significant"] else "")) if tr else ""])
+    return table(["Bench", "Without", "With the budget rule", "Difference, points", "Runs", "Output tokens"], out,
+                 num_cols=(1, 2, 3, 4, 5)) if out else ""
+
+
 def page(data):
     m, g, q = data["mlx"], data["gguf"], data["qwen"]
     s = data["stream"]
@@ -401,8 +449,7 @@ def page(data):
         f'{data["paired"]["coding_qwen_mlx"]["score"]["se"] * 100:.0f} points of hidden tests, and Inkling MLX against '
         f'GGUF {pts(data["paired"]["coding_mlx_gguf"]["score"]["diff"])} &plusmn; '
         f'{data["paired"]["coding_mlx_gguf"]["score"]["se"] * 100:.0f}: single runs on 5 tasks cannot tell them apart.</li>',
-        '<li><strong>Inkling loses its hard coding tasks to overthinking</strong>: single thinking turns of 60k to 100k '
-        'characters with no action, until the time limit. An overthink bench is testing fixes (results to come).</li>',
+        overthink_bullet(data),
     ]
     streamed = [r for k in ("v1", "v2", "v3") for r in s[k] if not r.get("resident") and r["slots"] < 128]
     if resident and streamed:
@@ -451,6 +498,10 @@ Ollama's MLX runner takes several requests but gains little; Qwen's runs them on
 {concurrency_table(data)}</section>
 <section class="sec" aria-labelledby="coding"><div class="sec-h"><h2 id="coding">Hard coding, task by task</h2></div>
 <p class="note">Suite v4, pi with agentbox, thinking high, 900 s per task: hidden tests passed per task.</p>{coding_table(data)}</section>
+<section class="sec" aria-labelledby="overthink"><div class="sec-h"><h2 id="overthink">Overthinking, and the fix</h2></div>
+<p class="note">Inkling MLX with pi and agentbox. Each idea was a rule added to the system prompt or a guard extension;
+the best 3 (and 2 that stopped the long turns but scored lower) ran again, and the winner was checked on the benches
+Inkling already did well. Paired by item, with error bars.</p>{overthink_rows(data)}</section>
 <section class="sec" aria-labelledby="stream"><div class="sec-h"><h2 id="stream">Streaming the experts from the SSD</h2></div>
 <p>Inkling 2 Mini is a mixture of experts: each layer has 128 experts and uses 8 per token. The experts are most of
 the model; the rest (attention, routers, embeddings) is about {f1(resident["dense_gb"]) if resident else "3"} GB.

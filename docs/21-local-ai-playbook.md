@@ -5,7 +5,7 @@ translator, a transcriber and an image reader, all on one Mac mini (Apple M6, 32
 It reports what we measured, how, and how far each result can be trusted.
 
 <!-- generated:stats -->
-> **365 bench runs** (17 more set aside, with the reason) across 13 benches and 29 models, 2026-11-14 to 2026-11-22. The coding-agent runs alone took 53 hours.
+> **530 bench runs** (75 more set aside, with the reason) across 16 benches and 41 models, 2026-11-14 to 2026-11-28. The coding-agent runs alone took 109 hours.
 <!-- /generated:stats -->
 
 **Reading the numbers.** Every number in this document is generated from the bench results by
@@ -48,7 +48,7 @@ planned by what a model takes once loaded, not by its download size**.
 <!-- generated:machine -->
 | Chip | Memory | macOS | Ollama | pi (coding agent) |
 |---|---|---|---|---|
-| Apple M6 | 32 GB | 27.0.1 | 0.40.16 | 1.1.0 |
+| Apple M6 | 32 GB | 27.0.1 | 0.40.18 | 1.1.0 |
 <!-- /generated:machine -->
 
 **Words used here.** *Thinking* is the model reasoning privately before it answers (Ollama's `think`;
@@ -172,9 +172,9 @@ the model the family's folder as its home; **v3.1** adds one rule after the 12B 
 <!-- generated:f_harness -->
 | Family jobs passed | No harness | v2 | v3 | v3.1 |
 |---|---|---|---|---|
-| gpt-oss 20B | 6/12 | 7/6 of 12 | 8/8 of 12 | — |
+| gpt-oss 20B | 6/12 | 7/6 of 12 | 11/8/8 of 12 | — |
 | e4b + gpt-oss | 8/7 of 12 | 7/9 of 12 | 9/10 of 12 | — |
-| qwen3.8 27B | 10/12 of 12 | 12/12 of 12 | 12/12 of 12 | 12/12 |
+| qwen3.8 27B | 10/12 of 12 | 12/12 of 12 | 12/12/12 of 12 | 12/12 |
 | gemma4 12B | 12/12/12/12/11 of 12 | — | 11/11/12 of 12 | 11/12/12/12/12 of 12 |
 <!-- /generated:f_harness -->
 
@@ -305,16 +305,20 @@ likely still in macOS's file cache; a load from a cold disk would take longer.
 <!-- generated:f_memory -->
 | Model | Download (GB) | Loaded (GB) | Context (tokens) | Seconds to load and answer one word |
 |---|---|---|---|---|
-| bonsai-2:27b | 8.3 | 8.2 | 8192 | — |
+| bonsai-2:27b | — | 8.2 | 8192 | — |
 | flint:40b | 22.0 | 22.8 | 8192 | — |
-| gemma4:12b-mlx | 7.7 | 8.4 | 8192 | 2.3 |
-| gemma4:26b-mlx | 18.0 | 18.8 | 8192 | — |
+| gemma4:12b-mlx | — | 8.4 | 8192 | 2.3 |
+| gemma4:26b | 16.0 | 16.6 | 8192 | — |
+| gemma4:26b-mlx | — | 18.8 | 8192 | — |
 | gemma4:31b-mlx | 19.0 | 21.4 | 8192 | — |
 | gemma4:e2b-mlx | 7.5 | 7.4 | 8192 | — |
 | gemma4:e4b-mlx | 9.5 | 9.5 | 8192 | 3.3 |
-| gpt-oss:20b | 13.0 | 12.9 | 8192 | 5.8 |
+| gpt-oss:20b | — | 12.9 | 8192 | 5.8 |
+| huihui_ai/Qwen3.8-abliterated:27b | 17.0 | 16.5 | 8192 | — |
+| inkling-2-mini:26b-a5b-iq4_NL | 18.0 | 18.8 | 8192 | — |
+| inkling-2-mini:26b-a5b-nvfp4 | 20.0 | 22.9 | 8192 | — |
 | muse-glimmer:30b-nvfp4-dflash | 19.0 | 19.4 | 8192 | — |
-| nemotron-3.5-lightning:30b-a3b-mlx | 19.0 | 19.2 | 8192 | — |
+| nemotron-3.5-lightning:30b-a3b-mlx | — | 19.2 | 8192 | — |
 | qwen3-vl:8b-instruct | 6.2 | 6.3 | 8192 | — |
 | qwen3.6:35b-mlx | 23.0 | 23.3 | 8192 | — |
 | qwen3.8:27b-dflash2-nvfp4 | 19.0 | 20.1 | 8192 | — |
@@ -389,6 +393,33 @@ this run and is being measured again.
 | omlx/qwen3.8-27b-oq3h-mtp | first request | 4751 | 16.3 | 600 | 37.97 | 54.27 |
 | omlx/qwen3.8-27b-oq3h-mtp | same system prompt again | 4753 | 3.02 | 600 | 39.45 | 42.48 |
 | omlx/qwen3.8-27b-oq3h-mtp | asked for a terse answer | 4760 | 2.76 | 485 | 31.73 | 34.49 |
+| gemma4:26b | first request | 4828 | 2.84 | 605 | 12.44 | 15.3 |
+| gemma4:26b | same system prompt again | 4830 | 0.21 | 651 | 13.14 | 13.35 |
+| gemma4:26b | asked for a terse answer | 4838 | 2.85 | 48 | 1.13 | 3.99 |
+| huihui_ai/Qwen3.8-abliterated:27b | first request | 4715 | 6.36 | 61 | 3.95 | 10.32 |
+| huihui_ai/Qwen3.8-abliterated:27b | same system prompt again | 4717 | 6.07 | 1068 | 77.39 | 83.47 |
+| huihui_ai/Qwen3.8-abliterated:27b | asked for a terse answer | 4724 | 6.04 | 51 | 4.14 | 10.19 |
+| mtplx/bonsai-2-27b | first request | 4713 | 2.77 | 452 | 17.58 | 20.35 |
+| mtplx/bonsai-2-27b | same system prompt again | 4715 | 0.67 | 600 | 22.91 | 23.58 |
+| mtplx/bonsai-2-27b | asked for a terse answer | 4722 | 0.49 | 218 | 7.97 | 8.46 |
+| inkling-2-mini:26b-a5b-nvfp4 | first request | 4718 | 0.86 | 326 | 11.38 | 12.25 |
+| inkling-2-mini:26b-a5b-nvfp4 | same system prompt again | 4720 | 0.87 | 331 | 11.64 | 12.54 |
+| inkling-2-mini:26b-a5b-nvfp4 | asked for a terse answer | 4726 | 0.9 | 157 | 5.93 | 6.86 |
+| slotstream/qwen3.8-flash-next:4bit | first request | 4715 | 37.57 | 374 | 46.5 | 84.07 |
+| slotstream/qwen3.8-flash-next:4bit | same system prompt again | 4717 | 11.46 | 265 | 38.27 | 49.72 |
+| slotstream/qwen3.8-flash-next:4bit | asked for a terse answer | 4724 | 12.52 | 47 | 8.22 | 20.74 |
+| ds4/qwen3.8-flash-next-q2 | first request | 4751 | 14.72 | 600 | 55.88 | 70.6 |
+| ds4/qwen3.8-flash-next-q2 | same system prompt again | 4753 | 14.61 | 600 | 58.97 | 73.58 |
+| ds4/qwen3.8-flash-next-q2 | asked for a terse answer | 4760 | 14.72 | 450 | 46.2 | 60.93 |
+| inkling-2-mini:26b-a5b-iq4_NL | first request | 4718 | 2.97 | 252 | 9.91 | 12.9 |
+| inkling-2-mini:26b-a5b-iq4_NL | same system prompt again | 4720 | 0.28 | 361 | 14.46 | 14.75 |
+| inkling-2-mini:26b-a5b-iq4_NL | asked for a terse answer | 4726 | 2.76 | 214 | 8.62 | 11.4 |
+| mlxlm/nanbeige4.3-33b-4bit | first request | 4826 | 22.36 | 600 | 80.19 | 102.54 |
+| mlxlm/nanbeige4.3-33b-4bit | same system prompt again | 4828 | 0.76 | 600 | 79.36 | 80.12 |
+| mlxlm/nanbeige4.3-33b-4bit | asked for a terse answer | 4835 | 1.22 | 426 | 56.34 | 57.56 |
+| ds4/deepseek-v4.1-flash-q2 | first request | 4510 | 86.08 | 600 | 148.38 | 234.46 |
+| ds4/deepseek-v4.1-flash-q2 | same system prompt again | 4512 | 86.55 | 600 | 162.32 | 248.87 |
+| ds4/deepseek-v4.1-flash-q2 | asked for a terse answer | 4518 | 83.75 | 236 | 68.41 | 152.16 |
 
 Several requests at once, each writing exactly 256 tokens:
 
@@ -403,6 +434,9 @@ Several requests at once, each writing exactly 256 tokens:
 | gemma4:12b-mlx | 1 | 8.5 | 256 | 30.1 |
 | gemma4:12b-mlx | 2 | 16.86 | 512 | 30.4 |
 | gemma4:12b-mlx | 4 | 33.45 | 1024 | 30.6 |
+| gemma4:26b | 1 | 5.37 | 256 | 47.7 |
+| gemma4:26b | 2 | 10.4 | 512 | 49.2 |
+| gemma4:26b | 4 | 20.85 | 1024 | 49.1 |
 | gemma4:26b-mlx | 1 | 6.74 | 256 | 38.0 |
 | gemma4:26b-mlx | 2 | 13.33 | 512 | 38.4 |
 | gemma4:26b-mlx | 4 | 26.31 | 1024 | 38.9 |
@@ -418,6 +452,15 @@ Several requests at once, each writing exactly 256 tokens:
 | gpt-oss:20b | 1 | 2.36 | 81 | 34.3 |
 | gpt-oss:20b | 2 | 7.94 | 293 | 36.9 |
 | gpt-oss:20b | 4 | 10.78 | 396 | 36.7 |
+| huihui_ai/Qwen3.8-abliterated:27b | 1 | 5.37 | 50 | 9.3 |
+| huihui_ai/Qwen3.8-abliterated:27b | 2 | 40.66 | 512 | 12.6 |
+| huihui_ai/Qwen3.8-abliterated:27b | 4 | 53.76 | 615 | 11.4 |
+| inkling-2-mini:26b-a5b-iq4_NL | 1 | 10.65 | 256 | 24.0 |
+| inkling-2-mini:26b-a5b-iq4_NL | 2 | 36.67 | 512 | 14.0 |
+| inkling-2-mini:26b-a5b-iq4_NL | 4 | 44.69 | 1024 | 22.9 |
+| inkling-2-mini:26b-a5b-nvfp4 | 1 | 9.87 | 256 | 25.9 |
+| inkling-2-mini:26b-a5b-nvfp4 | 2 | 16.31 | 512 | 31.4 |
+| inkling-2-mini:26b-a5b-nvfp4 | 4 | 30.53 | 1024 | 33.5 |
 | muse-glimmer:30b-nvfp4-dflash | 1 | 15.09 | 256 | 17.0 |
 | muse-glimmer:30b-nvfp4-dflash | 2 | 25.48 | 457 | 17.9 |
 | muse-glimmer:30b-nvfp4-dflash | 4 | 56.18 | 958 | 17.1 |
@@ -492,10 +535,7 @@ These follow from the findings above; the in-progress work below may change them
 | Model | Download size (GB) |
 |---|---|
 | gemma4:e4b-mlx | 9.5 |
-| gpt-oss:20b | 13.0 |
 | qwen3.8:27b-mlx | 18.0 |
-| gemma4:26b-mlx | 18.0 |
-| gemma4:12b-mlx | 7.7 |
 <!-- /generated:sizes -->
 
 ### Coding agent: models
@@ -568,16 +608,25 @@ the extensions were tuned.
 <!-- generated:assistant -->
 | Test | Model | Setup | Passed (each run) | Seconds per request |
 |---|---|---|---|---|
+| assistant-en | bonsai-2:27b | one model, harness v3.2 | 14/14 | 34.3 |
+| assistant-en | deepseek/flash-max | one model | 14/14 of 14 | 2.4 |
+| assistant-en | deepseek/flash-off | one model | 13/14 | 2.1 |
 | assistant-en | flint:40b | one model, harness v3.2 | 14/14 | 60.0 |
 | assistant-en | gemma4:12b-mlx | one model | 14/14/14/14 of 14 | 7.0 |
 | assistant-en | gemma4:12b-mlx | one model, 3 at once | 14/14 | 18.8 |
-| assistant-en | gemma4:12b-mlx | one model, harness v3 | 14/14 | 12.1 |
+| assistant-en | gemma4:12b-mlx | one model, harness v3 | 14/14 of 14 | 13.45 |
 | assistant-en | gemma4:12b-mlx | one model, harness v3.1 | 14/14/14 of 14 | 14.57 |
 | assistant-en | gemma4:12b-mlx | one model, harness v3.2 | 14/14 | 14.4 |
+| assistant-en | gemma4:26b | one model, harness v3 | 14/14 | 17.0 |
+| assistant-en | gemma4:26b | one model, harness v3.2 | 14/14 | 61.3 |
 | assistant-en | gemma4:26b-mlx | one model | 13/14 | 11.4 |
+| assistant-en | gemma4:26b-mlx | one model, harness v3 | 14/14 | 48.7 |
 | assistant-en | gemma4:26b-mlx | one model, harness v3.2 | 14/14 | 17.7 |
+| assistant-en | gemma4:31b-mlx | one model, harness v3 | 14/14 | 49.9 |
+| assistant-en | gemma4:31b-mlx | one model, harness v3.2 | 14/14 | 36.3 |
 | assistant-en | gemma4:e4b-mlx | one model | 12/14 | 2.5 |
 | assistant-en | gemma4:e4b-mlx | one model, 3 at once | 14/14 | 6.8 |
+| assistant-en | gemma4:e4b-mlx | one model, harness v3 | 13/14 | 2.8 |
 | assistant-en | gemma4:e4b-mlx | one model, harness v3.2 | 14/14 | 2.9 |
 | assistant-en | gemma4:e4b-mlx | routed to gpt-oss:20b | 14/13 of 14 | 4.75 |
 | assistant-en | gemma4:e4b-mlx | routed to gpt-oss:20b, 3 at once | 14/14 | 10.4 |
@@ -585,63 +634,99 @@ the extensions were tuned.
 | assistant-en | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v3 | 14/14 | 8.9 |
 | assistant-en | gpt-oss:20b | one model | 14/14 | 6.5 |
 | assistant-en | gpt-oss:20b | one model, 3 at once | 14/14 | 13.8 |
+| assistant-en | gpt-oss:20b | one model, harness v3 | 13/14 | 10.5 |
 | assistant-en | gpt-oss:20b | one model, harness v3.2 | 14/14 | 10.2 |
+| assistant-en | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 13/14 | 13.1 |
+| assistant-en | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 14/14 | 13.9 |
+| assistant-en | inkling-2-mini:26b-a5b-nvfp4 | one model | 14/14 | 9.0 |
 | assistant-en | mtplx/bonsai-2-27b | one model, harness v3.2 | 13/14 | 24.5 |
 | assistant-en | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 14/14 | 14.4 |
 | assistant-en | mtplx/qwen3.8-27b-optimized | one model, harness v3.2 | 14/14 | 14.7 |
 | assistant-en | muse-glimmer:30b-nvfp4-dflash | one model, harness v3.1 | 13/14 | 113.4 |
 | assistant-en | muse-glimmer:30b-nvfp4-dflash | one model, harness v3.2 | 14/14 | 64.5 |
+| assistant-en | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3 | 14/14 | 32.3 |
 | assistant-en | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3.2 | 14/14 | 9.8 |
 | assistant-en | omlx/qwen3.8-27b-oq3h-mtp | one model, harness v3.2 | 14/14 | 18.1 |
+| assistant-en | qwen3.6:35b-mlx | one model, harness v3 | 14/14 | 107.0 |
 | assistant-en | qwen3.6:35b-mlx | one model, harness v3.1 | 14/14 | 58.5 |
 | assistant-en | qwen3.6:35b-mlx | one model, harness v3.2 | 14/14 | 153.3 |
 | assistant-en | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.1 | 14/14 | 16.0 |
 | assistant-en | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.2 | 14/14 | 13.0 |
 | assistant-en | qwen3.8:27b-mlx | one model | 14/14 | 10.2 |
 | assistant-en | qwen3.8:27b-mlx | one model, harness v2 | 14/14 | 10.8 |
-| assistant-en | qwen3.8:27b-mlx | one model, harness v3 | 14/14 | 15.1 |
+| assistant-en | qwen3.8:27b-mlx | one model, harness v3 | 14/14 of 14 | 13.7 |
 | assistant-en | qwen3.8:27b-mlx | one model, harness v3.2 | 14/14 | 10.4 |
 | assistant-en | qwen3.8:27b-mtp-q4_K_M | one model, harness v3.1 | 14/14 | 80.2 |
 | assistant-en | qwen3.8:27b-mtp-q4_K_M | one model, harness v3.2 | 13/14 | 11.6 |
+| assistant-en | stream/inkling-lossy | one model | 14/14/14 of 14 | 231.73 |
+| assistant-en | stream/inkling-s32 | one model | 14/14/14 of 14 | 169.0 |
+| assistant-en | stream/inkling-s32-p2 | one model | 14/14 of 14 | 69.6 |
+| assistant-en | stream/inkling-s32-sub | one model | 14/14 | 181.7 |
+| assistant-lang | bonsai-2:27b | one model, harness v3.2 | 8/8 | 52.1 |
+| assistant-lang | deepseek/flash-max | one model | 8/8 of 8 | 2.0 |
+| assistant-lang | deepseek/flash-off | one model | 8/8 | 5.4 |
 | assistant-lang | flint:40b | one model, harness v3.2 | 8/8 | 8.2 |
 | assistant-lang | gemma4:12b-mlx | one model | 8/7/8/8 of 8 | 8.62 |
-| assistant-lang | gemma4:12b-mlx | one model, harness v3 | 8/8 | 20.1 |
+| assistant-lang | gemma4:12b-mlx | one model, harness v3 | 8/8 of 8 | 52.7 |
 | assistant-lang | gemma4:12b-mlx | one model, harness v3.1 | 7/8/8 of 8 | 18.73 |
 | assistant-lang | gemma4:12b-mlx | one model, harness v3.2 | 8/8 | 84.2 |
+| assistant-lang | gemma4:26b | one model, harness v3 | 8/8 | 8.1 |
+| assistant-lang | gemma4:26b | one model, harness v3.2 | 8/8 | 9.8 |
 | assistant-lang | gemma4:26b-mlx | one model | 7/8 | 13.6 |
+| assistant-lang | gemma4:26b-mlx | one model, harness v3 | 8/8 | 12.3 |
 | assistant-lang | gemma4:26b-mlx | one model, harness v3.2 | 8/8 | 11.8 |
+| assistant-lang | gemma4:31b-mlx | one model, harness v3 | 8/8 | 37.5 |
+| assistant-lang | gemma4:31b-mlx | one model, harness v3.2 | 8/8 | 39.4 |
 | assistant-lang | gemma4:e4b-mlx | one model | 7/8 | 3.0 |
+| assistant-lang | gemma4:e4b-mlx | one model, harness v3 | 8/8 | 3.5 |
 | assistant-lang | gemma4:e4b-mlx | one model, harness v3.2 | 7/8 | 3.9 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b | 6/6/5 of 8 | 5.87 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, 3 at once | 7/8 | 13.4 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v2 | 5/8 | 5.6 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v3 | 6/8 | 10.8 |
 | assistant-lang | gpt-oss:20b | one model | 7/8 | 8.7 |
+| assistant-lang | gpt-oss:20b | one model, harness v3 | 8/8 | 10.5 |
 | assistant-lang | gpt-oss:20b | one model, harness v3.2 | 7/8 | 11.6 |
+| assistant-lang | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 8/8 | 11.9 |
+| assistant-lang | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 7/8 | 14.5 |
+| assistant-lang | inkling-2-mini:26b-a5b-nvfp4 | one model | 8/8 | 9.0 |
 | assistant-lang | mtplx/bonsai-2-27b | one model, harness v3.2 | 8/8 | 28.1 |
 | assistant-lang | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 8/8 | 15.2 |
 | assistant-lang | mtplx/qwen3.8-27b-optimized | one model, harness v3.2 | 8/8 | 11.0 |
 | assistant-lang | muse-glimmer:30b-nvfp4-dflash | one model, harness v3.2 | 8/8 | 34.7 |
+| assistant-lang | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3 | 8/8 | 10.5 |
 | assistant-lang | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3.2 | 8/8 | 9.2 |
 | assistant-lang | omlx/qwen3.8-27b-oq3h-mtp | one model, harness v3.2 | 8/8 | 28.2 |
+| assistant-lang | qwen3.6:35b-mlx | one model, harness v3 | 7/8 | 244.5 |
 | assistant-lang | qwen3.6:35b-mlx | one model, harness v3.1 | 6/8 | 16.3 |
 | assistant-lang | qwen3.6:35b-mlx | one model, harness v3.2 | 8/8 | 102.4 |
 | assistant-lang | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.1 | 7/8 | 10.7 |
 | assistant-lang | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.2 | 8/8 | 14.2 |
 | assistant-lang | qwen3.8:27b-mlx | one model | 8/8 of 8 | 13.0 |
 | assistant-lang | qwen3.8:27b-mlx | one model, harness v2 | 8/8 | 12.6 |
-| assistant-lang | qwen3.8:27b-mlx | one model, harness v3 | 8/8 | 12.1 |
+| assistant-lang | qwen3.8:27b-mlx | one model, harness v3 | 8/8 of 8 | 14.35 |
 | assistant-lang | qwen3.8:27b-mlx | one model, harness v3.2 | 8/8 | 15.9 |
 | assistant-lang | qwen3.8:27b-mtp-q4_K_M | one model, harness v3.1 | 8/8 | 61.8 |
 | assistant-lang | qwen3.8:27b-mtp-q4_K_M | one model, harness v3.2 | 8/8 | 34.7 |
+| assistant-lang | stream/inkling-lossy | one model | 8/8/8 of 8 | 237.1 |
+| assistant-lang | stream/inkling-s32 | one model | 8/7/8 of 8 | 164.6 |
+| assistant-lang | stream/inkling-s32-p2 | one model | 8/8 of 8 | 86.9 |
 | family-jobs | bonsai-2:27b | one model, harness v3.2 | 12/12 of 12 | 52.95 |
+| family-jobs | deepseek/flash-max | one model | 11/12 of 12 | 5.15 |
+| family-jobs | deepseek/flash-off | one model | 12/12 | 7.4 |
 | family-jobs | flint:40b | one model, harness v3.2 | 10/10 of 12 | 56.2 |
 | family-jobs | gemma4:12b-mlx | one model | 12/12/12/12/11 of 12 | 21.02 |
 | family-jobs | gemma4:12b-mlx | one model, harness v3 | 11/11/12 of 12 | 18.03 |
 | family-jobs | gemma4:12b-mlx | one model, harness v3.1 | 11/12/12/12/12 of 12 | 16.0 |
 | family-jobs | gemma4:12b-mlx | one model, harness v3.2 | 12/12 of 12 | 23.15 |
+| family-jobs | gemma4:26b | one model, harness v3 | 12/12 | 14.5 |
+| family-jobs | gemma4:26b | one model, harness v3.2 | 12/12 of 12 | 13.7 |
+| family-jobs | gemma4:26b-mlx | one model, harness v3 | 11/12 | 28.1 |
 | family-jobs | gemma4:26b-mlx | one model, harness v3.2 | 12/11 of 12 | 15.9 |
+| family-jobs | gemma4:31b-mlx | one model, harness v3 | 12/12 | 36.9 |
+| family-jobs | gemma4:31b-mlx | one model, harness v3.2 | 12/12 of 12 | 32.7 |
 | family-jobs | gemma4:e4b-mlx | one model | 6/12 | 8.8 |
+| family-jobs | gemma4:e4b-mlx | one model, harness v3 | 11/12 | 8.6 |
 | family-jobs | gemma4:e4b-mlx | one model, harness v3.2 | 10/9 of 12 | 6.1 |
 | family-jobs | gemma4:e4b-mlx | routed to gpt-oss:20b | 8/7 of 12 | 19.1 |
 | family-jobs | gemma4:e4b-mlx | routed to gpt-oss:20b, 3 at once | 8/12 | 24.9 |
@@ -649,22 +734,26 @@ the extensions were tuned.
 | family-jobs | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v3 | 9/10 of 12 | 26.95 |
 | family-jobs | gpt-oss:20b | one model | 6/12 | 26.5 |
 | family-jobs | gpt-oss:20b | one model, harness v2 | 7/6 of 12 | 22.8 |
-| family-jobs | gpt-oss:20b | one model, harness v3 | 8/8 of 12 | 29.1 |
+| family-jobs | gpt-oss:20b | one model, harness v3 | 11/8/8 of 12 | 27.8 |
 | family-jobs | gpt-oss:20b | one model, harness v3.2 | 9/7 of 12 | 32.35 |
+| family-jobs | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 12/12 | 36.6 |
+| family-jobs | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 12/12 of 12 | 29.9 |
 | family-jobs | mtplx/bonsai-2-27b | one model, harness v3.2 | 11/12 of 12 | 44.3 |
 | family-jobs | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 11/12 of 12 | 25.2 |
 | family-jobs | mtplx/qwen3.8-27b-optimized | one model, harness v3.2 | 12/12 of 12 | 26.8 |
 | family-jobs | muse-glimmer:30b-nvfp4-dflash | one model, harness v3.1 | 12/12 of 12 | 76.5 |
 | family-jobs | muse-glimmer:30b-nvfp4-dflash | one model, harness v3.2 | 12/12 of 12 | 95.5 |
+| family-jobs | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3 | 12/12 | 24.0 |
 | family-jobs | nemotron-3.5-lightning:30b-a3b-mlx | one model, harness v3.2 | 12/12 of 12 | 20.4 |
 | family-jobs | omlx/qwen3.8-27b-oq3h-mtp | one model, harness v3.2 | 12/12 of 12 | 35.65 |
+| family-jobs | qwen3.6:35b-mlx | one model, harness v3 | 10/12 | 125.8 |
 | family-jobs | qwen3.6:35b-mlx | one model, harness v3.1 | 10/8 of 12 | 158.4 |
 | family-jobs | qwen3.6:35b-mlx | one model, harness v3.2 | 9/7 of 12 | 158.8 |
 | family-jobs | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.1 | 12/12 of 12 | 19.75 |
 | family-jobs | qwen3.8:27b-dflash2-nvfp4 | one model, harness v3.2 | 12/12 of 12 | 20.6 |
 | family-jobs | qwen3.8:27b-mlx | one model | 10/12 of 12 | 29.8 |
 | family-jobs | qwen3.8:27b-mlx | one model, harness v2 | 12/12 of 12 | 29.1 |
-| family-jobs | qwen3.8:27b-mlx | one model, harness v3 | 12/12 of 12 | 27.45 |
+| family-jobs | qwen3.8:27b-mlx | one model, harness v3 | 12/12/12 of 12 | 27.27 |
 | family-jobs | qwen3.8:27b-mlx | one model, harness v3.1 | 12/12 | 25.5 |
 | family-jobs | qwen3.8:27b-mlx | one model, harness v3.2 | 12/12 of 12 | 25.2 |
 | family-jobs | qwen3.8:27b-mtp-q4_K_M | one model, harness v3.1 | 12/12 of 12 | 167.5 |
@@ -730,6 +819,8 @@ Error is words wrong for English and French, characters wrong for Japanese.
 <!-- generated:vision -->
 | Suite | Model | Setup | Correct | Seconds per image |
 |---|---|---|---|---|
+| vision-v1 | deepseek/flash-max | thinking on | 24.5/25 | 1.58 |
+| vision-v1 | deepseek/flash-off | thinking off | 23/25 | 0.97 |
 | vision-v1 | gemma4:12b-mlx | thinking off | 21/25 | 0.51 |
 | vision-v1 | gemma4:12b-mlx | thinking on | 23/25 | 6.33 |
 | vision-v1 | gemma4:26b-mlx | thinking off | 22/25 | 7.06 |
@@ -737,9 +828,13 @@ Error is words wrong for English and French, characters wrong for Japanese.
 | vision-v1 | gemma4:e4b-mlx | thinking off | 20/25 | 0.32 |
 | vision-v1 | gemma4:e4b-mlx | thinking on | 23/25 | 3.98 |
 | vision-v1 | glm-ocr:latest | thinking off | 20/25 | 0.3 |
+| vision-v1 | inkling-2-mini:26b-a5b-iq4_NL | thinking on | 25/25 | 5.49 |
+| vision-v1 | inkling-2-mini:26b-a5b-nvfp4 | thinking on | 25/25 | 3.56 |
 | vision-v1 | qwen3-vl:8b-instruct | thinking off | 23/25 | 8.22 |
 | vision-v1 | qwen3.8:27b-mlx | thinking off | 24/25 | 2.24 |
 | vision-v1 | qwen3.8:27b-mlx | thinking on | 25/25 | 6.75 |
+| vision-v2 | deepseek/flash-max | thinking on | 9/10 | 1.84 |
+| vision-v2 | deepseek/flash-off | thinking off | 10/10 | 1.05 |
 | vision-v2 | gemma4:12b-mlx | thinking off | 9/10 | 0.36 |
 | vision-v2 | gemma4:12b-mlx | thinking on | 10/10 | 4.03 |
 | vision-v2 | gemma4:26b-mlx | thinking off | 9/10 | 0.97 |
@@ -747,6 +842,8 @@ Error is words wrong for English and French, characters wrong for Japanese.
 | vision-v2 | gemma4:e4b-mlx | thinking off | 8/10 | 0.3 |
 | vision-v2 | gemma4:e4b-mlx | thinking on | 9/10 | 7.36 |
 | vision-v2 | glm-ocr:latest | thinking off | 8/10 | 0.26 |
+| vision-v2 | inkling-2-mini:26b-a5b-iq4_NL | thinking on | 10/10 | 6.0 |
+| vision-v2 | inkling-2-mini:26b-a5b-nvfp4 | thinking on | 9/10 | 14.87 |
 | vision-v2 | qwen3-vl:8b-instruct | thinking off | 8/10 | 8.85 |
 | vision-v2 | qwen3.8:27b-mlx | thinking off | 10/10 | 3.9 |
 | vision-v2 | qwen3.8:27b-mlx | thinking on | 10/10 | 8.37 |

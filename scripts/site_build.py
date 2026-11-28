@@ -48,6 +48,7 @@ BENCH = {
                   "the full official test files grade it in 312 hidden tests. The score is tests passed."),
     "vision-v1": ("Images, suite v1", "25 screenshots, documents, photos and charts with expected answers."),
     "vision-v2": ("Images, suite v2", "10 harder images."),
+    "vision-v3": ("Images, suite v3", "30 harder images: receipts, dense documents, small text."),
     "translation": ("Translation", "Short chat messages between English, Japanese and French; chrF against references (higher is better)."),
     "speech-to-text": ("Speech to text", "Spoken clips in English, Japanese and French, clean and noisy; error rate (lower is better)."),
     "routing": ("Routing", "53 labelled chat messages: should each go to the chat model or the tool model?"),
@@ -194,7 +195,7 @@ def pct(q):
 
 
 # ---------------------------------------------------------------- page shell
-NAV = [("index.html", "Home"), ("models.html", "Models"), ("speed.html", "Speed"), ("intelligence.html", "Intelligence"), ("learnings.html", "Learnings")]
+NAV = [("index.html", "Home"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("speed.html", "Speed"), ("intelligence.html", "Intelligence"), ("learnings.html", "Learnings")]
 
 
 def shell(title, body, current, depth=0, desc=""):
@@ -812,6 +813,11 @@ def build(root, summary, rows, data, sizes, load_times, machine, doc_text, today
     (site / "learnings.html").write_text(learnings_page(S))
     (site / "speed.html").write_text(speed_page(S))
     (site / "intelligence.html").write_text(intelligence_page(S))
+    import site_rankings  # 2026-11-29: best model per job, with error bars
+    S.models = MODELS
+    html, rk = site_rankings.page(S, Path(root) / "results")
+    (site / "rankings.html").write_text(html)
+    (dd / "rankings.json").write_text(json.dumps(rk, indent=1, ensure_ascii=False) + "\n")
     (site / "models").mkdir(exist_ok=True)
     for m in MODELS:
         (site / "models" / f"{m['slug']}.html").write_text(model_page(S, m))

@@ -25,10 +25,12 @@ def items_of(run_dir):
         rows = json.loads((d / "results.json").read_text()).get("rows", [])
         out = {}
         for r in rows:
+            if "id" not in r:  # benches without per-item rows (translation, vision summaries)
+                continue
             if "points" in r and r.get("out_of"):
                 out[r["id"]] = (r["points"] / r["out_of"], None)
             else:
-                out[r["id"]] = (1.0 if r.get("ok") else 0.0, None)
+                out[r["id"]] = (1.0 if r.get("ok", r.get("correct")) else 0.0, None)  # vision rows say "correct"
         return out
     out = {}
     for f in sorted(d.glob("*/result.json")):
