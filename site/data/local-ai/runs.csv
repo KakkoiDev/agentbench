@@ -179,6 +179,7 @@ coding-v4,agentic-v4-inkling-2-mini-26b-a5b-nvfp4-overthink-think-low-r2,inkling
 coding-v4,agentic-v4-inkling-2-mini-26b-a5b-nvfp4-smoke-agentbox-all,inkling-2-mini:26b-a5b-nvfp4,agentbox-all,1,41,52,58.4,,2026-11-26,
 coding-v4,agentic-v4-inkling-2-mini-26b-a5b-nvfp4-smoke-bare,inkling-2-mini:26b-a5b-nvfp4,bare,1,17,18,11.0,,2026-11-26,incomplete run
 coding-v4,agentic-v4-inkling-2-mini-26b-a5b-nvfp4-smoke-verify,inkling-2-mini:26b-a5b-nvfp4,verify,1,17,18,7.0,,2026-11-26,incomplete run
+coding-v4,agentic-v4-mlxlm-nanbeige4-3-33b-4bit-smoke-agentbox,mlxlm/nanbeige4.3-33b-4bit,agentbox,1,2,18,30.0,,2026-11-28,incomplete run
 coding-v4,agentic-v4-mtplx-bonsai-2-27b-off-r1,mtplx/bonsai-2-27b,off,1,19,52,73.4,,2026-11-25,
 coding-v4,agentic-v4-mtplx-qwen3-8-27b-bare-off-r1,mtplx/qwen3.8-27b-bare,off,1,27,52,65.9,,2026-11-21,
 coding-v4,agentic-v4-mtplx-qwen3-8-27b-optimized-smoke-agentbox,mtplx/qwen3.8-27b-optimized,agentbox,1,2,18,0.8,,2026-11-26,incomplete run
@@ -241,6 +242,7 @@ family-expert,dropbox-family-expert-gpt-oss-20b-expert-checks33-r1-gpt-oss-20b,g
 family-expert,dropbox-family-expert-inkling-2-mini-26b-a5b-iq4-nl-expert-smoke-inkling-2-mini-26b-a5b-iq4-nl,inkling-2-mini:26b-a5b-iq4_NL,one model,1,34,37,,436.9,2026-11-27,smoke test of a new harness version
 family-expert,dropbox-family-expert-inkling-2-mini-26b-a5b-nvfp4-expert-overthink-budget-inkling-2-mini-26b-a5b-nvfp4,inkling-2-mini:26b-a5b-nvfp4,one model,1,31,37,,130.8,2026-11-28,
 family-expert,dropbox-family-expert-inkling-2-mini-26b-a5b-nvfp4-expert-smoke-inkling-2-mini-26b-a5b-nvfp4,inkling-2-mini:26b-a5b-nvfp4,one model,1,32,37,,278.8,2026-11-26,smoke test of a new harness version
+family-expert,dropbox-family-expert-mlxlm-nanbeige4-3-33b-4bit-expert-smoke-mlxlm-nanbeige4-3-33b-4bit,mlxlm/nanbeige4.3-33b-4bit,one model,1,4,37,,740.6,2026-11-29,smoke test of a new harness version
 family-expert,dropbox-family-expert-mtplx-qwen3-8-27b-optimized-expert-smoke-mtplx-qwen3-8-27b-optimized,mtplx/qwen3.8-27b-optimized,one model,1,0,37,,34.0,2026-11-26,smoke test of a new harness version
 family-expert,dropbox-family-expert-muse-glimmer-30b-nvfp4-dflash-expert-checks33-r1-muse-glimmer-30b-nvfp4-dflash,muse-glimmer:30b-nvfp4-dflash,"one model, harness v3",1,73,118,,474.7,2026-11-25,
 family-expert,dropbox-family-expert-nemotron-3-5-lightning-30b-a3b-mlx-expert-checks33-r1-nemotron-3-5-lightning-30b-a3b-mlx,nemotron-3.5-lightning:30b-a3b-mlx,"one model, harness v3",1,46,118,,371.4,2026-11-25,

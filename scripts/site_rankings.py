@@ -41,12 +41,11 @@ SCENARIOS = [
     ("translation", "Translation", "Short chat messages between English, Japanese and French (chrF, higher is better).", None),
 ]
 HOSTED = ("deepseek/",)  # hosted reference models: shown, not ranked
-# Runs the collector keeps but that say nothing about the model (reason shown on the page)
+# Runs the collector keeps but that say nothing about the model (reason shown on the page). The two Qwen 3.8 27B GGUF
+# coding smokes that crawled with OLLAMA_NUM_PARALLEL=4 were set aside and rerun with 1 (2026-11-29).
 BROKEN = {
     "agentic-v4-ds4-deepseek-v4-1-flash-q2-smoke": "its tool calls never reached the model through ds4",
     "expert-smoke-ds4-deepseek-v4-1-flash-q2": "its tool calls never reached the model through ds4",
-    "agentic-v4-qwen3-8-27b-mtp-q4-k-m-smoke": "Ollama reserved context for 4 requests at once and spilled the model onto the CPU",
-    "agentic-v4-huihui-ai-qwen3-8-abliterated-27b-smoke": "Ollama reserved context for 4 requests at once and spilled the model onto the CPU",
     "agentic-v4-mtplx-qwen3-8-27b-optimized-smoke": "MTPLX's memory guard aborted its prompts",
     "agentic-v4-slotstream-qwen3-8-flash-next-4bit-smoke": "the engine stopped answering on one task",
 }

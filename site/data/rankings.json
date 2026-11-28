@@ -3609,6 +3609,32 @@
      },
      "tied": true,
      "n_items": 2
+    },
+    {
+     "model": "mlxlm/nanbeige4.3-33b-4bit",
+     "name": "Nanbeige4.3-33B",
+     "slug": "nanbeige4.3-33b",
+     "setup": "agentbox",
+     "runs": 1,
+     "mean": 0.125,
+     "secs": 900.0,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 20,
+     "vs_top": {
+      "items": 2,
+      "a": 0.125,
+      "b": 1.0,
+      "diff": 0.875,
+      "se": 0.125,
+      "ci95": [
+       -0.7132499999999999,
+       2.46325
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
     }
    ],
    "hosted": [
@@ -4388,7 +4414,6 @@
  ],
  "broken": [
   "MTPLX's memory guard aborted its prompts",
-  "Ollama reserved context for 4 requests at once and spilled the model onto the CPU",
   "its tool calls never reached the model through ds4",
   "the engine stopped answering on one task"
  ],
@@ -4576,8 +4601,8 @@
   "qwen3.8:27b-dflash2-nvfp4": 0.9986111111111111,
   "bonsai-2:27b": 0.9979166666666667,
   "qwen3.8:27b-mtp-q4_K_M": 0.9954166666666666,
-  "gemma4:26b": 0.995,
   "huihui_ai/Qwen3.8-abliterated:27b": 0.995,
+  "gemma4:26b": 0.995,
   "omlx/qwen3.8-27b-oq3h-mtp": 0.9944444444444445,
   "mtplx/qwen3.8-27b-optimized": 0.9932142857142857,
   "nemotron-3.5-lightning:30b-a3b-mlx": 0.9886904761904762,
