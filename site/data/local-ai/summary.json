@@ -5,7 +5,7 @@
    "chip": "Apple M6",
    "memory_gb": 32,
    "macos": "27.0.1",
-   "ollama": "0.40.18"
+   "ollama": "0.40.19"
   },
   "model_download_gb": {
    "inkling-2-mini:26b-a5b-iq4_NL": 18.0,
@@ -3999,6 +3999,21 @@
   },
   {
    "bench": "family-hard",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "one model, harness v3",
+   "runs": 2,
+   "out_of": 56,
+   "scores": [
+    56,
+    56
+   ],
+   "mean": 56,
+   "min": 56,
+   "max": 56,
+   "seconds_each": 37.85
+  },
+  {
+   "bench": "family-hard",
    "model": "mtplx/bonsai-2-27b",
    "setup": "one model, harness v3.2",
    "runs": 2,
@@ -4592,6 +4607,21 @@
    "min": 12,
    "max": 12,
    "seconds_each": 29.9
+  },
+  {
+   "bench": "family-jobs",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "one model, harness v3",
+   "runs": 2,
+   "out_of": 12,
+   "scores": [
+    12,
+    12
+   ],
+   "mean": 12,
+   "min": 12,
+   "max": 12,
+   "seconds_each": 17.6
   },
   {
    "bench": "family-jobs",

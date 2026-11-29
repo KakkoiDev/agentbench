@@ -5,7 +5,7 @@ translator, a transcriber and an image reader, all on one Mac mini (Apple M6, 32
 It reports what we measured, how, and how far each result can be trusted.
 
 <!-- generated:stats -->
-> **530 bench runs** (77 more set aside, with the reason) across 16 benches and 41 models, 2026-11-14 to 2026-11-29. The coding-agent runs alone took 109 hours.
+> **534 bench runs** (77 more set aside, with the reason) across 16 benches and 41 models, 2026-11-14 to 2026-11-30. The coding-agent runs alone took 109 hours.
 <!-- /generated:stats -->
 
 **Reading the numbers.** Every number in this document is generated from the bench results by
@@ -48,7 +48,7 @@ planned by what a model takes once loaded, not by its download size**.
 <!-- generated:machine -->
 | Chip | Memory | macOS | Ollama | pi (coding agent) |
 |---|---|---|---|---|
-| Apple M6 | 32 GB | 27.0.1 | 0.40.18 | 1.1.0 |
+| Apple M6 | 32 GB | 27.0.1 | 0.40.19 | 1.1.0 |
 <!-- /generated:machine -->
 
 **Words used here.** *Thinking* is the model reasoning privately before it answers (Ollama's `think`;
@@ -738,6 +738,7 @@ the extensions were tuned.
 | family-jobs | gpt-oss:20b | one model, harness v3.2 | 9/7 of 12 | 32.35 |
 | family-jobs | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 12/12 | 36.6 |
 | family-jobs | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 12/12 of 12 | 29.9 |
+| family-jobs | inkling-2-mini:26b-a5b-nvfp4 | one model, harness v3 | 12/12 of 12 | 17.6 |
 | family-jobs | mtplx/bonsai-2-27b | one model, harness v3.2 | 11/12 of 12 | 44.3 |
 | family-jobs | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 11/12 of 12 | 25.2 |
 | family-jobs | mtplx/qwen3.8-27b-optimized | one model, harness v3.2 | 12/12 of 12 | 26.8 |

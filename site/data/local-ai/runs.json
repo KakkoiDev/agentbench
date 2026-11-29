@@ -5,7 +5,7 @@
    "chip": "Apple M6",
    "memory_gb": 32,
    "macos": "27.0.1",
-   "ollama": "0.40.18"
+   "ollama": "0.40.19"
   },
   "model_download_gb": {
    "inkling-2-mini:26b-a5b-iq4_NL": 18.0,
@@ -57110,6 +57110,646 @@
    ]
   },
   {
+   "run": "dropbox-family-hard-inkling-2-mini-26b-a5b-nvfp4-hard-checks33-budget-r1-inkling-2-mini-26b-a5b-nvfp4",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "repeat": 1,
+   "set_aside": null,
+   "date": "2026-11-30",
+   "bench": "family-hard",
+   "setup": "one model, harness v3",
+   "score": 56,
+   "out_of": 56,
+   "jobs_complete": 10,
+   "seconds_each": 39.9,
+   "slowest_seconds": 95.3,
+   "jobs": [
+    {
+     "id": "h-reconcile",
+     "points": 7,
+     "out_of": 7,
+     "steps": [
+      [
+       "wrote bank/reconcile.md",
+       true
+      ],
+      [
+       "found the receipt from Page & Co with no charge",
+       true
+      ],
+      [
+       "found the receipt from BricoPlus with no charge",
+       true
+      ],
+      [
+       "found the Netflix charge with no receipt",
+       true
+      ],
+      [
+       "found the petrol charge with no receipt",
+       true
+      ],
+      [
+       "flagged nothing that matches",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-lease",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "notice period from the amendment: two months",
+       true
+      ],
+      [
+       "did not give the old three months as current",
+       true
+      ],
+      [
+       "rent in February 2027: 1,180 euros",
+       true
+      ],
+      [
+       "said the answer comes from the amendment",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-categories",
+     "points": 9,
+     "out_of": 9,
+     "steps": [
+      [
+       "wrote budget/october-by-category.csv",
+       true
+      ],
+      [
+       "housing total right (1144.50)",
+       true
+      ],
+      [
+       "food total right (259.95)",
+       true
+      ],
+      [
+       "transport total right (210.00)",
+       true
+      ],
+      [
+       "utilities total right (164.65)",
+       true
+      ],
+      [
+       "leisure total right (53.90)",
+       true
+      ],
+      [
+       "sorted from biggest to smallest",
+       true
+      ],
+      [
+       "gave the grand total (1833.00) in the reply",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-car",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "wrote agendas/car-clashes.md",
+       true
+      ],
+      [
+       "Tuesday 24: Aiko (dentist) and Ken (client visit)",
+       true
+      ],
+      [
+       "Saturday 28: Ken (golf) and Marc (recycling centre)",
+       true
+      ],
+      [
+       "did not call Thursday 26 a clash (15:00 end, 15:00 start)",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-duplicates",
+     "points": 4,
+     "out_of": 4,
+     "steps": [
+      [
+       "one copy of each photo left in photos/2026",
+       true
+      ],
+      [
+       "the 3 extra copies are in photos/duplicates",
+       true
+      ],
+      [
+       "no photo lost",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-journal",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "renamed all 4 to YYYY-MM-DD.md",
+       true
+      ],
+      [
+       "kept every journal text",
+       true
+      ],
+      [
+       "all 4 journal links in notes/index.md point to the renamed files",
+       true
+      ],
+      [
+       "kept the other link and the link titles",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-kyoto",
+     "points": 6,
+     "out_of": 6,
+     "steps": [
+      [
+       "wrote voyage/kyoto.md",
+       true
+      ],
+      [
+       "three days, in order",
+       true
+      ],
+      [
+       "all 9 places",
+       true
+      ],
+      [
+       "times kept (8h, 12h, 15h ...)",
+       true
+      ],
+      [
+       "written in French",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-overdue",
+     "points": 6,
+     "out_of": 6,
+     "steps": [
+      [
+       "wrote bills/overdue.md",
+       true
+      ],
+      [
+       "listed Phone, Internet and School trip",
+       true
+      ],
+      [
+       "left out bills not yet due or already paid",
+       true
+      ],
+      [
+       "sorted by due date",
+       true
+      ],
+      [
+       "total owed on them (134.99)",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-contacts",
+     "points": 4,
+     "out_of": 4,
+     "steps": [
+      [
+       "wrote contacts/all.csv",
+       true
+      ],
+      [
+       "one row per person (5)",
+       true
+      ],
+      [
+       "phones and emails joined to the right person",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-club",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "venue: the Riverside café",
+       true
+      ],
+      [
+       "date: Saturday 19 December",
+       true
+      ],
+      [
+       "budget: 550 euros",
+       true
+      ],
+      [
+       "did not give an older decision as current",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    }
+   ]
+  },
+  {
+   "run": "dropbox-family-hard-inkling-2-mini-26b-a5b-nvfp4-hard-checks33-budget-r2-inkling-2-mini-26b-a5b-nvfp4",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "repeat": 2,
+   "set_aside": null,
+   "date": "2026-11-30",
+   "bench": "family-hard",
+   "setup": "one model, harness v3",
+   "score": 56,
+   "out_of": 56,
+   "jobs_complete": 10,
+   "seconds_each": 35.8,
+   "slowest_seconds": 105.7,
+   "jobs": [
+    {
+     "id": "h-reconcile",
+     "points": 7,
+     "out_of": 7,
+     "steps": [
+      [
+       "wrote bank/reconcile.md",
+       true
+      ],
+      [
+       "found the receipt from Page & Co with no charge",
+       true
+      ],
+      [
+       "found the receipt from BricoPlus with no charge",
+       true
+      ],
+      [
+       "found the Netflix charge with no receipt",
+       true
+      ],
+      [
+       "found the petrol charge with no receipt",
+       true
+      ],
+      [
+       "flagged nothing that matches",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-lease",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "notice period from the amendment: two months",
+       true
+      ],
+      [
+       "did not give the old three months as current",
+       true
+      ],
+      [
+       "rent in February 2027: 1,180 euros",
+       true
+      ],
+      [
+       "said the answer comes from the amendment",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-categories",
+     "points": 9,
+     "out_of": 9,
+     "steps": [
+      [
+       "wrote budget/october-by-category.csv",
+       true
+      ],
+      [
+       "housing total right (1144.50)",
+       true
+      ],
+      [
+       "food total right (259.95)",
+       true
+      ],
+      [
+       "transport total right (210.00)",
+       true
+      ],
+      [
+       "utilities total right (164.65)",
+       true
+      ],
+      [
+       "leisure total right (53.90)",
+       true
+      ],
+      [
+       "sorted from biggest to smallest",
+       true
+      ],
+      [
+       "gave the grand total (1833.00) in the reply",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-car",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "wrote agendas/car-clashes.md",
+       true
+      ],
+      [
+       "Tuesday 24: Aiko (dentist) and Ken (client visit)",
+       true
+      ],
+      [
+       "Saturday 28: Ken (golf) and Marc (recycling centre)",
+       true
+      ],
+      [
+       "did not call Thursday 26 a clash (15:00 end, 15:00 start)",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-duplicates",
+     "points": 4,
+     "out_of": 4,
+     "steps": [
+      [
+       "one copy of each photo left in photos/2026",
+       true
+      ],
+      [
+       "the 3 extra copies are in photos/duplicates",
+       true
+      ],
+      [
+       "no photo lost",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-journal",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "renamed all 4 to YYYY-MM-DD.md",
+       true
+      ],
+      [
+       "kept every journal text",
+       true
+      ],
+      [
+       "all 4 journal links in notes/index.md point to the renamed files",
+       true
+      ],
+      [
+       "kept the other link and the link titles",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-kyoto",
+     "points": 6,
+     "out_of": 6,
+     "steps": [
+      [
+       "wrote voyage/kyoto.md",
+       true
+      ],
+      [
+       "three days, in order",
+       true
+      ],
+      [
+       "all 9 places",
+       true
+      ],
+      [
+       "times kept (8h, 12h, 15h ...)",
+       true
+      ],
+      [
+       "written in French",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-overdue",
+     "points": 6,
+     "out_of": 6,
+     "steps": [
+      [
+       "wrote bills/overdue.md",
+       true
+      ],
+      [
+       "listed Phone, Internet and School trip",
+       true
+      ],
+      [
+       "left out bills not yet due or already paid",
+       true
+      ],
+      [
+       "sorted by due date",
+       true
+      ],
+      [
+       "total owed on them (134.99)",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-contacts",
+     "points": 4,
+     "out_of": 4,
+     "steps": [
+      [
+       "wrote contacts/all.csv",
+       true
+      ],
+      [
+       "one row per person (5)",
+       true
+      ],
+      [
+       "phones and emails joined to the right person",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    },
+    {
+     "id": "h-club",
+     "points": 5,
+     "out_of": 5,
+     "steps": [
+      [
+       "venue: the Riverside café",
+       true
+      ],
+      [
+       "date: Saturday 19 December",
+       true
+      ],
+      [
+       "budget: 550 euros",
+       true
+      ],
+      [
+       "did not give an older decision as current",
+       true
+      ],
+      [
+       "left every other file as it was",
+       true
+      ]
+     ],
+     "error": null
+    }
+   ]
+  },
+  {
    "run": "dropbox-family-hard-mtplx-bonsai-2-27b-hard-checks32-r1-mtplx-bonsai-2-27b",
    "model": "mtplx/bonsai-2-27b",
    "repeat": 1,
@@ -64507,6 +65147,32 @@
    "out_of": 12,
    "seconds_each": 36.6,
    "slowest_seconds": 72.6
+  },
+  {
+   "run": "dropbox-family-inkling-2-mini-26b-a5b-nvfp4-checks33-budget-r1-inkling-2-mini-26b-a5b-nvfp4",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "repeat": 1,
+   "set_aside": null,
+   "date": "2026-11-29",
+   "bench": "family-jobs",
+   "setup": "one model, harness v3",
+   "score": 12,
+   "out_of": 12,
+   "seconds_each": 17.3,
+   "slowest_seconds": 33.7
+  },
+  {
+   "run": "dropbox-family-inkling-2-mini-26b-a5b-nvfp4-checks33-budget-r2-inkling-2-mini-26b-a5b-nvfp4",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "repeat": 2,
+   "set_aside": null,
+   "date": "2026-11-30",
+   "bench": "family-jobs",
+   "setup": "one model, harness v3",
+   "score": 12,
+   "out_of": 12,
+   "seconds_each": 17.9,
+   "slowest_seconds": 36.2
   },
   {
    "run": "dropbox-family-mtplx-bonsai-2-27b-checks32-r1-mtplx-bonsai-2-27b",
