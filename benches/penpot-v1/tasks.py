@@ -42,8 +42,25 @@ def _post(url, body, sid=None):
     return r.headers.get("mcp-session-id"), (json.loads(m.group(1)) if m else None)
 
 
+_woken = False
+
+
+def wake():
+    """Penpot sleeps when unused (penpot-mcp-keeper on-demand.py): start it before the first call; a no-op if always on."""
+    global _woken
+    if _woken:
+        return
+    _woken = True
+    try:
+        urllib.request.urlopen(urllib.request.Request(os.environ.get("PENPOT_ON_DEMAND", "http://127.0.0.1:9010") + "/wake",
+                                                      data=b"", method="POST"), timeout=300).read()
+    except OSError:
+        pass
+
+
 def run_js(code):
     """Run code in the Penpot tab; returns its `return` value (raises on a Penpot error)."""
+    wake()
     url = mcp_url()
     sid, _ = _post(url, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
                          "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "penpot-v1", "version": "1"}}})

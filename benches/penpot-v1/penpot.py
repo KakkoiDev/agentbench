@@ -14,6 +14,48 @@ running with a connected tab (penpot-mcp-keeper). Written 2026-11-30.
 import base64, json, os, re, sys, urllib.error, urllib.request
 
 URL = os.environ.get("DROPBOX_PENPOT_URL") or os.environ.get("PENPOT_MCP_URL") or ""
+# In a DropBox design project, the project's Penpot file: penpot-mcp-keeper switches its tab to it first.
+FILE, TEAM = os.environ.get("DROPBOX_PENPOT_FILE", ""), os.environ.get("DROPBOX_PENPOT_TEAM", "")
+KEEPER = os.environ.get("PENPOT_KEEPER", "http://127.0.0.1:9011")
+# Penpot sleeps when unused (penpot-mcp-keeper's on-demand.py): wake it, and switch files through it, first.
+ON_DEMAND = os.environ.get("PENPOT_ON_DEMAND", "http://127.0.0.1:9010")
+woken = False
+
+
+def wake():
+    """Start Penpot if it sleeps (about a minute) and wait until its tools answer. No-op where it is always on."""
+    global woken
+    if woken:
+        return
+    woken = True
+    try:
+        with urllib.request.urlopen(urllib.request.Request(ON_DEMAND + "/wake", data=b"", method="POST"), timeout=300) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        fail(f"UNAVAILABLE: Penpot could not start: {e.read().decode(errors='ignore')[:200]}")
+    except OSError:
+        pass   # no on-demand supervisor: Penpot is run by hand, always on
+
+
+def use_project_file():
+    wake()
+    if not FILE:
+        return
+    body = json.dumps({"fileId": FILE, **({"teamId": TEAM} if TEAM else {})}).encode()
+    try:
+        try:   # through on-demand.py when it is there, else the keeper directly
+            req = urllib.request.Request(ON_DEMAND + "/open", data=body, headers={"Content-Type": "application/json"})
+            r = urllib.request.urlopen(req, timeout=300)
+        except urllib.error.URLError as e:
+            if isinstance(e, urllib.error.HTTPError):
+                raise
+            r = urllib.request.urlopen(urllib.request.Request(KEEPER + "/open", data=body, headers={"Content-Type": "application/json"}), timeout=180)
+        with r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        fail(f"UNAVAILABLE: could not open this project's file: {e.read().decode(errors='ignore')[:200]}")
+    except OSError as e:
+        fail(f"UNAVAILABLE: penpot-mcp-keeper does not answer ({e})")
 
 
 def fail(msg):
@@ -38,6 +80,7 @@ def post(body, sid=None):
 def call(tool, args):
     if not URL:
         fail("UNAVAILABLE: no Penpot address with an MCP key (DROPBOX_PENPOT_URL / PENPOT_MCP_URL).")
+    wake()
     sid, _ = post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                    "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "penpot.py", "version": "1"}}})
     post({"jsonrpc": "2.0", "method": "notifications/initialized"}, sid)
@@ -57,6 +100,8 @@ def main():
         print(__doc__)
         return
     cmd = a[0]
+    if cmd in ("run", "export", "link"):
+        use_project_file()
     if cmd == "guide":
         print(text_of(call("high_level_overview", {})[0]))
     elif cmd == "api" and len(a) >= 2:
