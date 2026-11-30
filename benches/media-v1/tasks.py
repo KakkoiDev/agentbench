@@ -1,6 +1,8 @@
 """media-v1: make pictures and music to a brief with ComfyUI, the way DropBox's @image and @music do.
 
-Written on 2026-11-30 (user: "add benches for Image gen and music gen"). The model gets `comfy.py`, a small tool that
+Written on 2026-11-30 (user: "add benches for Image gen and music gen"). Tool 1.1 (same day): comfy.py unloads
+Ollama's models while ComfyUI works when memory is short (a 22 GB local model and ACE-Step swapped at ~60 s per step)
+and its wait counts ComfyUI's working time only (an hour); Inkling 2's first run used 1.0 for its music tasks. The model gets `comfy.py`, a small tool that
 runs ComfyUI's workflows on this Mac (Stable Diffusion 1.5 for pictures, ACE-Step v1 for music, the same models and
 settings as DropBox), and a brief with exact requirements. It chooses the prompts and settings, runs the tool, checks
 its own files and writes them where the brief says. What is graded is what a person asking for media cares about:
@@ -33,9 +35,35 @@ Pictures: Stable Diffusion 1.5 (works best at 512-768 px per side; sizes must be
 Music: ACE-Step v1 (tags describe the music; lyrics "[inst]" means instrumental). Music takes a few minutes.
 It prints the seed it used; the same seed and settings give the same file again.
 """
-import argparse, json, random, sys, time, urllib.parse, urllib.request
+import argparse, json, random, re, subprocess, sys, time, urllib.parse, urllib.request
 
 BASE = "http://127.0.0.1:8188"
+OLLAMA = "http://127.0.0.1:11434"
+NEED_GB = {"image": 4, "music": 10}
+
+
+def free_gb():
+    try:
+        vm = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
+        page = int(re.search(r"page size of (\d+)", vm)[1])
+        return sum(int(m) for m in re.findall(r"Pages (?:free|inactive|purgeable):\s+(\d+)", vm)) * page / 1e9
+    except Exception:
+        return 1e9
+
+
+def make_room(kind):
+    """A local model and ComfyUI do not fit in this Mac's memory together: unload Ollama's models while
+    ComfyUI works (they load again on the next request). Silent when Ollama is not reachable."""
+    if free_gb() >= NEED_GB[kind]:
+        return
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=5) as r:
+            names = [m["name"] for m in json.loads(r.read()).get("models", [])]
+        for n in names:
+            urllib.request.urlopen(urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps({"model": n, "keep_alive": 0}).encode(),
+                                                          headers={"Content-Type": "application/json"}), timeout=60).read()
+    except OSError:
+        pass
 
 
 def node(cls, **inputs):
@@ -88,11 +116,12 @@ def main():
                         denoise=1.0, model=["5", 0], positive=["2", 0], negative=["3", 0], latent_image=["4", 0]),
               "8": node("VAEDecodeAudio", samples=["6", 0], vae=["1", 2]),
               "9": node("SaveAudioMP3", audio=["8", 0], filename_prefix="bench/music", quality="V0")}
+    make_room(a.kind)
     try:
         pid = json.loads(call("/prompt", {"prompt": wf}))["prompt_id"]
     except urllib.error.HTTPError as e:
         sys.exit("ComfyUI refused the job: " + e.read().decode(errors="replace")[:500])
-    t0 = time.time()
+    t0, working, last = time.time(), 0.0, time.time()
     while True:
         time.sleep(2)
         h = json.loads(call("/history/" + pid)).get(pid)
@@ -100,8 +129,11 @@ def main():
             break
         if h and h.get("status", {}).get("status_str") == "error":
             sys.exit("ComfyUI failed: " + json.dumps(h["status"].get("messages", []))[:800])
-        if time.time() - t0 > 1200:
-            sys.exit("ComfyUI did not finish in 20 minutes")
+        queued = any(len(p) > 1 and p[1] == pid for p in json.loads(call("/queue")).get("queue_pending", []))
+        working += 0 if queued else time.time() - last
+        last = time.time()
+        if working > 3600:   # ComfyUI's own working time; waiting in its queue behind other jobs is not counted
+            sys.exit("ComfyUI worked on it for an hour without finishing")
     out = h["outputs"]["9"]
     f = (out.get("images") or out.get("audio"))[0]
     data = call("/view?" + urllib.parse.urlencode({"filename": f["filename"], "subfolder": f["subfolder"], "type": f["type"]}))
