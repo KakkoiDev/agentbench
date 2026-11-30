@@ -64,8 +64,10 @@ def doctor(model, bench=None, ports=(), url='http://127.0.0.1:11434', need_gb=No
     blockers, warnings = [], []
     free, swap = memory()
     disk = shutil.disk_usage(ROOT).free / 1e9
-    if disk < 20:
+    if disk < 5:
         blockers.append((f'only {disk:.0f} GB free on disk', 'free disk space (results and model files need room)'))
+    elif disk < 20:
+        warnings.append((f'{disk:.0f} GB free on disk', 'free some space before pulling more models'))
     if swap > 8:
         warnings.append((f'{swap:.0f} GB of swap in use: timings will be slow and local models may crash', 'quit big apps or reboot before timing runs'))
     prov, _, mid = model.partition('/')
