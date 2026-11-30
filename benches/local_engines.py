@@ -18,7 +18,7 @@ OFFLINE = {'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1'}
 ENGINES = {   # engine -> port, the command that serves one model, and its environment and working folder
     # mlx-lm resolves a request's "model" as a path or a Hub repo: run it from models/mlx and name the model by its folder
     'mlxlm': dict(port=8091, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(ROOT / '.venv/bin/python'), '-m', 'mlx_lm', 'server', '--model',
-                                                                     Path(m['path']).name, '--host', '127.0.0.1', '--port', '8091'], env=OFFLINE),
+                                                                     Path(m['path']).name, '--host', '127.0.0.1', '--port', '8091'] + m.get('args', []), env=OFFLINE),
     # MTPLX (engines/mtplx, reviewed 2026-11-20): logs off, session cache and HOME kept in engines/mtplx/state, API key even on loopback;
     # never `mtplx max`, `--fan-mode max` or `start pi`. Issue #691 strips trailing newlines from tool-call arguments (affects coding).
     'mtplx': dict(port=8092, key_file=E / 'mtplx/state/api-key',
@@ -54,7 +54,10 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
 M = ROOT / 'models'
 # model id (as benches name it: <engine>/<id>) -> where its files are, whether it reasons, engine-specific settings
 MODELS = {
-    'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True),
+    # 2026-11-29: its agentic run hit a Metal out-of-memory (17 GB of weights plus mlx-lm's prompt cache of several
+    # conversations), after which the server answered every request 404. Keep only the current conversation's cache.
+    'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True,
+                                       args=['--prompt-cache-size', '1', '--prompt-cache-bytes', str(4 << 30)]),
     'mtplx/qwen3.8-27b-bare': dict(path=str(M / 'mtplx/qwen3.8-27b-bare-speed'), reasoning=True, depth=3),
     'mtplx/qwen3.8-27b-optimized': dict(path=str(M / 'mtplx/qwen3.8-27b-optimized-speed'), reasoning=True, depth=3, memory='23G'),
     'mtplx/bonsai-2-27b': dict(path=str(M / 'mtplx/bonsai-2-27b-optimized-speed'), reasoning=True, depth=1),

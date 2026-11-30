@@ -174,7 +174,7 @@ TASKS['calc-evaluator'] = dict(
     area='expression evaluator from a precise spec, with exact error positions',
     instruction="""calc.py has a half-working calculator. Make `evaluate(text, variables=None)` follow this spec exactly:
 
-- Numbers: integers (`12`) and decimals (`2.5`, `.5`); a number with two dots is an error. Names (letters, digits, `_`, not starting with a digit) are looked up in `variables`.
+- Numbers: integers (`12`) and decimals (`2.5`, `.5`); a number with two dots is an error at the position where that number starts (`1..2` fails at 0). Names (letters, digits, `_`, not starting with a digit) are looked up in `variables`.
 - Operators: `+ - * / // % **`, parentheses, unary `+` and `-`.
 - Precedence, highest first: `**` (right-associative: `2**3**2 == 512`); unary `+`/`-` (so `-2**2 == -4` and `2**-1 == 0.5`); `* / // %` (left to right); `+ -` (left to right: `10-4-3 == 3`).
 - Functions: `abs(x)`, `min(a, ...)` and `max(a, ...)` with at least one argument, `round(x)` or `round(x, n)`.
@@ -329,7 +329,7 @@ class Hidden(unittest.TestCase):
     def test_error_unclosed_and_early_end(self):
         self.err('(1 + 2', 6)
         self.err('3 *', 3)
-        self.err('1..2', 0)
+        self.err('1..2', 0)   # 2026-11-27: the spec now says where (Inkling put it at the second dot, which the old wording allowed)
 
     def test_no_eval(self):
         # 2026-11-25: was a plain substring test, which failed DeepSeek's hand-written parser for NUMBER = re.compile(...)

@@ -129,6 +129,12 @@ class IsolatedOllama:
         self.log.close()
 
 
+SKIP_MEMORY_CHECK = False
+# Inkling 2 Mini thinks even with think=False and Ollama then drops those tokens: no visible output at all. --think sends
+# think=True; eval_count counts thinking tokens too, so tok/s stays comparable.
+THINK = False
+
+
 def check_room(model_name, need_extra_mib=4096):
     """Refuse to load when the system Ollama holds a model or memory is short (no swapping the Mac)."""
     loaded = api(SYSTEM_URL, 'ps').get('models', [])
@@ -136,6 +142,8 @@ def check_room(model_name, need_extra_mib=4096):
         raise RuntimeError(f"System Ollama has {[m['name'] for m in loaded]} loaded; wait until it unloads. Nothing changed.")
     size = next(m['size'] for m in api(SYSTEM_URL, 'tags')['models'] if m['name'] == model_name) / 2**20
     avail = available_mib()
+    if SKIP_MEMORY_CHECK:   # a caller with its own memory guard (results/smoke_queue.py) runs it anyway
+        return dict(model_file_mib=round(size), available_before_mib=round(avail), memory_check='skipped')
     if avail < size + need_extra_mib:
         raise RuntimeError(f'{model_name}: needs ~{size + need_extra_mib:.0f} MiB, {avail:.0f} MiB available. Nothing loaded.')
     return dict(model_file_mib=round(size), available_before_mib=round(avail))
@@ -145,7 +153,7 @@ def chat(url, model, client, tokens, ctx):
     topic = TOPICS[client % len(TOPICS)]
     prompt = (f'Request {client}. You are helping a developer in a chat. Write {topic}. Explain the approach briefly, '
               'then give the code, then two edge cases and how the code handles them.')
-    body = dict(model=model, messages=[dict(role='user', content=prompt)], think=False, stream=True, keep_alive='5m',
+    body = dict(model=model, messages=[dict(role='user', content=prompt)], think=THINK, stream=True, keep_alive='5m',
                 options=dict(temperature=0, num_ctx=ctx, num_predict=tokens, seed=client))
     req = urllib.request.Request(url + '/api/chat', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
     start = time.monotonic(); first = None; final = {}
@@ -349,10 +357,14 @@ def main():
     a.add_argument('--concurrent-first', action='store_true')
     for p in (t, a):
         p.add_argument('--port', type=int, default=11500)
+        p.add_argument('--think', action='store_true', help='send think=True in the chat requests (models that think anyway)')
+        p.add_argument('--skip-memory-check', action='store_true', help='load even when free + inactive memory looks short (the caller guards memory)')
         p.add_argument('--parallel', type=int, default=4, help='OLLAMA_NUM_PARALLEL of the isolated server')
     r = sub.add_parser('report')
     r.add_argument('folder')
     args = ap.parse_args()
+    global SKIP_MEMORY_CHECK, THINK
+    SKIP_MEMORY_CHECK, THINK = args.skip_memory_check, args.think
     if args.cmd == 'report':
         s = json.loads((Path(args.folder) / 'summary.json').read_text())
         text = report_text(s); (Path(args.folder) / 'report.md').write_text(text); print(text); return

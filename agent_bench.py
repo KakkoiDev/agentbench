@@ -47,15 +47,23 @@ def pi_home(ollama_url=''):
         home = PI_HOME.with_name(PI_HOME.name + '-' + ollama_url.rsplit(':', 1)[-1].strip('/'))
     home.mkdir(parents=True, exist_ok=True)
     if not (home / 'models.json').exists():
-        shutil.copy(src, home / 'models.json')
+        write_atomic(home / 'models.json', src.read_text())
     if ollama_url:
         cfg = json.loads((home / 'models.json').read_text())
         cfg['providers']['ollama']['baseUrl'] = ollama_url.rstrip('/') + '/v1'
-        (home / 'models.json').write_text(json.dumps(cfg, indent=2))
-    (home / 'settings.json').write_text(json.dumps({'quietStartup': 'header'}))
+        write_atomic(home / 'models.json', json.dumps(cfg, indent=2))
+    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header'}))
     sync_context_windows(home / 'models.json', ollama_url or 'http://127.0.0.1:11434')
     return home
 
+
+
+def write_atomic(path, text):
+    """2026-11-27: concurrent agent_bench processes (parallel_requests_bench agents) share one pi home; a plain write let
+    one of them read a half-written models.json (JSONDecodeError, the task never ran). Write a temp file, then rename."""
+    tmp = Path(path).with_name(f'.{Path(path).name}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 GGUF_CTX = 32768   # the context Ollama gives GGUF (llama.cpp runner) models here; MLX/safetensors models get their full length
 
@@ -98,7 +106,7 @@ def sync_context_windows(models_json, ollama_url):
             m['reasoning'] = True
             changed = True
     if changed:
-        Path(models_json).write_text(json.dumps(cfg, indent=2))
+        write_atomic(models_json, json.dumps(cfg, indent=2))
 
 
 def summarize(events_path):
