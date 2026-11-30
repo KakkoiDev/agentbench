@@ -335,9 +335,9 @@ def write_files(task, dest):
 
 def run_hidden(task, workspace, timeout=None):
     free_comfy()
-    results = [check(c, workspace) for c in task['checks']]
+    results = [(bool(ok), what) for ok, what in (check(c, workspace) for c in task['checks'])]   # numpy bools -> bool (JSON)
     out = '\n'.join(('ok   ' if ok else 'FAIL ') + what for ok, what in results)
-    return sum(ok for ok, _ in results), len(results), out
+    return int(sum(ok for ok, _ in results)), len(results), out
 
 
 def run_visible(workspace, timeout=None):
