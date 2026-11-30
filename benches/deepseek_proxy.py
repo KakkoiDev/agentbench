@@ -127,6 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {'error': {'message': 'only /v1/chat/completions'}})
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
         if spent() >= cap():
+            print(f'{time.strftime("%H:%M:%S")} budget reached (${cap()})', flush=True)
             return self.reply(429, {'error': {'message': f'DeepSeek bench budget reached (${cap()}); raise it in {BUDGET}'}})
         alias = body.get('model', '')
         if alias not in MODELS:
@@ -165,7 +166,9 @@ class Handler(BaseHTTPRequestHandler):
                 if e.code in (429, 500, 502, 503) and attempt < 3:
                     time.sleep(10 * (attempt + 1))
                     continue
-                return self.reply(e.code, json.loads(e.read() or b'{}') if e.headers.get_content_type() == 'application/json' else {'error': {'message': f'upstream {e.code}'}})
+                body = json.loads(e.read() or b'{}') if e.headers.get_content_type() == 'application/json' else {'error': {'message': f'upstream {e.code}'}}
+                print(f'{time.strftime("%H:%M:%S")} upstream {e.code}: {json.dumps(body)[:200]}', flush=True)   # e.g. 402 Insufficient Balance
+                return self.reply(e.code, body)
             except Exception as e:
                 if attempt < 3:
                     time.sleep(10 * (attempt + 1))
