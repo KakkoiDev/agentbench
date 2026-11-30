@@ -47,15 +47,23 @@ def pi_home(ollama_url=''):
         home = PI_HOME.with_name(PI_HOME.name + '-' + ollama_url.rsplit(':', 1)[-1].strip('/'))
     home.mkdir(parents=True, exist_ok=True)
     if not (home / 'models.json').exists():
-        shutil.copy(src, home / 'models.json')
+        write_atomic(home / 'models.json', src.read_text())
     if ollama_url:
         cfg = json.loads((home / 'models.json').read_text())
         cfg['providers']['ollama']['baseUrl'] = ollama_url.rstrip('/') + '/v1'
-        (home / 'models.json').write_text(json.dumps(cfg, indent=2))
-    (home / 'settings.json').write_text(json.dumps({'quietStartup': 'header'}))
+        write_atomic(home / 'models.json', json.dumps(cfg, indent=2))
+    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header'}))
     sync_context_windows(home / 'models.json', ollama_url or 'http://127.0.0.1:11434')
     return home
 
+
+
+def write_atomic(path, text):
+    """2026-11-27: concurrent agent_bench processes (parallel_requests_bench agents) share one pi home; a plain write let
+    one of them read a half-written models.json (JSONDecodeError, the task never ran). Write a temp file, then rename."""
+    tmp = Path(path).with_name(f'.{Path(path).name}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 GGUF_CTX = 32768   # the context Ollama gives GGUF (llama.cpp runner) models here; MLX/safetensors models get their full length
 
@@ -98,7 +106,7 @@ def sync_context_windows(models_json, ollama_url):
             m['reasoning'] = True
             changed = True
     if changed:
-        Path(models_json).write_text(json.dumps(cfg, indent=2))
+        write_atomic(models_json, json.dumps(cfg, indent=2))
 
 
 def summarize(events_path):
@@ -154,7 +162,8 @@ def run_sandbox(home, model, key, base=None):
     except (OSError, KeyError, ValueError, IndexError) as e:
         sys.exit(f'cannot find the port of {model} in {home / "models.json"} ({e}): not running with every localhost port open')
     assert text.count('(remote ip "localhost:*")') == 1, 'sandbox has no single localhost rule to narrow'
-    text = text.replace('(remote ip "localhost:*")', f'(remote ip "localhost:{port}")')
+    # 2026-11-30: media-v1's tool talks to ComfyUI: a bench lists the extra local ports its tools need (PORTS in tasks.py).
+    text = text.replace('(remote ip "localhost:*")', ' '.join(f'(remote ip "localhost:{p}")' for p in [port, *getattr(T, 'PORTS', [])]))
     # 2026-11-25: /tmp is shared with every other run and with this Mac's other tools (DeepSeek's react rerun found and read
     # an earlier run's /tmp/react.py; Claude sessions keep their scratch there). Each run gets its own temp folder (TMPDIR)
     # and the rest of /tmp and /var/folders is closed, for reading and writing.
@@ -205,7 +214,8 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
            '-D', f'HOME={Path.home()}', '-D', f'REPO={ROOT}', 'pi', '-p', '--model', model, '--thinking', args.thinking, '--offline',
            '--no-session', '--no-approve', '--no-context-files', '--no-extensions', '--no-skills',
            '--no-prompt-templates', *[x for e in exts for x in ('-e', e)], *(['--append-system-prompt', '\n\n'.join(x for x in (TERSE if args.terse else None, getattr(args, 'harness_prompt', None)) if x)] if args.terse or getattr(args, 'harness_prompt', None) else []), '--mode', 'json', (instruction or task['instruction']) + SUFFIX]
-    env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **(extra_env or {}))
+    # 2026-11-30: a bench's tools may need settings from outside the sandbox (penpot-v1: Penpot's MCP address and key): ENV in tasks.py
+    env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **getattr(T, 'ENV', {}), **(extra_env or {}))
     if exts:  # the extensions' own logs of what they did, kept with the run (written where the sandbox allows)
         env['PI_GUARD_LOG'] = str(home / f'guard-{key}.jsonl')
         env['PI_CODING_LOG'] = str(home / f'boost-{key}.jsonl')
@@ -213,6 +223,9 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     # stack trace, and the task scored as a 0-tool failure. Such a start-up crash is retried (up to 4 starts).
     for start in range(4):
         t0 = time.time()
+        # 2026-12-01: the harness tells the model how much time is left (agentbox's guard: AGENTBOX_DEADLINE), so a model
+        # that polishes until the cap (penpot-v2 poster, twice cut mid-change) delivers a complete state first
+        env['AGENTBOX_DEADLINE'] = str(int(t0 + task_limit(args, task)))
         with open(tdir / 'pi.jsonl', 'w') as so, open(tdir / 'pi.stderr', 'w') as se:
             try:
                 p = subprocess.run(cmd, cwd=ws, env=env, stdin=subprocess.DEVNULL, stdout=so, stderr=se, timeout=task_limit(args, task))   # a task may set its own (arena-v2's rounds)
@@ -336,12 +349,33 @@ def several(args, task, name, tdir, home, exts):
 
 
 def run(args):
+    import bench_ops   # 2026-11-30: doctor, dry run, drift stop, heartbeat (bench_ops.py)
+    names = [n for n in T.TASKS if not args.only or n in args.only.split(',')]
+    if args.check:   # the plan and a time estimate from earlier runs of this bench; no model call
+        est = bench_ops.estimate(args.bench, names)
+        known = [s for s, n in est.values() if s]
+        for n in names:
+            s, k = est[n]
+            print(f'  {n:28} ' + (f'~{s / 60:.0f} min (median of {k} earlier runs)' if s else 'no earlier run'))
+        total = sum(known) + (len(names) - len(known)) * (sum(known) / len(known) if known else args.timeout)
+        print(f'{len(names)} tasks, about {total / 3600:.1f} h for {args.model}; limit per task {args.timeout} s ({args.mode} mode)')
+        blockers, warnings = bench_ops.doctor(args.model, args.bench, getattr(T, 'PORTS', ()), args.ollama_url or 'http://127.0.0.1:11434')
+        for what, fix in blockers + warnings:
+            print(('BLOCKED  ' if (what, fix) in blockers else 'warning  ') + what + (f' (fix: {fix})' if fix else ''))
+        sys.exit(2 if blockers else 0)
+    if not args.skip_doctor:
+        blockers, warnings = bench_ops.doctor(args.model, args.bench, getattr(T, 'PORTS', ()), args.ollama_url or 'http://127.0.0.1:11434')
+        for what, fix in warnings:
+            print(f'warning: {what}' + (f' (fix: {fix})' if fix else ''), flush=True)
+        if blockers:
+            sys.exit('blocked before the run:\n' + '\n'.join(f'  {w}\n    fix: {f}' for w, f in blockers) + '\n(--skip-doctor runs anyway)')
     out_dir = ROOT / 'results' / f'{args.bench}-{args.name}'
     out_dir.mkdir(parents=True, exist_ok=True)
     lock = (ROOT / '.bench.lock').open('w')
     if not args.no_lock and not args.model.startswith('deepseek/'):  # --no-lock: plumbing tests; deepseek/ is hosted, no GPU
         print('Waiting for .bench.lock (one GPU job at a time)…', flush=True)
         fcntl.flock(lock, fcntl.LOCK_EX)
+    start_fp = bench_ops.fingerprint(args.model, args.ollama_url or 'http://127.0.0.1:11434')
     home = pi_home(args.ollama_url)
     sys.path.insert(0, str(ROOT / 'benches'))
     import local_engines
@@ -369,7 +403,7 @@ def run(args):
             'ollama_version': subprocess.run(['ollama', '--version'], capture_output=True, text=True).stdout.strip(),
             'ollama_url': args.ollama_url or 'http://127.0.0.1:11434',
             'terse': TERSE if args.terse else None, 'harness': harness,
-            'timeout_s': args.timeout, 'conditions': run_conditions(args, harness), 'extension': args.extension or None, 'sandbox': Path(getattr(T, 'SANDBOX', SANDBOX)).read_text(), 'suffix': SUFFIX}, indent=1))
+            'timeout_s': args.timeout, 'fingerprint': start_fp, 'conditions': run_conditions(args, harness), 'extension': args.extension or None, 'sandbox': Path(getattr(T, 'SANDBOX', SANDBOX)).read_text(), 'suffix': SUFFIX}, indent=1))
     exts = []
     copied = set()
     for e in [e for e in args.extension.split(',') if e]:
@@ -390,7 +424,6 @@ def run(args):
             dst = home / 'extensions-copy' / src.parent.name
             shutil.copytree(src.parent, dst, dirs_exist_ok=True)
             exts.append(str(dst / src.name))
-    names = [n for n in T.TASKS if not args.only or n in args.only.split(',')]
     if args.rerun:  # measure again: earlier task runs move to attempts/rerun-<time>/ (kept, never deleted)
         dest = out_dir / 'attempts' / f'rerun-{time.strftime("%Y%m%dT%H%M%S")}'
         for name in names:
@@ -403,6 +436,13 @@ def run(args):
         if (tdir / 'result.json').exists():
             print(f'[{i}/{len(names)}] {name}: done before, skipped', flush=True)
             continue
+        # 2026-11-30: a run measures one model in one setup; if the weights, Ollama or agentbox change under it, stop
+        # (the finished tasks stay; run again to carry on with the new versions under another --name)
+        changed = bench_ops.drift(start_fp, args.model, args.ollama_url or 'http://127.0.0.1:11434')
+        if changed:
+            bench_ops.heartbeat(out_dir, state='stopped', task=name, done=i - 1, total=len(names), reason=f'changed: {changed}')
+            sys.exit(f'stopped before {name}: changed since the run started: {changed}')
+        bench_ops.heartbeat(out_dir, state='running', task=name, done=i - 1, total=len(names), limit_s=task_limit(args, task))
         if args.model.startswith('deepseek/'):   # hosted DeepSeek: only off-peak (the task's limit + 10 min for fights and grading)
             import deepseek_proxy
             deepseek_proxy.wait_offpeak(task_limit(args, task) + 600, log=lambda m: print(m, flush=True))
@@ -418,6 +458,7 @@ def run(args):
         passed, total, stats, timed_out = rec['hidden_passed'], rec['hidden_total'], rec, rec['timed_out']
         vis_ok = rec['visible_pass']
         (tdir / 'result.json').write_text(json.dumps(rec, indent=1))
+        bench_ops.heartbeat(out_dir, state='running', task=None, done=i, total=len(names))
         print(f"[{i}/{len(names)}] {name}: solved={rec['solved']} hidden={passed}/{total} visible={vis_ok} "
               f"wall={rec['wall_s']}s tools={stats['tool_calls']} out_tokens={stats['output_tokens']} "
               f"timeout={timed_out}", flush=True)
@@ -481,6 +522,8 @@ def main():
     r.add_argument('--pair', action='store_true', help='two runs at once, then each sees the other\'s changes and test result and revises its own (2 rounds)')
     r.add_argument('--mode', choices=['timed', 'best'], default='timed', help='best: each model\'s best possible result: --timeout is a safety cap (give hours), never shorter than a task\'s own limit')
     r.add_argument('--harness', choices=['bare', 'agentbox'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
+    r.add_argument('--check', action='store_true', help='dry run: the tasks, a time estimate from earlier runs and the doctor\'s findings; no model call (2026-11-30)')
+    r.add_argument('--skip-doctor', action='store_true', help='run even when bench_ops.doctor finds a blocker')
     r.add_argument('--extension', default='', help='pi extensions to load for the run, comma-separated, e.g. ~/Code/pi-core/local-model-guard/index.ts')
     p = sub.add_parser('report')
     p.add_argument('--names', required=True)
