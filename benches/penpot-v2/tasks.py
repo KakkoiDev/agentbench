@@ -59,11 +59,21 @@ def wake():
     if _woken:
         return
     _woken = True
+    base = os.environ.get("PENPOT_ON_DEMAND", "http://127.0.0.1:9010")
     try:
-        urllib.request.urlopen(urllib.request.Request(os.environ.get("PENPOT_ON_DEMAND", "http://127.0.0.1:9010") + "/wake",
-                                                      data=b"", method="POST"), timeout=300).read()
+        urllib.request.urlopen(urllib.request.Request(base + "/wake", data=b"", method="POST"), timeout=300).read()
     except OSError:
-        pass
+        return
+    def keep_awake():   # a model may think longer than Penpot's idle limit between two tool calls
+        import threading
+        while True:
+            time.sleep(300)
+            try:
+                urllib.request.urlopen(urllib.request.Request(base + "/touch", data=b"", method="POST"), timeout=10).read()
+            except OSError:
+                pass
+    import threading
+    threading.Thread(target=keep_awake, daemon=True).start()
 
 
 def run_js(code):
