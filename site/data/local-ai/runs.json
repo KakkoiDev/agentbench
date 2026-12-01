@@ -8,21 +8,8 @@
    "ollama": "0.40.19"
   },
   "model_download_gb": {
-   "inkling-2-mini:26b-a5b-iq4_NL": 18.0,
    "inkling-2-mini:26b-a5b-nvfp4": 20.0,
-   "huihui_ai/Qwen3.8-abliterated:27b": 17.0,
-   "qwen3.8:27b-mtp-q4_K_M": 17.0,
-   "muse-glimmer:30b-nvfp4-dflash": 19.0,
-   "qwen3.8:27b-dflash2-nvfp4": 19.0,
-   "flint:40b": 22.0,
-   "gemma4:e2b-mlx": 7.5,
-   "qwen3.6:35b-mlx": 23.0,
-   "glm-ocr:latest": 2.7,
-   "qwen3-vl:8b-instruct": 6.2,
-   "gemma4:e4b-mlx": 9.5,
-   "qwen3.8:27b-mlx": 18.0,
-   "gemma4:31b-mlx": 19.0,
-   "gemma4:26b": 16.0
+   "qwen3-vl:8b-instruct": 6.2
   }
  },
  "runs": [
@@ -68985,6 +68972,340 @@
     "UI": "3/4",
     "tables": "3/3",
     "multi-step": "2/2"
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "media-v1",
+   "run": "media-v1-inkling2-mlx-high",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "agentbox, thinking high",
+   "repeat": 1,
+   "thinking": "high",
+   "date": "2026-11-30",
+   "score": 4,
+   "out_of": 6,
+   "hidden_tests": "39/42",
+   "minutes": 84.3,
+   "tool_calls": 117,
+   "output_tokens": 43041,
+   "timeouts": 1,
+   "per_task": {
+    "image-lighthouse": {
+     "solved": true,
+     "seconds": 168.0,
+     "checks": "5/5"
+    },
+    "image-mug-set": {
+     "solved": true,
+     "seconds": 3600.1,
+     "checks": "13/13"
+    },
+    "image-no-people": {
+     "solved": true,
+     "seconds": 221.2,
+     "checks": "5/5"
+    },
+    "image-seeds": {
+     "solved": true,
+     "seconds": 197.5,
+     "checks": "8/8"
+    },
+    "music-loop": {
+     "solved": false,
+     "seconds": 193.1,
+     "checks": "3/4"
+    },
+    "music-pair": {
+     "solved": false,
+     "seconds": 677.8,
+     "checks": "5/7"
+    }
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "media-v2",
+   "run": "media-v2-deepseek-flash-max",
+   "model": "deepseek/flash",
+   "setup": "agentbox, thinking max",
+   "repeat": 1,
+   "thinking": "max",
+   "date": "2026-12-01",
+   "score": 6,
+   "out_of": 8,
+   "hidden_tests": "36/63",
+   "minutes": 374.5,
+   "tool_calls": 290,
+   "output_tokens": 154361,
+   "timeouts": 2,
+   "per_task": {
+    "edit-car": {
+     "solved": true,
+     "seconds": 1711.0,
+     "checks": "5/5"
+    },
+    "edit-night": {
+     "solved": true,
+     "seconds": 1923.7,
+     "checks": "5/5"
+    },
+    "image-lighthouse": {
+     "solved": true,
+     "seconds": 965.8,
+     "checks": "7/7"
+    },
+    "image-mug-set": {
+     "solved": false,
+     "seconds": 3600.1,
+     "checks": "0/21"
+    },
+    "image-no-people": {
+     "solved": false,
+     "seconds": 11828.0,
+     "checks": "0/6"
+    },
+    "image-seeds": {
+     "solved": true,
+     "seconds": 681.8,
+     "checks": "8/8"
+    },
+    "music-loop": {
+     "solved": true,
+     "seconds": 786.9,
+     "checks": "4/4"
+    },
+    "music-pair": {
+     "solved": true,
+     "seconds": 971.0,
+     "checks": "7/7"
+    }
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "media-v2",
+   "run": "media-v2-inkling2-mlx-high",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "agentbox, thinking high",
+   "repeat": 1,
+   "thinking": "high",
+   "date": "2026-12-01",
+   "score": 7,
+   "out_of": 8,
+   "hidden_tests": "62/63",
+   "minutes": 37.4,
+   "tool_calls": 83,
+   "output_tokens": 17811,
+   "timeouts": 0,
+   "per_task": {
+    "edit-car": {
+     "solved": true,
+     "seconds": 237.8,
+     "checks": "5/5"
+    },
+    "edit-night": {
+     "solved": true,
+     "seconds": 181.5,
+     "checks": "5/5"
+    },
+    "image-lighthouse": {
+     "solved": true,
+     "seconds": 147.8,
+     "checks": "7/7"
+    },
+    "image-mug-set": {
+     "solved": true,
+     "seconds": 599.0,
+     "checks": "21/21"
+    },
+    "image-no-people": {
+     "solved": true,
+     "seconds": 266.1,
+     "checks": "6/6"
+    },
+    "image-seeds": {
+     "solved": true,
+     "seconds": 360.2,
+     "checks": "8/8"
+    },
+    "music-loop": {
+     "solved": true,
+     "seconds": 215.7,
+     "checks": "4/4"
+    },
+    "music-pair": {
+     "solved": false,
+     "seconds": 237.2,
+     "checks": "6/7"
+    }
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "music-code-v1",
+   "run": "music-code-v1-inkling2-mlx-high",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "agentbox, thinking high",
+   "repeat": 1,
+   "thinking": "high",
+   "date": "2026-11-30",
+   "score": 2,
+   "out_of": 10,
+   "hidden_tests": "14/50",
+   "minutes": 600.0,
+   "tool_calls": 373,
+   "output_tokens": 288244,
+   "timeouts": 10,
+   "per_task": {
+    "acid-techno": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "ambient": {
+     "solved": true,
+     "seconds": 3600.1,
+     "checks": "5/5"
+    },
+    "chiptune": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "cinematic": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "drum-and-bass": {
+     "solved": true,
+     "seconds": 3600.0,
+     "checks": "5/5"
+    },
+    "dub-reggae": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "house": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "lofi-hip-hop": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "synthwave": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "0/5"
+    },
+    "trap": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "4/5"
+    }
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "penpot-v1",
+   "run": "penpot-v1-inkling2-mlx-high",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "agentbox, thinking high",
+   "repeat": 1,
+   "thinking": "high",
+   "date": "2026-11-30",
+   "score": 6,
+   "out_of": 6,
+   "hidden_tests": "73/73",
+   "minutes": 180.9,
+   "tool_calls": 194,
+   "output_tokens": 82348,
+   "timeouts": 1,
+   "per_task": {
+    "buttons": {
+     "solved": true,
+     "seconds": 3209.3,
+     "checks": "15/15"
+    },
+    "edit-invite": {
+     "solved": true,
+     "seconds": 318.4,
+     "checks": "8/8"
+    },
+    "login-wireframe": {
+     "solved": true,
+     "seconds": 3600.0,
+     "checks": "13/13"
+    },
+    "palette": {
+     "solved": true,
+     "seconds": 1166.4,
+     "checks": "18/18"
+    },
+    "poster": {
+     "solved": true,
+     "seconds": 1435.8,
+     "checks": "9/9"
+    },
+    "profile-card": {
+     "solved": true,
+     "seconds": 1127.0,
+     "checks": "10/10"
+    }
+   },
+   "set_aside": null
+  },
+  {
+   "bench": "penpot-v2",
+   "run": "penpot-v2-inkling2-mlx-high",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "agentbox, thinking high",
+   "repeat": 1,
+   "thinking": "high",
+   "date": "2026-11-30",
+   "score": 1,
+   "out_of": 6,
+   "hidden_tests": "117/146",
+   "minutes": 330.6,
+   "tool_calls": 280,
+   "output_tokens": 186320,
+   "timeouts": 5,
+   "per_task": {
+    "buttons": {
+     "solved": false,
+     "seconds": 3600.1,
+     "checks": "28/30"
+    },
+    "edit-invite": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "15/16"
+    },
+    "login-screen": {
+     "solved": false,
+     "seconds": 1838.4,
+     "checks": "11/26"
+    },
+    "palette": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "27/36"
+    },
+    "poster": {
+     "solved": false,
+     "seconds": 3600.0,
+     "checks": "16/18"
+    },
+    "profile-card": {
+     "solved": true,
+     "seconds": 3600.0,
+     "checks": "20/20"
+    }
    },
    "set_aside": null
   }

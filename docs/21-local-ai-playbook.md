@@ -5,7 +5,7 @@ translator, a transcriber and an image reader, all on one Mac mini (Apple M6, 32
 It reports what we measured, how, and how far each result can be trusted.
 
 <!-- generated:stats -->
-> **534 bench runs** (77 more set aside, with the reason) across 16 benches and 41 models, 2026-11-14 to 2026-11-30. The coding-agent runs alone took 109 hours.
+> **540 bench runs** (77 more set aside, with the reason) across 21 benches and 41 models, 2026-11-14 to 2026-12-01. The coding-agent runs alone took 136 hours.
 <!-- /generated:stats -->
 
 **Reading the numbers.** Every number in this document is generated from the bench results by
@@ -306,24 +306,24 @@ likely still in macOS's file cache; a load from a cold disk would take longer.
 | Model | Download (GB) | Loaded (GB) | Context (tokens) | Seconds to load and answer one word |
 |---|---|---|---|---|
 | bonsai-2:27b | — | 8.2 | 8192 | — |
-| flint:40b | 22.0 | 22.8 | 8192 | — |
+| flint:40b | — | 22.8 | 8192 | — |
 | gemma4:12b-mlx | — | 8.4 | 8192 | 2.3 |
-| gemma4:26b | 16.0 | 16.6 | 8192 | — |
+| gemma4:26b | — | 16.6 | 8192 | — |
 | gemma4:26b-mlx | — | 18.8 | 8192 | — |
-| gemma4:31b-mlx | 19.0 | 21.4 | 8192 | — |
-| gemma4:e2b-mlx | 7.5 | 7.4 | 8192 | — |
-| gemma4:e4b-mlx | 9.5 | 9.5 | 8192 | 3.3 |
+| gemma4:31b-mlx | — | 21.4 | 8192 | — |
+| gemma4:e2b-mlx | — | 7.4 | 8192 | — |
+| gemma4:e4b-mlx | — | 9.5 | 8192 | 3.3 |
 | gpt-oss:20b | — | 12.9 | 8192 | 5.8 |
-| huihui_ai/Qwen3.8-abliterated:27b | 17.0 | 16.5 | 8192 | — |
-| inkling-2-mini:26b-a5b-iq4_NL | 18.0 | 18.8 | 8192 | — |
+| huihui_ai/Qwen3.8-abliterated:27b | — | 16.5 | 8192 | — |
+| inkling-2-mini:26b-a5b-iq4_NL | — | 18.8 | 8192 | — |
 | inkling-2-mini:26b-a5b-nvfp4 | 20.0 | 22.9 | 8192 | — |
-| muse-glimmer:30b-nvfp4-dflash | 19.0 | 19.4 | 8192 | — |
+| muse-glimmer:30b-nvfp4-dflash | — | 19.4 | 8192 | — |
 | nemotron-3.5-lightning:30b-a3b-mlx | — | 19.2 | 8192 | — |
 | qwen3-vl:8b-instruct | 6.2 | 6.3 | 8192 | — |
-| qwen3.6:35b-mlx | 23.0 | 23.3 | 8192 | — |
-| qwen3.8:27b-dflash2-nvfp4 | 19.0 | 20.1 | 8192 | — |
-| qwen3.8:27b-mlx | 18.0 | 18.8 | 8192 | 6.0 |
-| qwen3.8:27b-mtp-q4_K_M | 17.0 | 16.3 | 8192 | — |
+| qwen3.6:35b-mlx | — | 23.3 | 8192 | — |
+| qwen3.8:27b-dflash2-nvfp4 | — | 20.1 | 8192 | — |
+| qwen3.8:27b-mlx | — | 18.8 | 8192 | 6.0 |
+| qwen3.8:27b-mtp-q4_K_M | — | 16.3 | 8192 | — |
 <!-- /generated:f_memory -->
 
 ### F14. Where a reply's time goes, and whether parallel requests help
@@ -534,8 +534,6 @@ These follow from the findings above; the in-progress work below may change them
 <!-- generated:sizes -->
 | Model | Download size (GB) |
 |---|---|
-| gemma4:e4b-mlx | 9.5 |
-| qwen3.8:27b-mlx | 18.0 |
 <!-- /generated:sizes -->
 
 ### Coding agent: models
