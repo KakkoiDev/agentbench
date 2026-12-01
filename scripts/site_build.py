@@ -49,6 +49,13 @@ BENCH = {
     "vision-v1": ("Images, suite v1", "25 screenshots, documents, photos and charts with expected answers."),
     "vision-v2": ("Images, suite v2", "10 harder images."),
     "vision-v3": ("Images, suite v3", "30 harder images: receipts, dense documents, small text."),
+    "media-v1": ("Pictures and music, v1", "6 briefs (4 pictures, 2 songs) made through ComfyUI the way Minimaton's @image and @music do "
+                 "(Stable Diffusion 1.5, ACE-Step); graded by measurement and a fixed local vision judge."),
+    "media-v2": ("Pictures and music, v2", "8 briefs: pictures with strict checks (exactly what was asked, no extra handles, no text), two picture edits "
+                 "(\"make it night\"), and ACE-Step 1.5 songs that must keep a tempo and key. Pictures with FLUX.3 klein."),
+    "music-code-v1": ("Music as code", "10 genre briefs composed as SuperCollider code with mini's skill; graded on length, tempo and sound."),
+    "penpot-v1": ("Design in Penpot, v1", "6 design briefs built through Penpot's MCP server, the way mini does; graded on the exact spec."),
+    "penpot-v2": ("Design in Penpot, v2", "6 briefs: half the score is the exact spec, half is how finished it looks (a fixed local vision judge)."),
     "translation": ("Translation", "Short chat messages between English, Japanese and French; chrF against references (higher is better)."),
     "speech-to-text": ("Speech to text", "Spoken clips in English, Japanese and French, clean and noisy; error rate (lower is better)."),
     "routing": ("Routing", "53 labelled chat messages: should each go to the chat model or the tool model?"),

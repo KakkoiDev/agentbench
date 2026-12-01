@@ -251,6 +251,51 @@ def vision_runs():
     return rows
 
 
+def task_count(bench):
+    """How many tasks a bench has (its tasks.py), to tell a finished run from a partial one."""
+    try:
+        spec = importlib.util.spec_from_file_location(f"{bench}_tasks".replace("-", "_"), ROOT / "benches" / bench / "tasks.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return len(mod.TASKS)
+    except Exception:
+        return None
+
+
+def media_design_runs():
+    """Pictures and music (media-v*), music as code (music-code-v*) and Penpot design (penpot-v*): agent_bench.py
+    runs, a task solved when its hidden checks pass (2026-12-02: published with the media-v2 results)."""
+    rows, counts = [], {}
+    for d in sorted(RES.iterdir()):
+        m = re.match(r"((?:media|music-code|penpot)-v\d)-(.+)$", d.name)
+        if not d.is_dir() or not m:
+            continue
+        meta = load(d / "meta.json")
+        tasks = [t for t in (load(f) for f in sorted(d.glob("*/result.json"))) if t]
+        if not meta or not tasks:
+            continue
+        bench = m.group(1)
+        if bench not in counts:
+            counts[bench] = task_count(bench)
+        thinking = meta.get("thinking") or "default"
+        harness = "agentbox" if "agentbox" in str(meta.get("extension") or meta.get("harness") or "") else "pi"
+        rows.append(clean({
+            "bench": bench, "run": d.name, "model": model_name(meta.get("model")),
+            "setup": f"{harness}, thinking {thinking}", "repeat": 1, "thinking": thinking,
+            "date": (meta.get("started") or "")[:10],
+            "score": sum(bool(t.get("solved")) for t in tasks), "out_of": counts[bench] or len(tasks),
+            "hidden_tests": f"{sum((t.get('hidden_passed') or 0) for t in tasks)}/{sum((t.get('hidden_total') or 0) for t in tasks)}",
+            "minutes": round(sum((t.get("wall_s") or 0) for t in tasks) / 60, 1),
+            "tool_calls": sum((t.get("tool_calls") or 0) for t in tasks),
+            "output_tokens": sum((t.get("output_tokens") or 0) for t in tasks),
+            "timeouts": sum(bool(t.get("timed_out")) for t in tasks),
+            "per_task": {t["task"]: {"solved": t.get("solved"), "seconds": t.get("wall_s"),
+                                     "checks": f"{t.get('hidden_passed') or 0}/{t.get('hidden_total') or 0}"} for t in tasks},
+            "set_aside": set_aside(d.name) or (None if counts[bench] in (None, len(tasks)) else f"incomplete run ({len(tasks)} of {counts[bench]} tasks)"),
+        }))
+    return rows
+
+
 def summarize(rows):
     groups = defaultdict(list)
     for r in rows:
@@ -380,7 +425,7 @@ SCHEMA = {
 
 def main():
     global ROWS
-    rows = ROWS = coding_runs() + dropbox_runs() + routing_runs() + vision_runs()
+    rows = ROWS = coding_runs() + dropbox_runs() + routing_runs() + vision_runs() + media_design_runs()
     summary = summarize(rows)
     sizes = model_sizes()
     OUT.mkdir(parents=True, exist_ok=True)
