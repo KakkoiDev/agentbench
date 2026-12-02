@@ -19,14 +19,25 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'benches' / 'dropbox'))
 from routing import ROUTING  # noqa: E402
+from routing_holdout import HOLDOUT  # noqa: E402
 
-MINI_PY = Path.home() / 'Documents' / 'ChatGPT' / 'DropBox' / 'dropbox' / 'mini.py'
+MINI_PY = Path(os.environ.get('MINI_PY') or Path.home() / 'Documents' / 'ChatGPT' / 'DropBox' / 'dropbox' / 'mini.py')
 
-SIMPLE = {'route': {'type': 'choice', 'instructions': 'Who should handle this chat message, `message`?', 'criteria': {
-    'chat': 'conversation, greetings, thanks, quick facts or math, translating or rewording text, summarizing or answering '
-            'about the messages shown, advice: answerable from the conversation and general knowledge',
-    'tools': "needs the person's files or folders (reading, saving, organizing), searching the web or anything current "
-             '(news, prices, weather, opening hours), or running code'}}}
+SIMPLE = {'route': {'type': 'choice', 'instructions': 'Who should handle the new chat message, `message`? '
+                    '`recent` holds the chat\'s latest messages.', 'criteria': {
+    'chat': 'answerable from general knowledge or from the recent messages: talk, greetings, thanks, facts, math and date '
+            'arithmetic on values given in the message, explanations, advice, ideas, writing or rewording or translating '
+            'text, summarizing the messages, and questions about what the people in this chat are planning or saying',
+    'tools': "needs something outside this conversation: the person's own things (notes, files, photos, lists, receipts, "
+             'recipes, anything they wrote, kept, saved or uploaded), anything current or local (today, tomorrow, '
+             'weather, prices, opening hours, schedules, news), adding to or changing a list, todo, plan or board, '
+             'making a picture or music, running code, or changing Minimaton itself. When it could be either: tools'}}}
+# Shorter, sharper wordings (2026-12-02 tuning): a small classifier may read short labels better than long ones.
+SHORT = {'route': {'type': 'choice', 'instructions': 'Does answering `message` need anything outside the chat?', 'criteria': {
+    'chat': 'no: general knowledge, talk, writing or translating text, advice, math, or something said in the chat',
+    'tools': "yes: the person's own files, notes, photos or lists; anything current (prices, weather, opening hours, news, "
+             'results); changing a list or plan; making a picture or music'}}}
+VARIANTS = {'long': None, 'short': SHORT}
 FINE = {'route': {'type': 'choice', 'instructions': 'What does this chat message, `message`, ask for?', 'criteria': {
     'chat': 'small talk, greetings, thanks, advice, ideas, explanations, general knowledge, quick math',
     'conversation': 'something said earlier in this chat: a date, a decision, a summary of the messages',
@@ -54,6 +65,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--backend', default='mlx', choices=['mlx', 'mps', 'cpu'])
     ap.add_argument('--checkpoint', default='multilingual', choices=['multilingual', 'router'])
+    ap.add_argument('--holdout', action='store_true', help='the held-out requests (routing_holdout.py), never used to tune')
+    ap.add_argument('--tag', default='')
+    ap.add_argument('--variant', default='long', choices=['long', 'short'], help='which wording the simple question uses')
     a = ap.parse_args()
     t = time.time()
     if a.backend == 'mlx':  # the MLX port: 8-bit multilingual checkpoint
@@ -81,17 +95,21 @@ def main():
         else:
             agent = laya.load('convaiinnovations/laya-multilingual', device=a.backend)
         ask = agent.predict
+    global SIMPLE
+    if a.variant != 'long':
+        SIMPLE = VARIANTS[a.variant]
     ask({'message': 'warm up'}, SIMPLE)
     print(f'loaded in {time.time() - t:.1f}s', flush=True)
     rule_of = load_rules()
     rows = []
-    for c in ROUTING:
+    for c in (HOLDOUT if a.holdout else ROUTING):
         text = c['text'].removeprefix('@mini ').strip()
+        recent = ' | '.join(f"{h.get('author')}: {h.get('text')}" for h in (c.get('history') or [])[-6:])
         rule, _ = rule_of(c['text'], '', c['ambient'])
         row = dict(id=c['id'], set=c['set'], want=c['want'], text=text, rule=rule)
         for name, q in (('simple', SIMPLE), ('fine', FINE)):
             t = time.time()
-            ans = ask({'message': text}, q)['answers']['route']
+            ans = ask({'message': text, 'recent': recent or '(none)'}, q)['answers']['route']
             ms = round((time.time() - t) * 1000)
             choice = ans['choice']
             kind = choice if name == 'simple' else ('tools' if choice in TOOLS_FINE else 'chat')
@@ -107,7 +125,7 @@ def main():
         return f"{sum(get(r) == r['want'] for r in rs)}/{len(rs)}"
     ways = {'simple': lambda r: r['simple']['kind'], 'fine': lambda r: r['fine']['kind'],
             'rules+simple': lambda r: r['rule'] or r['simple']['kind'], 'rules+fine': lambda r: r['rule'] or r['fine']['kind']}
-    subsets = {'all': lambda r: True, 'mini cases': lambda r: r['set'] == 'mini', 'hard cases': lambda r: r['set'] == 'hard',
+    subsets = {'all': lambda r: True, 'holdout': lambda r: r['set'] == 'holdout', 'mini cases': lambda r: r['set'] == 'mini', 'hard cases': lambda r: r['set'] == 'hard',
                'needs tools': lambda r: r['want'] == 'tools', 'chat': lambda r: r['want'] == 'chat',
                'japanese': lambda r: any('぀' <= ch <= '鿿' for ch in r['text'])}
     summary = {s: {w: score(g, f) for w, g in ways.items()} for s, f in subsets.items()}
@@ -116,7 +134,7 @@ def main():
     print(json.dumps(dict(checkpoint=a.checkpoint, backend=a.backend, **summary), ensure_ascii=False), flush=True)
     out = ROOT / 'results' / 'route-bench'
     out.mkdir(parents=True, exist_ok=True)
-    (out / f'laya-{a.checkpoint}-{a.backend}.json').write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    (out / f"laya-{a.checkpoint}-{a.backend}{'-holdout' if a.holdout else ''}{'-' + a.tag if a.tag else ''}.json").write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
 
 
 if __name__ == '__main__':
