@@ -5,7 +5,7 @@ translator, a transcriber and an image reader, all on one Mac mini (Apple M6, 32
 It reports what we measured, how, and how far each result can be trusted.
 
 <!-- generated:stats -->
-> **540 bench runs** (77 more set aside, with the reason) across 21 benches and 41 models, 2026-11-14 to 2026-12-01. The coding-agent runs alone took 136 hours.
+> **540 bench runs** (77 more set aside, with the reason) across 21 benches and 41 models, 2026-11-14 to 2026-12-01. The coding-agent runs alone took 133 hours.
 <!-- /generated:stats -->
 
 **Reading the numbers.** Every number in this document is generated from the bench results by

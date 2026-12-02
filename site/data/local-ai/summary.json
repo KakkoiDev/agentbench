@@ -4929,12 +4929,12 @@
    "runs": 1,
    "out_of": 8,
    "scores": [
-    6
+    7
    ],
-   "mean": 6,
-   "min": 6,
-   "max": 6,
-   "minutes": 374.5
+   "mean": 7,
+   "min": 7,
+   "max": 7,
+   "minutes": 200.9
   },
   {
    "bench": "media-v2",

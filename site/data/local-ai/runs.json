@@ -69032,13 +69032,13 @@
    "repeat": 1,
    "thinking": "max",
    "date": "2026-12-01",
-   "score": 6,
+   "score": 7,
    "out_of": 8,
-   "hidden_tests": "36/63",
-   "minutes": 374.5,
-   "tool_calls": 290,
-   "output_tokens": 154361,
-   "timeouts": 2,
+   "hidden_tests": "42/63",
+   "minutes": 200.9,
+   "tool_calls": 326,
+   "output_tokens": 178067,
+   "timeouts": 1,
    "per_task": {
     "edit-car": {
      "solved": true,
@@ -69061,9 +69061,9 @@
      "checks": "0/21"
     },
     "image-no-people": {
-     "solved": false,
-     "seconds": 11828.0,
-     "checks": "0/6"
+     "solved": true,
+     "seconds": 1416.5,
+     "checks": "6/6"
     },
     "image-seeds": {
      "solved": true,
