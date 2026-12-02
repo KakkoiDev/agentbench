@@ -144,8 +144,13 @@ def diff(task, workspace):
     names = set(task['files']) | {str(p.relative_to(workspace)) for p in Path(workspace).rglob('*')
                                   if p.is_file() and '__pycache__' not in p.parts}
     for rel in sorted(names):
-        before = task['files'].get(rel, '').splitlines(keepends=True)
-        p = Path(workspace, rel)
+        given, p = task['files'].get(rel, ''), Path(workspace, rel)
+        if isinstance(given, bytes) or (p.exists() and b'\0' in p.read_bytes()[:8192]):   # 2026-12-01: media-v2 PNG inputs crashed this
+            now = p.read_bytes() if p.exists() else None
+            if now != (given if isinstance(given, bytes) else given.encode()):
+                out.append(f'Binary file {rel} {"added" if rel not in task["files"] else "deleted" if now is None else "changed"}\n')
+            continue
+        before = given.splitlines(keepends=True)
         after = p.read_text(errors='replace').splitlines(keepends=True) if p.exists() else []
         out += difflib.unified_diff(before, after, 'a/' + rel, 'b/' + rel)
     return ''.join(out)
@@ -219,6 +224,7 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     if exts:  # the extensions' own logs of what they did, kept with the run (written where the sandbox allows)
         env['PI_GUARD_LOG'] = str(home / f'guard-{key}.jsonl')
         env['PI_CODING_LOG'] = str(home / f'boost-{key}.jsonl')
+    env['PI_PROMPT_LOG'] = str(home / f'prompt-{key}.txt')   # benches/prompt-log: the exact system prompt, kept below
     # 2026-11-23: under memory pressure (swap nearly full) pi's node sometimes died at start-up with only a native
     # stack trace, and the task scored as a 0-tool failure. Such a start-up crash is retried (up to 4 starts).
     for start in range(4):
@@ -257,6 +263,9 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     guard_log = home / f'guard-{key}.jsonl'
     if guard_log.exists():
         guard_log.replace(tdir / 'guard.jsonl')
+    prompt_log = home / f'prompt-{key}.txt'   # 2026-12-02: keep the prompts and rule wordings of every run
+    if prompt_log.exists():
+        prompt_log.replace(tdir / 'system-prompt.txt')
         events = [json.loads(l) for l in (tdir / 'guard.jsonl').read_text().splitlines() if l.strip()]
         stats['guard'] = {k: sum(e['event'] == k for e in events) for k in ('adjusted', 'repaired', 'nudged', 'stall', 'out-of-nudges')}
     boost_log = home / f'boost-{key}.jsonl'
@@ -395,6 +404,8 @@ def run(args):
         harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
+    # benches/prompt-log last, after every rule-adding extension: it writes the final system prompt per task
+    args.extension = ','.join([e for e in args.extension.split(',') if e] + [str(ROOT / 'benches' / 'prompt-log' / 'index.ts')])
     meta = out_dir / 'meta.json'
     if not meta.exists():
         meta.write_text(json.dumps({
@@ -403,6 +414,8 @@ def run(args):
             'ollama_version': subprocess.run(['ollama', '--version'], capture_output=True, text=True).stdout.strip(),
             'ollama_url': args.ollama_url or 'http://127.0.0.1:11434',
             'terse': TERSE if args.terse else None, 'harness': harness,
+            'rules_env': {k: v for k, v in os.environ.items() if k.startswith(('PI_PROBE', 'PI_RULE', 'AGENTBOX_'))} or None,
+            'harness_prompt': getattr(args, 'harness_prompt', None),
             'timeout_s': args.timeout, 'fingerprint': start_fp, 'conditions': run_conditions(args, harness), 'extension': args.extension or None, 'sandbox': Path(getattr(T, 'SANDBOX', SANDBOX)).read_text(), 'suffix': SUFFIX}, indent=1))
     exts = []
     copied = set()
