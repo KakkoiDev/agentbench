@@ -37,7 +37,12 @@ SHORT = {'route': {'type': 'choice', 'instructions': 'Does answering `message` n
     'chat': 'no: general knowledge, talk, writing or translating text, advice, math, or something said in the chat',
     'tools': "yes: the person's own files, notes, photos or lists; anything current (prices, weather, opening hours, news, "
              'results); changing a list or plan; making a picture or music'}}}
-VARIANTS = {'long': None, 'short': SHORT}
+# the question the fine-tuned checkpoint (~/models/laya-mini-router) was trained with: ask it the same way
+TRAINED = {'route': {'type': 'choice', 'instructions': 'Who should handle the new chat message, `message`? '
+                     '`recent` holds the chat\'s latest messages.', 'criteria': {
+    'chat': 'answerable from general knowledge or from the recent messages',
+    'tools': 'needs something outside this conversation: files, the web, current facts, making things, changes'}}}
+VARIANTS = {'long': None, 'short': SHORT, 'trained': TRAINED}
 FINE = {'route': {'type': 'choice', 'instructions': 'What does this chat message, `message`, ask for?', 'criteria': {
     'chat': 'small talk, greetings, thanks, advice, ideas, explanations, general knowledge, quick math',
     'conversation': 'something said earlier in this chat: a date, a decision, a summary of the messages',
@@ -65,9 +70,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--backend', default='mlx', choices=['mlx', 'mps', 'cpu'])
     ap.add_argument('--checkpoint', default='multilingual', choices=['multilingual', 'router'])
+    ap.add_argument('--checkpoint-dir', help='a local fine-tuned PyTorch checkpoint (with --backend mps or cpu)')
     ap.add_argument('--holdout', action='store_true', help='the held-out requests (routing_holdout.py), never used to tune')
     ap.add_argument('--tag', default='')
-    ap.add_argument('--variant', default='long', choices=['long', 'short'], help='which wording the simple question uses')
+    ap.add_argument('--variant', default='long', choices=['long', 'short', 'trained'], help='which wording the simple question uses')
     a = ap.parse_args()
     t = time.time()
     if a.backend == 'mlx':  # the MLX port: 8-bit multilingual checkpoint
@@ -92,6 +98,8 @@ def main():
         if a.checkpoint == 'router':
             agent = laya.Router()
             agent.preload(['english', 'multilingual'])
+        elif a.checkpoint_dir:
+            agent = laya.load(os.path.expanduser(a.checkpoint_dir), device=a.backend)
         else:
             agent = laya.load('convaiinnovations/laya-multilingual', device=a.backend)
         ask = agent.predict
@@ -134,7 +142,7 @@ def main():
     print(json.dumps(dict(checkpoint=a.checkpoint, backend=a.backend, **summary), ensure_ascii=False), flush=True)
     out = ROOT / 'results' / 'route-bench'
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"laya-{a.checkpoint}-{a.backend}{'-holdout' if a.holdout else ''}{'-' + a.tag if a.tag else ''}.json").write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    (out / f"laya-{'tuned' if a.checkpoint_dir else a.checkpoint}-{a.backend}{'-holdout' if a.holdout else ''}{'-' + a.tag if a.tag else ''}.json").write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
 
 
 if __name__ == '__main__':

@@ -76,7 +76,81 @@ chat_conv = [('when is the picnic?', PLAN), ('who brings the blanket?', PLAN), (
              ('what should I bring?', PLAN), ('did we decide about the neighbours?', PLAN),
              ('summarise what we said', PLAN), ('ピクニックは何時？', PLAN), ('qui apporte la couverture ?', PLAN)]
 
+# Round 2 (2026-12-02): the first fine-tune missed three kinds; more varied examples of each (none from the tests).
+CHATS = {
+    'meeting': [('Rin', 'Review moved to Thursday 15:00, room B'), ('Tom', 'I will present the budget part'),
+                ('Lea', 'Slides due Wednesday night')],
+    'dinner': [('Mia', 'Dinner at Sushi Kanda, Friday 19:30'), ('Joe', 'I booked for 6'), ('Mia', 'Dress code is casual')],
+    'trip': [('Ken', 'Flight leaves Narita at 08:10 on the 12th'), ('Sara', 'Hotel check-in after 15:00'),
+             ('Ken', 'I will rent the car')],
+    'project': [('Yui', 'Beta ships on the 20th'), ('Max', 'Marketing starts a week later'), ('Yui', 'Max owns the FAQ')],
+    'game': [('Leo', 'Match on Sunday at 10, field 3'), ('Ava', 'Bring water and the orange shirts')],
+}
+CONV_Q = {
+    'meeting': ['when is the review now?', 'which room again?', 'who presents the budget?', 'when are slides due?',
+                'レビューはいつに変わった？', 'la revue est à quelle heure ?'],
+    'dinner': ['where are we eating?', 'how many people did Joe book for?', 'is there a dress code?', 'what time is dinner?',
+               '夕食は何時から？', 'on mange où vendredi ?'],
+    'trip': ['what time is our flight?', 'who is renting the car?', 'when can we check in?', 'which airport do we leave from?',
+             '飛行機は何時？', 'qui loue la voiture ?'],
+    'project': ['when does the beta ship?', 'who owns the FAQ?', 'when does marketing start?', 'what did Yui say about the FAQ?',
+                'ベータはいつ出る？', 'le marketing commence quand ?'],
+    'game': ['where is the match?', 'what should we bring?', 'which shirts do we wear?', 'is the match on Saturday?',
+             '試合はどこ？', 'on doit apporter quoi ?'],
+}
+# asked about the group's plans but not in the messages: still chat (the answer is "not mentioned yet")
+CONV_MISSING = [('meeting', 'is there coffee at the review?'), ('dinner', 'who is paying?'), ('trip', 'how long is the flight?'),
+                ('project', 'what is the beta called?'), ('game', 'who is the referee?'), ('dinner', '誰が払うの？'),
+                ('trip', 'le vol dure combien de temps ?')]
+CURRENT = ['how much is a bus ticket in Kyoto these days?', 'who won the election in France?', 'what was the score last night?',
+           'is the Yamanote line running normally right now?', 'how much are eggs at the moment?', 'what is the latest iPhone?',
+           'are the cherry blossoms out yet in Tokyo?', 'how busy is Narita this week?', 'what is on TV tonight?',
+           'is the ramen place on 3rd street still open?', 'how long is the queue at the passport office these days?',
+           'did it rain in Sapporo yesterday?', 'who is top of the J-League now?', 'what is the price of gold today?',
+           'is there a typhoon coming this weekend?', '最近の新幹線の料金はいくら？', '昨日の夜の試合、どっちが勝った？',
+           'en ce moment, combien coûte un ticket de métro à Paris ?', "qui a gagné le match d'hier soir ?"]
+EVERYDAY = ['what should I name my new goldfish?', 'any name ideas for a black kitten?', 'what can I cook with potatoes and cheese?',
+            'what goes well with salmon?', 'how long do I boil an egg for a soft yolk?', 'a good name for a band?',
+            'what is a quick lunch with tofu?', 'suggest a dessert with apples', 'how do I keep basil fresh?',
+            'what should I call my sourdough starter?', 'what is a nice name for a girl born in spring?',
+            'how do I make miso soup?', 'what spices go in a curry?', 'is it ok to freeze bread?',
+            '子猫の名前のアイデアある？', '卵とご飯で何が作れる？', "un nom pour un chiot ?", 'que faire avec des courgettes ?']
+
+# Round 3 (2026-12-02): everyday maths and conversions are chat; saving to a named file is tools; wider general chat.
+MATHS = ['how many seconds in 2 hours?', 'what is 15% of 80?', 'how many grams in 2.5 kilos?', 'half of 3/4 cup is how much?',
+         'how many weeks are 90 days?', 'what is 7 squared?', 'convert 5 miles to km', 'how many cm is 6 feet?',
+         'if I save 3000 yen a week, how much in a year?', 'what is 1/8 as a percentage?', 'round 3.14159 to two decimals',
+         'how many minutes are 2.25 hours?', '100ドルは何ユーロくらい？ だいたいで', '2時間半は何分？', 'combien de minutes dans 4 heures ?']
+NAMED_FILE = ['save this list as shopping.md', 'write the plan into plan.txt', 'put these addresses in contacts.csv',
+              'keep the agenda in agenda.md', 'export our todos to todos.txt', 'store the summary in notes/summary.md',
+              'メモを memo.txt に保存して', 'enregistre la liste dans courses.txt']
+GENERAL = ['what does "serendipity" mean?', 'is it "affect" or "effect" here: the rain will ___ the game?',
+           'what is an idiom for being very happy?', 'why do cats purr?', 'how far is the sun?', 'who painted the Mona Lisa?',
+           'what is the plural of "cactus"?', 'write a two-line birthday wish for a coworker', 'suggest a title for my essay on trees',
+           'what is the difference between "who" and "whom"?', 'how do volcanoes form?', 'what language is spoken in Brazil?',
+           'give me a fun fact about octopuses', 'correct this: "Me and him goes to school."', 'what is a synonym for "big"?',
+           'summarise the plot of Romeo and Juliet', 'what year did World War II end?', 'is a whale a fish?',
+           'how do I politely decline an invitation?', 'what rhymes with "light"?', '「いただきます」の意味は？', '富士山の高さは？',
+           "quelle est la différence entre « savoir » et « connaître » ?", 'pourquoi le ciel est bleu ?']
+
 def rows():
+    for t in MATHS + GENERAL:
+        yield t, [], 'chat'
+    for t in NAMED_FILE:
+        yield t, [], 'tools'
+    for name, qs in CONV_Q.items():
+        for q in qs:
+            yield q, CHATS[name], 'chat'
+    for name, q in CONV_MISSING:
+        yield q, CHATS[name], 'chat'
+    for t in CURRENT:
+        yield t, [], 'tools'
+    for t in EVERYDAY:
+        yield t, [], 'chat'
+    yield from rows_round1()
+
+
+def rows_round1():
     for t in tools_en + tools_ja + tools_fr:
         yield t, [], 'tools'
     for t in chat_en + chat_ja + chat_fr:
