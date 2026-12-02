@@ -513,17 +513,17 @@ def report(_args):
         elif s['job'] == 'captions':
             print(f'captions  {s["model"]:40} error {s["error_rate_all"]:.3f}  lang ok {s["language_detected_right"]:.0%}  {s["compute_per_audio_second"]:.2f}s per audio s')
         else:  # graded again from the saved replies (checks improve); a missing or wrong file stays as recorded
-            rows = json.loads(f.read_text())['rows']
             by = {c['id']: c for c in cases.MINI + cases.MINI_LANG}
+            rows = [r for r in json.loads(f.read_text())['rows'] if r['id'] in by]  # cases since removed have no check
             ok = []
             for r in rows:
                 file_why = [w for w in r['why'] if w.startswith('no file') or ' lacks /' in w or w.startswith('error')]
                 good, _ = grade(dict(by[r['id']]['check'], file=None), r['reply'], Path('/nonexistent'), '[silent]')
                 ok.append(good and not file_why)
             silence = sum(1 for o, r in zip(ok, rows) if by[r['id']].get('ambient') and o)
-            print(f'{"mini " + s.get("tag", ""):9} {s["model"]:28} {sum(ok)}/{len(rows)}  silence {silence}/{s["ambient_total"]}  {s["seconds_per_request"]}s/request'
-                  + (f'  ×{s["concurrency"]} at once: slowest {s["slowest_request"]}s, all {s["wall_seconds"]}s' if s.get('concurrency', 1) > 1 else '')
-                  + f'  (first grading {s["passed"]}/{s["total"]})')
+            print(f'{"mini " + s.get("tag", ""):9} {s["model"]:28} {sum(ok)}/{len(rows)}  silence {silence}/{s.get("ambient_total", "?")}  {s.get("seconds_per_request", "?")}s/request'
+                  + (f'  ×{s["concurrency"]} at once: slowest {s.get("slowest_request")}s, all {s.get("wall_seconds")}s' if s.get('concurrency', 1) > 1 else '')
+                  + f'  (first grading {s.get("passed")}/{s.get("total")})')
 
 
 def main():
