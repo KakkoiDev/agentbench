@@ -226,11 +226,28 @@ JS = r"""
     var sorted = pts.slice().sort(function (a, b) { return a.s - b.s || b.q - a.q; }), front = [], best = -1;
     sorted.forEach(function (p) { if (p.q > best) { front.push(p); best = p.q; } });
     if (front.length > 1) svg.appendChild(s('polyline', { points: front.map(function (p) { return x(p.s) + ',' + y(p.q); }).join(' '), class: 'rg-pf' }));
+
+    var placed = pts.map(function (q) { return { x: x(q.s) - 7, y: y(q.q) - 7, w: 14, h: 14 }; });   // the dots are taken space too   // labels: try above, below, further up and down; flip left at the right edge; skip when nothing is free
+    function freeSpot(px, py, text) {
+      var w = text.length * 6.3 + 4, tries = [-8, 17, -22, 31];
+      for (var side = 0; side < 2; side++) {
+        for (var i = 0; i < tries.length; i++) {
+          var left = side === 1 || px + 9 + w > W, x0 = left ? px - 9 - w : px + 9, y0 = py + tries[i] - 11;
+          if (x0 < 0 || y0 < 0 || y0 + 13 > H) continue;
+          var r = { x: x0, y: y0, w: w, h: 13 };
+          if (!placed.some(function (q) { return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; })) {
+            placed.push(r); return { x: left ? px - 9 : px + 9, y: py + tries[i], anchor: left ? 'end' : 'start' };
+          }
+        }
+      }
+      return null;
+    }
     pts.forEach(function (p) {
       var on = front.indexOf(p) >= 0, a = p.href ? s('a', { href: p.href }) : s('g', {});
       a.appendChild(s('title', {}, p.m + ': ' + p.t + ' · ' + p.s + ' GB'));
       a.appendChild(s('circle', { cx: x(p.s), cy: y(p.q), r: 6, class: 'rg-pt' + (on ? ' on' : '') }));
-      if (on) a.appendChild(s('text', { x: x(p.s) + 9, y: y(p.q) - 7, class: 'rg-lb' }, p.m));
+      var at = on ? freeSpot(x(p.s), y(p.q), p.m) : null;
+      if (at) a.appendChild(s('text', { x: at.x, y: at.y, 'text-anchor': at.anchor, class: 'rg-lb' }, p.m));
       svg.appendChild(a);
     });
     box.textContent = ''; box.appendChild(svg);
