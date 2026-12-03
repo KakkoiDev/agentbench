@@ -433,6 +433,159 @@ def run_family(args):
     print(json.dumps(summary), flush=True)
 
 
+class CalendarClient:
+    """A throwaway Minimaton for one calendar case (benches/dropbox/family_calendar.py): Aiko (who asks) and Ken in a
+    "Family" room, household people Hana, Léo and Marc. Built from Minimaton's source; mini runs here, not in it."""
+
+    def __init__(self, binary, token):
+        import http.cookiejar, socket
+        self.dir = Path(tempfile.mkdtemp(prefix='cal-bench-')).resolve()
+        (self.dir / 'data').mkdir()
+        with socket.socket() as sk:
+            sk.bind(('127.0.0.1', 0))
+            self.port = sk.getsockname()[1]
+        self.base = f'http://127.0.0.1:{self.port}'
+        self.proc = subprocess.Popen([str(binary), '-dir', str(self.dir / 'data'), '-port', str(self.port), '-local-preview',
+                                      '-bench-mini-token', token, '-comfy', '', '-penpot-listen', ''],
+                                     stdout=(log := open(self.dir / 'server.log', 'w')), stderr=subprocess.STDOUT, cwd=self.dir)
+        self.log = log
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(self.base + '/login', timeout=1)
+                break
+            except Exception:
+                time.sleep(0.1)
+        self.users = {}
+        for name in ('aiko', 'ken'):  # aiko first: the admin
+            jar = http.cookiejar.CookieJar()
+            op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), _NoRedirect)
+            self.users[name] = op
+            self.form(name, '/signup', {'username': name, 'password': 'secret-' + name, 'confirm': 'secret-' + name})
+        loc = self.form('aiko', '/chat/rooms', {'title': 'Family'})
+        self.room = loc.split('room=', 1)[1]
+        self.form('aiko', f'/chat/rooms/{self.room}/share', {'with': '@ken'})
+        self.call('PUT', '/api/calendar/people', {'room': self.room, 'people': [{'name': 'Hana', 'hue': 330}, {'name': 'Léo', 'hue': 200},
+                                                                              {'name': 'Marc', 'hue': 40}]})
+
+    def form(self, user, path, values):
+        import urllib.parse
+        req = urllib.request.Request(self.base + path, data=urllib.parse.urlencode(values).encode(), method='POST',
+                                     headers={'Content-Type': 'application/x-www-form-urlencoded'})
+        try:
+            r = self.users[user].open(req, timeout=20)
+            return r.headers.get('Location', '')
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303):
+                return e.headers.get('Location', '')
+            raise
+
+    def call(self, method, path, body=None, user='aiko'):
+        req = urllib.request.Request(self.base + path, data=json.dumps(body).encode() if body is not None else None, method=method,
+                                     headers={'Content-Type': 'application/json'})
+        with self.users[user].open(req, timeout=30) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+
+    def add(self, **fields):
+        return self.call('POST', '/api/calendar/events', {'room': self.room, **fields})
+
+    def instances(self, frm, to):
+        return self.call('GET', f'/api/calendar?from={frm.isoformat()}&to={to.isoformat()}&room={self.room}')['instances']
+
+    def count(self):
+        import datetime as dt
+        t = dt.date.today()
+        return len({i['id'] for i in self.instances(t - dt.timedelta(days=60), t + dt.timedelta(days=330)) if not i.get('holiday')})
+
+    def close(self):
+        self.proc.terminate()
+        try:
+            self.proc.wait(10)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+        self.log.close()
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def cal_token(secret, room, asker, hours=3):
+    """mini's per-request calendar token, as Minimaton's calToken signs it (calendar.go)."""
+    import hashlib, hmac
+    body = f"cal1.{room}.{asker.encode().hex()}.{int(time.time()) + hours * 3600}"
+    return body + '.' + hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
+
+
+def run_calendar(args):
+    """mini on the family calendar (benches/dropbox/family_calendar.py): each case on its own throwaway Minimaton,
+    graded on the calendar after mini's turn and on the reply."""
+    import family_calendar, secrets
+    src = Path(args.minimaton_src).expanduser()
+    build = Path(tempfile.mkdtemp(prefix='cal-bench-bin-')) / 'minimaton'
+    subprocess.run(['go', 'build', '-o', str(build), '.'], cwd=src, check=True)
+    d = out_dir('calendar' + (f'-{args.tag}' if args.tag else ''), args.model)
+    state = Path(tempfile.mkdtemp(prefix='cal-bench-')).resolve()
+    mini = load_mini(state, args.mini_py)
+    mini.CURRENT['tools'] = args.tools_model or ''
+    mini.prepare_home()
+    local_engines.add_providers(mini.PI_HOME / 'models.json')
+    tasks = [c for c in family_calendar.CASES if not args.only or c['id'] in args.only.split(',')]
+    dead_url, dead_token = mini.URL, mini.TOKEN
+    rows = []
+    t0 = time.time()
+    for c in tasks:  # one at a time: each case has its own Minimaton, and mini's URL is module-wide
+        secret = secrets.token_hex(16)
+        cal = CalendarClient(build, secret)
+        t = time.time()
+        reply, err = '', ''
+        try:
+            if c.get('seed'):
+                c['seed'](cal)
+            job = dict(title='Family', room=cal.room, author='aiko', text=c['text'], ambient=c.get('ambient', False),
+                       history=[dict(author=a, text=x) for a, x in c.get('history', [])], _model=args.model,
+                       cal_token=cal_token(secret, cal.room, 'aiko'))
+            os.environ['DROPBOX_CAL_URL'] = cal.base + '/api/calendar'
+            if hasattr(mini, 'load_calendar'):  # the 7-day hint, read as mini reads it, then mini's URL back to nowhere
+                mini.URL, mini.TOKEN = cal.base, secret
+                mini.load_calendar(job)
+                mini.URL, mini.TOKEN = dead_url, dead_token
+            reply = ask(mini, job)
+        except Exception as e:
+            err = str(e)[:300]
+        folder = state / 'scratch' / c['id']
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            keep_case(d, c['id'], mini, job, folder)
+        except Exception:
+            pass
+        reply = plain(reply)
+        silent = reply.strip().strip('`').strip() == mini.SILENT or reply.strip().endswith(mini.SILENT)
+        why = ['error: ' + err] if err else []
+        if not err:
+            if c.get('silent') and not silent:
+                why.append('answered but should stay silent')
+            if not c.get('silent') and silent:
+                why.append('stayed silent but should answer')
+            try:
+                why += c['check'](cal, reply)
+            except Exception as e:
+                why.append(f'check failed: {e}')
+        row = dict(id=c['id'], model=args.model, ok=not why, why=why, reply=reply[:2000], seconds=round(time.time() - t, 1))
+        cal.close()
+        rows.append(row)
+        print(f"{c['id']:12} {'PASS' if row['ok'] else 'FAIL'} {row['seconds']:6.1f}s  {'; '.join(why)[:90]}  | {reply[:70]!r}", flush=True)
+    summary = dict(job='calendar', model=args.model, tools_model=args.tools_model, tag=args.tag, passed=sum(r['ok'] for r in rows),
+                   total=len(rows), seconds_per_request=round(sum(r['seconds'] for r in rows) / max(1, len(rows)), 1),
+                   slowest_request=max((r['seconds'] for r in rows), default=0), wall_seconds=round(time.time() - t0, 1))
+    (d / 'results.json').write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    shutil.rmtree(state, ignore_errors=True)
+    shutil.rmtree(build.parent, ignore_errors=True)
+    print(json.dumps(summary), flush=True)
+
+
 def regrade(args):
     """Grade saved runs again with the current checks. The first time, the file as run is kept as
     results-as-run.json. A case is graded again from its saved files when the run kept them
@@ -547,9 +700,16 @@ def main():
     f.add_argument('--tag', default='')
     f.add_argument('--suite', choices=['standard', 'hard', 'expert', 'master', 'grandmaster'], default='standard',
                    help='hard: benches/dropbox/family_hard.py, expert: benches/dropbox/family_expert.py, both graded in points')
+    k = sub.add_parser('calendar', help="mini on the family calendar: each case on a throwaway Minimaton (Minimaton's CALENDAR.md)")
+    k.add_argument('--model', default='ollama/inkling-2-mini:26b-a5b-nvfp4')
+    k.add_argument('--tools-model')
+    k.add_argument('--mini-py', help="a mini.py to test instead of Minimaton's installed one (it must know the calendar)")
+    k.add_argument('--minimaton-src', default='~/Documents/ChatGPT/DropBox/dropbox-ux', help="Minimaton's source, built for the run")
+    k.add_argument('--only', help='comma-separated case ids')
+    k.add_argument('--tag', default='')
     sub.add_parser('report')
     sub.add_parser('regrade', help='grade the saved runs again with the current checks')
-    for sp in (t, c, m, f):
+    for sp in (t, c, m, f, k):
         sp.add_argument('--no-lock', action='store_true')
     args = p.parse_args()
     if args.cmd == 'report':
@@ -562,7 +722,7 @@ def main():
     if not remote:
         unload_all()
     try:
-        {'translate': run_translate, 'captions': run_captions, 'mini': run_mini, 'family': run_family}[args.cmd](args)
+        {'translate': run_translate, 'captions': run_captions, 'mini': run_mini, 'family': run_family, 'calendar': run_calendar}[args.cmd](args)
     finally:
         if not remote:
             unload_all()
