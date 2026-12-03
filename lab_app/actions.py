@@ -21,7 +21,7 @@ STATE = ROOT / 'results' / 'lab-app'
 LOGS = STATE / 'logs'
 PY = str(ROOT / '.venv' / 'bin' / 'python')
 SAFE = re.compile(r'^[A-Za-z0-9._-]{1,80}$')
-GPU_KINDS = {'planned', 'bench', 'quiet', 'suite', 'concurrency', 'coding', 'agentic'}
+GPU_KINDS = {'planned', 'bench', 'quiet', 'suite', 'concurrency', 'coding', 'agentic', 'best'}
 SUITE_BENCHES = {'speed', 'threads', 'ram'}
 QUIET_FLAGS = {'ram-sweep', 'skip-original', 'experiments-only', 'skip-experiments'}
 _lock = threading.RLock()
@@ -179,6 +179,8 @@ def build_command(kind, args):
         argv = [PY, 'agent_bench.py', 'run', '--name', agentic_run_name(om, thinking, guard), '--model', 'ollama/' + om,
                 '--thinking', thinking, '--timeout', '900'] + (['--extension', str(GUARD_EXTENSION)] if guard else []) + (['--rerun'] if args.get('rerun') is True else [])
         return argv, f"Agentic coding bench on Ollama {om}: thinking {thinking}" + (' · local-model guard' if guard else '')
+    if kind == 'best':
+        return best_command(args)
     if kind == 'concurrency':
         model = args.get('ollama_model', '')
         style, profile = args.get('style', 'terse'), args.get('profile', 'native')
@@ -212,6 +214,37 @@ def build_command(kind, args):
             raise ActionError('bad prep target')
         return ['make', target], f"Download and prepare {m['name']}"
     raise ActionError(f'unknown job kind: {kind}')
+
+
+# A bench of the results grid, run the way the best-result queue runs it (results/best_queue.py): best mode,
+# thinking high, agentbox. Added 2026-12-03 so an empty cell of the grid can be queued from the app.
+PAGES_BENCHES = {'music-code-v1', 'media-v1', 'media-v2', 'penpot-v1', 'penpot-v2'}   # they live in agentbench-pages
+AGENT_BENCHES = {'agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4', 'agentic-v5', 'agentic-v6', 'arena-analysis-v1'} | PAGES_BENCHES
+MINI_PY = os.environ.get('AGENTBENCH_MINI_PY')   # the mini.py the best-result queue tests; unset: Minimaton's installed mini
+
+
+def best_command(args):
+    bench, om = args.get('bench', ''), args.get('model', '')
+    if om not in ollama_models():
+        raise ActionError(f'not an installed Ollama model: {om}')
+    slug = re.sub(r'[^a-z0-9]+', '-', om.lower()).strip('-')
+    if bench in AGENT_BENCHES:
+        argv = [PY, 'agent_bench.py', 'run', '--bench', bench, '--name', f'{slug}-best-agentbox-r1', '--model', 'ollama/' + om,
+                '--thinking', 'high', '--mode', 'best', '--harness', 'agentbox', '--timeout', str(4 * 3600)]
+        if bench in PAGES_BENCHES:
+            argv = ['env', f"BENCHES_DIR={Path.home() / 'Code/agentbench-pages/benches'}"] + argv
+    elif bench in ('mini-en', 'mini-lang'):
+        cases = bench.split('-')[1]
+        argv = [PY, 'dropbox_bench.py', 'mini'] + (['--mini-py', MINI_PY] if MINI_PY else []) + ['--model', 'ollama/' + om, '--cases', cases, '--tag', f'{cases}-app-{slug}']
+    elif bench in ('family', 'family-hard', 'family-expert'):
+        suite = bench.split('-')[1] if '-' in bench else None
+        argv = [PY, 'dropbox_bench.py', 'family'] + (['--suite', suite] if suite else []) + (['--mini-py', MINI_PY] if MINI_PY else []) + ['--model', 'ollama/' + om,
+                                                                                            '--tag', f"{slug}-{suite or 'standard'}-app"]
+    elif bench in ('vision-v1', 'vision-v2', 'vision-v3'):
+        argv = [PY, 'vision_bench.py', 'run', '--bench', bench, '--model', om, '--think', 'on']
+    else:
+        raise ActionError(f'{bench} cannot be queued from the app yet (arena benches need their league step; quick tests: Run a benchmark)')
+    return argv, f'{bench} on Ollama {om}: best result, thinking high'
 
 
 # ---------- launching and tracking ----------

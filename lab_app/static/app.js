@@ -1,4 +1,4 @@
-/* GLM lab control app. All data comes from lab_app/server.py's /api/*; the design system is
+/* agentbench (was the GLM lab) control app. All data comes from lab_app/server.py's /api/*; the design system is
    lab.css (documented in docs/lab-app/design-system.md). Text from the lab (answers, logs,
    titles) is always inserted as text, never as HTML.
    Main tasks get the primary navigation: Compare models, Run a benchmark, Results, Models, Add a test. Everything else
@@ -8,6 +8,7 @@
 
   var GH = 'https://github.com/KakkoiDev/agentbench/blob/main/';
   var ICON = {
+    home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     dashboard: 'M7 4.5v15l12-7.5z', results: 'M4 5h16M4 12h16M4 19h16M9 5v14',
     models: 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',
     now: 'M3 12h4l3-8 4 16 3-8h4', leaderboard: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
@@ -18,8 +19,10 @@
     settings: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',
     compare: 'M4 20V10M10 20V4M16 20v-7M22 20H2', run: 'M7 4l12 8-12 8z', guide: 'M12 5v14M5 12h14'
   };
-  var SCREENS = [['compare', 'Compare models'], ['run', 'Run a benchmark'], ['results', 'Results'], ['models', 'Models'], ['benches-live', 'Benches'], ['downloads', 'Downloads'], ['arena', 'Arena'], ['guide', 'Add a test'], ['phone', 'Open on phone']];
-  var ADVANCED = [['dashboard', 'Status and bench grid'], ['queue', 'Queue and logs'], ['now', 'Machine status'], ['runs', 'Engine runs'],
+  // Main screens (2026-12-03): what runs, the results of every model on every bench, the queue; the rest is under More.
+  var SCREENS = [['home', 'Home'], ['grid', 'Results'], ['benches-live', 'Queue'], ['compare', 'Compare two models'], ['run', 'Run a benchmark']];
+  var ADVANCED = [['results', 'All runs (table)'], ['models', 'Models and disk'], ['downloads', 'Downloads'], ['arena', 'Arena'], ['guide', 'Add a test'],
+                  ['phone', 'Open on phone'], ['dashboard', 'GLM engine grid'], ['queue', 'Lab jobs queue'], ['now', 'Machine status'], ['runs', 'Engine runs'],
                   ['leaderboard', 'Leaderboard'], ['experiments', 'Experiments'], ['research', 'Research'], ['settings', 'Settings']];
   var CFG = { exact: 'exact', d030: 'skip 0.3', d050: 'skip 0.5', d030t12: 'skip 0.3 · 12 threads', d040t12: 'skip 0.4 · 12 threads',
               native: 'Ollama defaults (thinking on)', 'native-long': 'Own thinking, room to finish' };
@@ -1100,7 +1103,7 @@
         h('div', { class: 'legend', 'aria-hidden': 'true' }, h('span', {}, h('i', { style: 'background:var(--fg)' }), 'Lab models'), h('span', {}, h('i', { style: 'background:var(--fg-2)' }), 'Other folders in ~/colibri-models'),
           h('span', {}, h('i', { style: 'background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line-strong)' }), 'Free')),
         low ? h('div', { class: 'notice notice-warn', role: 'alert', text: 'Less than 30 GB free. Move an unused model to the Trash and empty the Trash before downloading.' })
-          : lowAfter && pending ? h('div', { class: 'notice notice-warn', text: 'Downloading every remaining model would leave ~' + gb(free - pending) + ' free.' }) : null,
+          : lowAfter && pending ? h('div', { class: 'notice notice-warn', text: free - pending < 0 ? 'Every remaining model would not fit: they need ~' + gb(pending) + ', ' + gb(pending - free) + ' more than is free. Download them one at a time.' : 'Downloading every remaining model would leave ~' + gb(free - pending) + ' free.' }) : null,
         store.other.length ? h('p', { class: 'hint', text: 'Not managed by the lab: ' + store.other.map(function (o) { return o.path + ' (' + gb(o.gb) + ')'; }).join(', ') + '.' }) : null);
 
       // Downloads in progress
@@ -1915,49 +1918,55 @@
     return Promise.resolve();
   }
 
+  // ---------- the agentbench screens (views.js) ----------
+  var V = window.LabViews({ h: h, put: put, api: api, post: post, toast: toast, card: card, meter: meter, header: header, section: section, chip: chip,
+                            dur: dur, at: at, confirmDialog: confirmDialog, f2: f2, table: table, td: td, empty: empty, setGpu: setGpu,
+                            route: function () { route(); } });
+
   // ---------- router ----------
-  var ROUTES = { dashboard: screenDashboard, results: screenResults, models: screenModels, install: screenModels, benches: function (m) { return screenResults(m, 'coverage'); },
+  var ROUTES = { home: V.home, grid: V.grid, dashboard: screenDashboard, results: screenResults, models: screenModels, install: screenModels, benches: function (m) { return screenResults(m, 'coverage'); },
                  phone: screenPhone, now: screenNow, queue: screenQueue, settings: screenSettings, runs: screenRuns, experiments: screenExperiments,
                  leaderboard: screenLeaderboard, research: screenResearch, start: screenDashboard,
-                 compare: screenCompare, run: screenRun, guide: screenGuide, downloads: screenDownloads, 'benches-live': screenBenchQueue,
+                 compare: screenCompare, run: screenRun, guide: screenGuide, downloads: screenDownloads, 'benches-live': V.queue,
                  arena: function (m) { return window.LabArena(m, post, header, toast); } };
-  var NAV_OF = { bench: 'results', benches: 'results', install: 'models', start: 'run', task: 'results', agentic: 'results' };
+  var NAV_OF = { model: 'grid', bench: 'results', benches: 'results', install: 'models', start: 'run', task: 'results', agentic: 'results' };
   function route() {
     clearInterval(timer);
-    var hash = (location.hash || '#compare').slice(1), parts = hash.split('?')[0].split('/'), name = parts[0];
+    var hash = (location.hash || '#home').slice(1), parts = hash.split('?')[0].split('/'), name = parts[0];
     var dec = function (x) { return decodeURIComponent(x || ''); };
     var fn = name === 'bench' ? function (m) { return screenBench(m, hash.slice('bench/'.length)); }
       : name === 'results' ? function (m) { return screenResults(m, parts[1]); }
       : name === 'task' && parts[1] === 'coding' ? function (m) { return screenTaskCoding(m, dec(parts[2]), dec(parts[3])); }
       : name === 'task' && parts[1] === 'agentic' ? function (m) { return screenAgenticTask(m, dec(parts[2]), dec(parts[3])); }
-      : name === 'agentic' ? function (m) { return screenAgenticRun(m, dec(parts[1])); } : ROUTES[name] || screenCompare;
-    renderNav(NAV_OF[name] || (ROUTES[name] ? name : 'compare'));
-    var title = { dashboard: 'Status and bench grid', results: 'Results', bench: 'Answers', models: 'Models', install: 'Models', phone: 'Open on phone',
-                  compare: 'Compare models', run: 'Run a benchmark', guide: 'Add a test', task: 'Task', agentic: 'Agentic run', downloads: 'Downloads', 'benches-live': 'Benches', arena: 'Arena' }[name] ||
+      : name === 'model' ? function (m) { return V.model(m, dec(parts.slice(1).join('/'))); }
+      : name === 'agentic' ? function (m) { return screenAgenticRun(m, dec(parts[1])); } : ROUTES[name] || V.home;
+    renderNav(NAV_OF[name] || (ROUTES[name] ? name : 'home'));
+    var title = { home: 'Home', grid: 'Results', model: 'Model', dashboard: 'GLM engine grid', results: 'Results', bench: 'Answers', models: 'Models', install: 'Models', phone: 'Open on phone',
+                  compare: 'Compare models', run: 'Run a benchmark', guide: 'Add a test', task: 'Task', agentic: 'Agentic run', downloads: 'Downloads', 'benches-live': 'Queue', arena: 'Arena' }[name] ||
       (ADVANCED.filter(function (s) { return s[0] === name; })[0] || [0, 'Run benchmarks'])[1];
-    document.title = title + ' · GLM lab';
+    document.title = title + ' · agentbench';
     function load(keepScroll, focus) {
       var y = window.scrollY, fresh = h('main', { id: 'main', tabindex: '-1' });
       return fn(fresh).then(function () {
-        if ((location.hash || '#compare').slice(1) !== hash) return;
+        if ((location.hash || '#home').slice(1) !== hash) return;
         fresh.setAttribute('data-ready', ''); fresh.setAttribute('data-route', hash); route.fails = 0;
         var cur = document.getElementById('main'); cur.replaceWith(fresh);
         if (keepScroll) window.scrollTo(0, y);
         else if (focus) { window.scrollTo(0, 0); fresh.focus({ preventScroll: true }); }
       }).catch(function (e) {
-        if ((location.hash || '#compare').slice(1) !== hash) return;
+        if ((location.hash || '#home').slice(1) !== hash) return;
         /* keep trying while this error is on screen: 3 s, 6 s, 12 s, then every 30 s; a successful load ends it */
         var wait = Math.min(30000, 3000 * Math.pow(2, route.fails || 0)); route.fails = (route.fails || 0) + 1;
         var cur = document.getElementById('main'); cur.textContent = ''; cur.setAttribute('data-ready', ''); cur.setAttribute('data-route', hash);
         put(cur, errorBox(e, function () { clearTimeout(route.retryTimer); route(); }, wait));
         clearTimeout(route.retryTimer);
-        route.retryTimer = setTimeout(function () { if ((location.hash || '#compare').slice(1) === hash && document.querySelector('#main .err')) route(); }, wait);
+        route.retryTimer = setTimeout(function () { if ((location.hash || '#home').slice(1) === hash && document.querySelector('#main .err')) route(); }, wait);
       });
     }
     load(false, route.started);
     route.started = true;
-    if (fn === screenNow || fn === screenQueue || fn === screenDownloads || fn === screenBenchQueue) timer = setInterval(function () { if (!document.querySelector('.scrim') && !document.querySelector('details.x[open]') && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) load(true); }, fn === screenNow || fn === screenDownloads || fn === screenBenchQueue ? 5000 : 10000);
-    if (fn !== screenNow && fn !== screenDashboard) api('/api/now').then(setGpu).catch(function () {});
+    if (fn === screenNow || fn === screenQueue || fn === screenDownloads || fn === V.queue || fn === V.home) timer = setInterval(function () { if (!document.querySelector('.scrim') && !document.querySelector('details.x[open]') && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) load(true); }, fn === screenNow || fn === screenDownloads || fn === V.queue || fn === V.home ? 5000 : 10000);
+    if (fn !== screenNow && fn !== screenDashboard && fn !== V.home) api('/api/now').then(setGpu).catch(function () {});
   }
   window.addEventListener('hashchange', route);
   /* after sleep, a closed Dock app or a lost connection: refresh when the app is in front again */

@@ -1,4 +1,4 @@
-"""GLM lab control app: a local web app over the lab's files, processes and jobs.
+"""agentbench control app (was the GLM lab app): a local web app over the lab's files, processes and jobs.
 
     .venv/bin/python lab_app/server.py            # http://127.0.0.1:8766
     .venv/bin/python lab_app/server.py --port N
@@ -1100,6 +1100,9 @@ API = {
     '/api/storage': lambda q: storage(),
     '/api/heavy-downloads': lambda q: heavy.status(),
     '/api/bench-queue': lambda q: benchq.status(),
+    '/api/bench-queue/log': lambda q: benchq.job_log_tail(int(q.get('n', ['-1'])[0])),
+    '/api/scorecard': lambda q: scorecard.scorecard(benchq.status(), actions.queue_state()),
+    '/api/run-detail': lambda q: scorecard.run_detail(q.get('run', [''])[0]),
     '/api/arena/opponents': lambda q: arena_play.opponents(),
     '/api/arena/league': lambda q: arena_play.league(),
 }
@@ -1111,6 +1114,7 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
 import remote_access
 import heavy
 import benchq
+import scorecard
 import arena_play
 
 
@@ -1164,7 +1168,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global PORT, RUNNER
-    ap = argparse.ArgumentParser(description='GLM lab control app (local only)')
+    ap = argparse.ArgumentParser(description='agentbench control app (local only)')
     ap.add_argument('--port', type=int, default=8766)
     ap.add_argument('--no-runner', action='store_true', help='do not start queued jobs automatically')
     a = ap.parse_args()
@@ -1172,7 +1176,7 @@ def main():
     srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
     if not a.no_runner:
         RUNNER = actions.start_runner(gpu_status)
-    print(f'GLM lab app: http://127.0.0.1:{a.port}  (local only; Ctrl+C to stop)', flush=True)
+    print(f'agentbench app: http://127.0.0.1:{a.port}  (local only; Ctrl+C to stop)', flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

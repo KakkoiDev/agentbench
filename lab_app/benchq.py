@@ -7,6 +7,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRESS = ROOT / 'results' / 'bench-progress.json'
+# every queue that writes the same kind of progress file: the first queue (resume_queue.py), the best-result queue
+# (best_queue.py), smoke tests and one-off queues built on best_queue (full_iq3.py, 2026-12-03). The screen shows the
+# one running now, else the one updated last. Before 2026-12-03 it read bench-progress.json only, so the newer queues'
+# runs never showed.
+QUEUES = ('bench-progress.json', 'best-progress.json', 'smoke-progress.json', 'full-*-progress.json')
 QUEUE = ROOT / 'results' / 'resume_queue.py'
 PY = ROOT / '.venv' / 'bin' / 'python'
 OUT = ROOT / 'results' / 'bench-queue.out'
@@ -44,10 +49,44 @@ def live(job):
     return dict(done=len(CASE.findall(text)), total=total, last=(text.strip().splitlines() or [''])[-1][:160])
 
 
+def slug(s):
+    return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+def kind_of(desc):
+    """best_queue jobs have no kind: tell it from the description (its log shows progress the same way)."""
+    d = desc.lower()
+    for k, v in (('mini en', 'mini-en'), ('mini lang', 'mini-lang'), ('family standard', 'family'), ('family hard', 'hard'),
+                 ('family expert', 'expert')):
+        if d.startswith(k):
+            return v
+    return 'coding'   # agent benches, vision: their logs count tasks as [i/n]
+
+
+def read_queue():
+    """The progress of the queue running now, else of the one updated last."""
+    found = []
+    for pat in QUEUES:
+        for f in (ROOT / 'results').glob(pat):
+            try:
+                d = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            d['file'] = f.name
+            found.append((alive(d.get('pid')), d.get('updated') or f.stat().st_mtime, d))
+    if not found:
+        return None
+    d = max(found, key=lambda x: (x[0], x[1]))[2]
+    for j in d.get('jobs', []):
+        j.setdefault('kind', kind_of(j.get('desc', '')))
+        if 'log' not in j and 'n' in j:   # best_queue's log name (best_queue.main)
+            j['log'] = f"results/bench-logs/best-{j['n']:03d}-{slug(j['model'])}-{slug(j['desc'])}.log"
+    return d
+
+
 def status():
-    try:
-        d = json.loads(PROGRESS.read_text())
-    except (OSError, ValueError):
+    d = read_queue()
+    if d is None:
         return dict(running=False, jobs=[], note='The bench queue has not run yet.')
     d['running'] = alive(d.get('pid'))
     now = time.time()
@@ -57,7 +96,7 @@ def status():
         if j.get('state') in ('done', 'failed') and j.get('started') and j.get('ended'):
             took.setdefault(j['kind'], []).append(j['ended'] - j['started'])
     typical = {k: sorted(v)[len(v) // 2] for k, v in took.items()}
-    left_s = 0.0
+    left_s, unknown = 0.0, False
     for j in d['jobs']:
         if j.get('state') == 'running':
             if not d['running']:
@@ -69,19 +108,61 @@ def status():
             t = typical.get(j['kind'])
             if t:
                 left_s += max(0.0, t - j.get('elapsed_s', 0))
-    d['left_s'] = left_s if typical else None
+            else:
+                unknown = True   # no job of this kind finished yet: a total would be too low
+    d['left_s'] = left_s if typical and not unknown else None
+    try:   # the score of each finished job, from its run (scorecard reads every bench's results)
+        import scorecard
+        all_runs, _ = scorecard.runs()
+        for j in d['jobs']:
+            if str(j.get('state', '')).startswith('done') and j.get('started'):
+                b, m = scorecard.bench_of_job(j.get('desc')), scorecard.canon(j.get('model'))
+                since = time.strftime('%Y-%m-%d %H:%M', time.localtime(j['started'] - 60))
+                rs = [r for r in all_runs if r['bench'] == b and r['model'] == m and (r['date'] or '') >= since]
+                if rs:
+                    r = max(rs, key=lambda r: r['date'])
+                    j['score'], j['run'] = f"{r['score']}/{r['total']}", r['run']
+    except Exception:
+        pass
     d['counts'] = {s: sum(1 for j in d['jobs'] if j.get('state', '').startswith(s)) for s in ('done', 'running', 'pending', 'failed', 'stopped')}
     return d
+
+
+def queue_script(progress_file):
+    """The script that writes a progress file, and the environment it needs to start now."""
+    name = progress_file or PROGRESS.name
+    fixed = {'bench-progress.json': 'resume_queue.py', 'best-progress.json': 'best_queue.py', 'smoke-progress.json': 'smoke_queue.py'}
+    if name in fixed:
+        return ROOT / 'results' / fixed[name], {}
+    m = re.fullmatch(r'full-([a-z0-9]+)-progress\.json', name)
+    if m:   # one-off queues built on best_queue (results/full_iq3.py) wait for the night unless START_AT says now
+        return ROOT / 'results' / f'full_{m.group(1)}.py', {'START_AT': '00:00'}
+    raise ValueError(f'no known queue script for {name}')
+
+
+def job_log_tail(n, lines=60):
+    """The end of a queue job's log."""
+    d = read_queue() or {}
+    j = next((j for j in d.get('jobs', []) if j.get('n') == n), None)
+    if not j or not j.get('log'):
+        raise ValueError('no log for that job')
+    try:
+        text = (ROOT / j['log']).read_text(errors='ignore')
+    except OSError:
+        return dict(job=j.get('desc'), log=j['log'], text='(no log yet)')
+    return dict(job=j.get('desc'), model=j.get('model'), log=j['log'], text='\n'.join(text.splitlines()[-lines:]))
 
 
 def start():
     st = status()
     if st.get('running'):
         return dict(ok=True, note='already running')
+    script, env = queue_script(st.get('file'))
     if subprocess.run(['pgrep', '-f', 'dropbox_bench|agent_bench|lab.py speed'], capture_output=True).returncode == 0:
         raise ValueError('another bench is running; wait for it to finish')
-    subprocess.Popen([str(PY), str(QUEUE)], cwd=ROOT, start_new_session=True,
-                     stdout=open(OUT, 'a'), stderr=subprocess.STDOUT)
+    out = ROOT / 'results' / (script.stem.replace('_', '-') + '.out')
+    subprocess.Popen([str(PY), str(script)], cwd=ROOT, start_new_session=True, env={**os.environ, **env},
+                     stdout=open(out, 'a'), stderr=subprocess.STDOUT)
     return dict(ok=True, note='started')
 
 
