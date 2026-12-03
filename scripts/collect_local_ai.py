@@ -30,6 +30,7 @@ SET_ASIDE = {
     "superseded": "first version of mini's turn checks, replaced the same day",
     "causeprobe": "diagnostic run, not a setup",
     "iso11500": "concurrency experiment on a second Ollama",
+    "hf-co-ista-daslab": "the GGUF's own chat template ended every reply after one token (2026-12-03); rerun as inkling-2-mini:26b-a5b-iq3",
 }
 # What each coding-agent setup tag means. Setups not listed are earlier development builds.
 SETUPS = {
@@ -188,7 +189,9 @@ def dropbox_runs():
                 row["set_aside"] = "older 12-case version of the test"
             if base == "sandbox":
                 row["set_aside"] = "sandbox check run"
-            cases = "lang" if "lang" in d.name else "en"
+            # the case ids tell the suite apart (2026-12-03: an en run and a lang run that shared a tag were filed as English)
+            ids = [str(r.get("id", "")) for r in (load(d / "results.json") or {}).get("rows") or []]
+            cases = "lang" if "lang" in d.name or any(re.match(r"(ja|fr)-", i) for i in ids) else "en"
             row |= {"bench": f"assistant-{cases}", "setup": ("routed to " + model_name(s["tools_model"]) if s.get("tools_model") else "one model")
                     + (f", {s.get('concurrency')} at once" if (s.get("concurrency") or 1) > 1 else "") + checks,
                     "score": s["passed"], "out_of": s["total"], "seconds_each": s.get("seconds_per_request"),
@@ -317,6 +320,15 @@ def summarize(rows):
 
 
 def model_sizes():
+    """Download sizes from `ollama list`, over the ones recorded before: a model removed since keeps its size."""
+    try:
+        before = json.loads((OUT / "summary.json").read_text())["about"].get("model_download_gb") or {}
+    except (OSError, ValueError, KeyError):
+        before = {}
+    return before | _ollama_sizes()
+
+
+def _ollama_sizes():
     try:
         txt = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.TimeoutExpired):

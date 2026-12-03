@@ -8,8 +8,27 @@
    "ollama": "0.40.19"
   },
   "model_download_gb": {
+   "flint:40b": 22.0,
+   "bonsai-2:27b": 8.3,
+   "gemma4:e2b-mlx": 7.5,
+   "nemotron-3.5-lightning:30b-a3b-mlx": 19.0,
+   "muse-glimmer:30b-nvfp4-dflash": 19.0,
+   "qwen3.6:35b-mlx": 23.0,
+   "qwen3.8:27b-mtp-q4_K_M": 17.0,
+   "qwen3.8:27b-dflash2-nvfp4": 19.0,
+   "glm-ocr:latest": 2.7,
+   "qwen3-vl:8b-instruct": 6.2,
+   "huihui_ai/Qwen3.8-abliterated:27b": 17.0,
+   "gemma4:e4b-mlx": 9.5,
+   "gemma4:12b-mlx": 7.7,
+   "qwen3.8:27b-mlx": 18.0,
+   "gemma4:26b-mlx": 18.0,
+   "gemma4:31b-mlx": 19.0,
+   "gemma4:26b": 16.0,
+   "gpt-oss:20b": 13.0,
    "inkling-2-mini:26b-a5b-nvfp4": 20.0,
-   "qwen3-vl:8b-instruct": 6.2
+   "inkling-2-mini:26b-a5b-iq3": 12.0,
+   "hf.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF:IQ3_S": 12.0
   }
  },
  "groups": [
@@ -431,6 +450,20 @@
    "bench": "assistant-en",
    "model": "huihui_ai/Qwen3.8-abliterated:27b",
    "setup": "one model, harness v3.2",
+   "runs": 1,
+   "out_of": 14,
+   "scores": [
+    14
+   ],
+   "mean": 14,
+   "min": 14,
+   "max": 14,
+   "seconds_each": 13.9
+  },
+  {
+   "bench": "assistant-en",
+   "model": "inkling-2-mini:26b-a5b-iq3",
+   "setup": "one model",
    "runs": 1,
    "out_of": 14,
    "scores": [
@@ -1102,6 +1135,20 @@
   },
   {
    "bench": "assistant-lang",
+   "model": "gemma4:e4b-mlx",
+   "setup": "routed to inkling-2-mini:26b-a5b-nvfp4",
+   "runs": 1,
+   "out_of": 8,
+   "scores": [
+    5
+   ],
+   "mean": 5,
+   "min": 5,
+   "max": 5,
+   "seconds_each": 23.4
+  },
+  {
+   "bench": "assistant-lang",
    "model": "gpt-oss:20b",
    "setup": "one model",
    "runs": 1,
@@ -1172,17 +1219,33 @@
   },
   {
    "bench": "assistant-lang",
-   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "model": "inkling-2-mini:26b-a5b-iq3",
    "setup": "one model",
-   "runs": 1,
+   "runs": 2,
    "out_of": 8,
    "scores": [
+    8,
     8
    ],
    "mean": 8,
    "min": 8,
    "max": 8,
-   "seconds_each": 9.0
+   "seconds_each": 18.1
+  },
+  {
+   "bench": "assistant-lang",
+   "model": "inkling-2-mini:26b-a5b-nvfp4",
+   "setup": "one model",
+   "runs": 2,
+   "out_of": 8,
+   "scores": [
+    8,
+    8
+   ],
+   "mean": 8,
+   "min": 8,
+   "max": 8,
+   "seconds_each": 15.5
   },
   {
    "bench": "assistant-lang",
@@ -5150,6 +5213,214 @@
   },
   {
    "bench": "routing",
+   "model": "laya-router-mlx-holdout-r1",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    28
+   ],
+   "mean": 28,
+   "min": 28,
+   "max": 28
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-holdout-r1",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    32
+   ],
+   "mean": 32,
+   "min": 32,
+   "max": 32
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-holdout-r1",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    32
+   ],
+   "mean": 32,
+   "min": 32,
+   "max": 32
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-holdout-r1",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    29
+   ],
+   "mean": 29,
+   "min": 29,
+   "max": 29
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r1",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    30
+   ],
+   "mean": 30,
+   "min": 30,
+   "max": 30
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r1",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    38
+   ],
+   "mean": 38,
+   "min": 38,
+   "max": 38
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r1",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r1",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    37
+   ],
+   "mean": 37,
+   "min": 37,
+   "max": 37
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-long",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    30
+   ],
+   "mean": 30,
+   "min": 30,
+   "max": 30
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-long",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    40
+   ],
+   "mean": 40,
+   "min": 40,
+   "max": 40
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-long",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-long",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    37
+   ],
+   "mean": 37,
+   "min": 37,
+   "max": 37
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-short",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    30
+   ],
+   "mean": 30,
+   "min": 30,
+   "max": 30
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-short",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    40
+   ],
+   "mean": 40,
+   "min": 40,
+   "max": 40
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-short",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-router-mlx-r2-short",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    35
+   ],
+   "mean": 35,
+   "min": 35,
+   "max": 35
+  },
+  {
+   "bench": "routing",
    "model": "laya-router-mps",
    "setup": "fine",
    "runs": 1,
@@ -5202,6 +5473,630 @@
   },
   {
    "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r3",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    38
+   ],
+   "mean": 38,
+   "min": 38,
+   "max": 38
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r3",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r3",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r3",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r4",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    34
+   ],
+   "mean": 34,
+   "min": 34,
+   "max": 34
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r4",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    36
+   ],
+   "mean": 36,
+   "min": 36,
+   "max": 36
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r4",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r4",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    42
+   ],
+   "mean": 42,
+   "min": 42,
+   "max": 42
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r5",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r5",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    40
+   ],
+   "mean": 40,
+   "min": 40,
+   "max": 40
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r5",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    44
+   ],
+   "mean": 44,
+   "min": 44,
+   "max": 44
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r5",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    42
+   ],
+   "mean": 42,
+   "min": 42,
+   "max": 42
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r7",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    40
+   ],
+   "mean": 40,
+   "min": 40,
+   "max": 40
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r7",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    40
+   ],
+   "mean": 40,
+   "min": 40,
+   "max": 40
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r7",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    43
+   ],
+   "mean": 43,
+   "min": 43,
+   "max": 43
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-holdout-r7",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r3",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    37
+   ],
+   "mean": 37,
+   "min": 37,
+   "max": 37
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r3",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    42
+   ],
+   "mean": 42,
+   "min": 42,
+   "max": 42
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r3",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r3",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r4",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r4",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    44
+   ],
+   "mean": 44,
+   "min": 44,
+   "max": 44
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r4",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    52
+   ],
+   "mean": 52,
+   "min": 52,
+   "max": 52
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r4",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    50
+   ],
+   "mean": 50,
+   "min": 50,
+   "max": 50
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r5",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r5",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r5",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    51
+   ],
+   "mean": 51,
+   "min": 51,
+   "max": 51
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r5",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6a --loss soft-ce --epochs 6",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6a --loss soft-ce --epochs 6",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    48
+   ],
+   "mean": 48,
+   "min": 48,
+   "max": 48
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6a --loss soft-ce --epochs 6",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    52
+   ],
+   "mean": 52,
+   "min": 52,
+   "max": 52
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6a --loss soft-ce --epochs 6",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    48
+   ],
+   "mean": 48,
+   "min": 48,
+   "max": 48
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    49
+   ],
+   "mean": 49,
+   "min": 49,
+   "max": 49
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    53
+   ],
+   "mean": 53,
+   "min": 53,
+   "max": 53
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    48
+   ],
+   "mean": 48,
+   "min": 48,
+   "max": 48
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r7",
+   "setup": "fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    35
+   ],
+   "mean": 35,
+   "min": 35,
+   "max": 35
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r7",
+   "setup": "rules+fine",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    41
+   ],
+   "mean": 41,
+   "min": 41,
+   "max": 41
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r7",
+   "setup": "rules+simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    53
+   ],
+   "mean": 53,
+   "min": 53,
+   "max": 53
+  },
+  {
+   "bench": "routing",
+   "model": "laya-tuned-mps-r7",
+   "setup": "simple",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    49
+   ],
+   "mean": 49,
+   "min": 49,
+   "max": 49
+  },
+  {
+   "bench": "routing",
    "model": "ollama-gemma4-e4b-mlx",
    "setup": "both",
    "runs": 1,
@@ -5238,6 +6133,240 @@
    "mean": 36,
    "min": 36,
    "max": 36
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r0",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    38
+   ],
+   "mean": 38,
+   "min": 38,
+   "max": 38
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r0",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    39
+   ],
+   "mean": 39,
+   "min": 39,
+   "max": 39
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r0",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    26
+   ],
+   "mean": 26,
+   "min": 26,
+   "max": 26
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r1",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r1",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r1",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    34
+   ],
+   "mean": 34,
+   "min": 34,
+   "max": 34
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r2",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r2",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    47
+   ],
+   "mean": 47,
+   "min": 47,
+   "max": 47
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-holdout-r2",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 48,
+   "scores": [
+    34
+   ],
+   "mean": 34,
+   "min": 34,
+   "max": 34
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r0",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    49
+   ],
+   "mean": 49,
+   "min": 49,
+   "max": 49
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r0",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    49
+   ],
+   "mean": 49,
+   "min": 49,
+   "max": 49
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r0",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    36
+   ],
+   "mean": 36,
+   "min": 36,
+   "max": 36
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r1",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    51
+   ],
+   "mean": 51,
+   "min": 51,
+   "max": 51
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r1",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    49
+   ],
+   "mean": 49,
+   "min": 49,
+   "max": 49
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r1",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r2",
+   "setup": "both",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    53
+   ],
+   "mean": 53,
+   "min": 53,
+   "max": 53
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r2",
+   "setup": "model",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    52
+   ],
+   "mean": 52,
+   "min": 52,
+   "max": 52
+  },
+  {
+   "bench": "routing",
+   "model": "ollama-gemma4-e4b-mlx-r2",
+   "setup": "rules",
+   "runs": 1,
+   "out_of": 53,
+   "scores": [
+    45
+   ],
+   "mean": 45,
+   "min": 45,
+   "max": 45
   },
   {
    "bench": "speech-to-text",

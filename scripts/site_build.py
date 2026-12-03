@@ -12,6 +12,7 @@ import sys
 
 import md_page
 import site_chart
+import site_results  # 2026-12-03: Results grid, latest results, builds side by side (the agentbench app's layout)
 from model_facts import MODELS, CODE, REPO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "benches" / "dropbox"))
@@ -202,7 +203,8 @@ def pct(q):
 
 
 # ---------------------------------------------------------------- page shell
-NAV = [("index.html", "Home"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("speed.html", "Speed"), ("intelligence.html", "Intelligence"), ("learnings.html", "Learnings")]
+# 2026-12-03: five places, as the agentbench app; Speed and Intelligence are linked from Results and the footer
+NAV = [("index.html", "Home"), ("results.html", "Results"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("learnings.html", "Learnings")]
 
 
 def shell(title, body, current, depth=0, desc=""):
@@ -235,7 +237,7 @@ def shell(title, body, current, depth=0, desc=""):
 <footer class="foot">
 <span>Every number is generated from the bench results by <a href="{REPO}scripts/collect_local_ai.py">collect_local_ai.py</a>; none is typed by hand.</span>
 <span>Data: <a href="{up}data/local-ai/summary.json">summary.json</a> · <a href="{up}data/local-ai/runs.json">runs.json</a> · <a href="{up}data/local-ai/runs.csv">runs.csv</a> · <a href="{up}llms.txt">llms.txt</a></span>
-<span><a href="{up}local-ai.html">Full research note</a> · <a href="{up}glm.html">Earlier GLM / Colibri experiments</a></span>
+<span><a href="{up}speed.html">Speed</a> · <a href="{up}intelligence.html">Intelligence</a> · <a href="{up}local-ai.html">Full research note</a> · <a href="{up}glm.html">Earlier GLM / Colibri experiments</a></span>
 </footer>
 </main>
 </body>
@@ -312,6 +314,7 @@ def home(S):
 <h1>Which local AI to run on a 32 GB Mac mini, and how</h1>
 <p class="dek">We ran {len(kept)} bench runs on one Mac mini ({E(mc.get('chip'))}, {mc.get('memory_gb')} GB, Ollama {E(mc.get('ollama'))}) on the jobs a
 home assistant and a coding agent really do. These are the models to pick, and the settings that make them work.</p></div>
+{site_results.latest(S, MODELS)}
 {sec(("daily", "Daily use: the house assistant"), "Chat, answer from your files, sort, rename, total, summarize, in English, Japanese and French. Speed matters: you wait for every reply.",
      "assistant tests and family jobs averaged (one model alone, its best harness setup), minus a little for each second per job.", d_cards)}
 {sec(("coding", "Coding tasks"), "An agent (pi) that fixes bugs, adds features and refactors in a real repository, graded by hidden tests.",
@@ -545,6 +548,7 @@ def model_page(S, m):
 <div class="mc-c">{chips(m["abilities"])}<span class="chip chip-k">{E(KIND[m["kind"]])}</span></div></div>
 <section class="sec" aria-label="Get it">{pull_box(m["pull"])}<p class="note">{links}</p></section>
 {f'<section class="sec" aria-labelledby="glance"><div class="sec-h"><h2 id="glance">At a glance</h2></div><div class="tiles">{tiles_html}</div></section>' if tiles else ""}
+{site_results.builds(S, MODELS, m)}
 <div class="two">
 <section class="sec" aria-labelledby="good"><div class="sec-h"><h2 id="good">Good for</h2></div>{lst(m["good"])}</section>
 <section class="sec" aria-labelledby="weak"><div class="sec-h"><h2 id="weak">Not good for</h2></div>{lst(m["weak"])}</section>
@@ -814,7 +818,9 @@ def build(root, summary, rows, data, sizes, load_times, machine, doc_text, today
     if (dd / "glm-performance.json").exists():
         S.glm = json.loads((dd / "glm-performance.json").read_text())
     S.root = Path(root)
-    (site / "v2.css").write_text(CSS.lstrip() + site_chart.CSS)
+    (site / "v2.css").write_text(CSS.lstrip() + site_chart.CSS + site_results.CSS)
+    site_results.S_BENCH = lambda b: BENCH.get(b, (b, ""))[1]
+    (site / "results.html").write_text(site_results.page(S, MODELS, shell))
     (site / "index.html").write_text(home(S))
     (site / "models.html").write_text(models_page(S))
     (site / "learnings.html").write_text(learnings_page(S))

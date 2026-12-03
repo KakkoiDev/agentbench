@@ -397,7 +397,7 @@ MODELS = [
     # 2026-11-29: models benched since the last site build
     {
         "slug": "inkling-2-mini", "name": "Inkling 2 Mini 26B-A5B (MoE)", "tag": "inkling-2-mini:26b-a5b-nvfp4",
-        "keys": ["inkling-2-mini:26b-a5b-nvfp4", "inkling-2-mini:26b-a5b-iq4_NL"],
+        "keys": ["inkling-2-mini:26b-a5b-nvfp4", "inkling-2-mini:26b-a5b-iq4_NL", "inkling-2-mini:26b-a5b-iq3"],
         "maker": "see the model card", "kind": "chat", "arch": "mixture of experts, 128 experts with 8 per token; 12 middle layers run 3 times per token",
         "params": "26.4B total, about 5B used per token", "context": "1M", "quant": "NVFP4 (MLX runner) or IQ4_NL (llama.cpp runner)",
         "runner": "Ollama 0.40.17 or later", "license": "Apache 2.0", "abilities": ["text", "images", "tools", "thinking"],

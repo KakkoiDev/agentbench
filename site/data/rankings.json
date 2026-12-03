@@ -178,6 +178,32 @@
      "n_items": 14
     },
     {
+     "model": "inkling-2-mini:26b-a5b-iq3",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 13.9,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
      "model": "mtplx/qwen3.8-27b-bare",
      "name": "Qwen 3.8 27B on MTPLX",
      "slug": "qwen3.8-27b-mtplx",
@@ -187,7 +213,7 @@
      "secs": 14.4,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 8,
+     "rank": 9,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -213,7 +239,7 @@
      "secs": 14.7,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 9,
+     "rank": 10,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -239,7 +265,7 @@
      "secs": 16.0,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 10,
+     "rank": 11,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -265,7 +291,7 @@
      "secs": 17.7,
      "timeouts": 0,
      "setups_tried": 3,
-     "rank": 11,
+     "rank": 12,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -291,7 +317,7 @@
      "secs": 18.1,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 12,
+     "rank": 13,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -317,7 +343,7 @@
      "secs": 34.3,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 13,
+     "rank": 14,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -343,7 +369,7 @@
      "secs": 36.3,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 14,
+     "rank": 15,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -369,7 +395,7 @@
      "secs": 58.5,
      "timeouts": 0,
      "setups_tried": 3,
-     "rank": 15,
+     "rank": 16,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -395,7 +421,7 @@
      "secs": 60.0,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 16,
+     "rank": 17,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -421,7 +447,7 @@
      "secs": 61.3,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 17,
+     "rank": 18,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -447,7 +473,7 @@
      "secs": 64.5,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 18,
+     "rank": 19,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -473,7 +499,7 @@
      "secs": 69.6,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 19,
+     "rank": 20,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -499,7 +525,7 @@
      "secs": 80.2,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 20,
+     "rank": 21,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -525,7 +551,7 @@
      "secs": 169.0,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 21,
+     "rank": 22,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -551,7 +577,7 @@
      "secs": 181.7,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 22,
+     "rank": 23,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -577,7 +603,7 @@
      "secs": 231.73333333333335,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 23,
+     "rank": 24,
      "vs_top": {
       "items": 14,
       "a": 1.0,
@@ -603,7 +629,7 @@
      "secs": 24.5,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 24,
+     "rank": 25,
      "vs_top": {
       "items": 14,
       "a": 0.9285714285714286,
@@ -650,7 +676,7 @@
      "mean": 1.0,
      "secs": 3.5,
      "timeouts": 0,
-     "setups_tried": 7,
+     "setups_tried": 8,
      "rank": 1,
      "vs_top": null,
      "tied": true,
@@ -683,32 +709,6 @@
      "n_items": 8
     },
     {
-     "model": "inkling-2-mini:26b-a5b-nvfp4",
-     "name": "Inkling 2 Mini 26B-A5B (MoE)",
-     "slug": "inkling-2-mini",
-     "setup": "one model",
-     "runs": 1,
-     "mean": 1.0,
-     "secs": 9.0,
-     "timeouts": 0,
-     "setups_tried": 1,
-     "rank": 3,
-     "vs_top": {
-      "items": 8,
-      "a": 1.0,
-      "b": 1.0,
-      "diff": 0.0,
-      "se": 0.0,
-      "ci95": [
-       0.0,
-       0.0
-      ],
-      "significant": false
-     },
-     "tied": true,
-     "n_items": 8
-    },
-    {
      "model": "nemotron-3.5-lightning:30b-a3b-mlx",
      "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
      "slug": "nemotron-3.5-lightning",
@@ -718,7 +718,7 @@
      "secs": 9.2,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 4,
+     "rank": 3,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -744,7 +744,7 @@
      "secs": 9.8,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 5,
+     "rank": 4,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -770,7 +770,7 @@
      "secs": 10.5,
      "timeouts": 0,
      "setups_tried": 3,
-     "rank": 6,
+     "rank": 5,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -796,7 +796,7 @@
      "secs": 11.0,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 7,
+     "rank": 6,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -822,7 +822,7 @@
      "secs": 11.8,
      "timeouts": 0,
      "setups_tried": 3,
-     "rank": 8,
+     "rank": 7,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -848,7 +848,7 @@
      "secs": 11.9,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 9,
+     "rank": 8,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -874,7 +874,7 @@
      "secs": 14.2,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 10,
+     "rank": 9,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -900,7 +900,7 @@
      "secs": 14.350000000000001,
      "timeouts": 0,
      "setups_tried": 4,
-     "rank": 11,
+     "rank": 10,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -926,7 +926,59 @@
      "secs": 15.2,
      "timeouts": 0,
      "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 15.5,
+     "timeouts": 0,
+     "setups_tried": 1,
      "rank": 12,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-iq3",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 18.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 13,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -952,7 +1004,7 @@
      "secs": 28.1,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 13,
+     "rank": 14,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -978,7 +1030,7 @@
      "secs": 28.2,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 14,
+     "rank": 15,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1004,7 +1056,7 @@
      "secs": 34.7,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 15,
+     "rank": 16,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1030,7 +1082,7 @@
      "secs": 39.4,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 16,
+     "rank": 17,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1056,7 +1108,7 @@
      "secs": 52.1,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 17,
+     "rank": 18,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1082,7 +1134,7 @@
      "secs": 52.7,
      "timeouts": 0,
      "setups_tried": 4,
-     "rank": 18,
+     "rank": 19,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1108,7 +1160,7 @@
      "secs": 61.8,
      "timeouts": 0,
      "setups_tried": 2,
-     "rank": 19,
+     "rank": 20,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1134,7 +1186,7 @@
      "secs": 86.9,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 20,
+     "rank": 21,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1160,7 +1212,7 @@
      "secs": 102.4,
      "timeouts": 0,
      "setups_tried": 3,
-     "rank": 21,
+     "rank": 22,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1186,7 +1238,7 @@
      "secs": 237.1,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 22,
+     "rank": 23,
      "vs_top": {
       "items": 8,
       "a": 1.0,
@@ -1212,7 +1264,7 @@
      "secs": 164.6,
      "timeouts": 0,
      "setups_tried": 1,
-     "rank": 23,
+     "rank": 24,
      "vs_top": {
       "items": 8,
       "a": 0.9583333333333334,
@@ -4647,10 +4699,10 @@
   }
  },
  "home": {
-  "qwen3.8:27b-mlx": 1.0,
   "inkling-2-mini:26b-a5b-nvfp4": 1.0,
   "muse-glimmer:30b-nvfp4-dflash": 1.0,
   "gemma4:31b-mlx": 1.0,
+  "qwen3.8:27b-mlx": 1.0,
   "qwen3.8:27b-dflash2-nvfp4": 0.9986111111111111,
   "bonsai-2:27b": 0.9979166666666667,
   "qwen3.8:27b-mtp-q4_K_M": 0.9954166666666666,
@@ -4707,6 +4759,7 @@
   "ds4/deepseek-v4.1-flash-q2": "DeepSeek V4.1 Flash 552B (MoE)",
   "inkling-2-mini:26b-a5b-nvfp4": "Inkling 2 Mini 26B-A5B (MoE)",
   "inkling-2-mini:26b-a5b-iq4_NL": "Inkling 2 Mini 26B-A5B (MoE)",
+  "inkling-2-mini:26b-a5b-iq3": "Inkling 2 Mini 26B-A5B (MoE)",
   "stream/inkling-s32-p2": "Inkling 2 Mini, experts streamed from the SSD",
   "stream/inkling-s32": "Inkling 2 Mini, experts streamed from the SSD",
   "stream/inkling-lossy": "Inkling 2 Mini, experts streamed from the SSD",
@@ -4752,6 +4805,7 @@
   "ds4/deepseek-v4.1-flash-q2": "deepseek-v4.1-flash",
   "inkling-2-mini:26b-a5b-nvfp4": "inkling-2-mini",
   "inkling-2-mini:26b-a5b-iq4_NL": "inkling-2-mini",
+  "inkling-2-mini:26b-a5b-iq3": "inkling-2-mini",
   "stream/inkling-s32-p2": "inkling-2-mini-streamed",
   "stream/inkling-s32": "inkling-2-mini-streamed",
   "stream/inkling-lossy": "inkling-2-mini-streamed",

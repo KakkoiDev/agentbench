@@ -5,7 +5,7 @@ translator, a transcriber and an image reader, all on one Mac mini (Apple M6, 32
 It reports what we measured, how, and how far each result can be trusted.
 
 <!-- generated:stats -->
-> **540 bench runs** (77 more set aside, with the reason) across 21 benches and 41 models, 2026-11-14 to 2026-12-01. The coding-agent runs alone took 133 hours.
+> **627 bench runs** (79 more set aside, with the reason) across 21 benches and 64 models, 2026-11-14 to 2026-12-03. The coding-agent runs alone took 133 hours.
 <!-- /generated:stats -->
 
 **Reading the numbers.** Every number in this document is generated from the bench results by
@@ -286,10 +286,32 @@ classifier was faster but less accurate.
 | Router | How | Right |
 |---|---|---|
 | laya-router-mlx | rules+simple | 43/53 |
+| laya-router-mlx-holdout-r1 | rules+simple | 32/48 |
+| laya-router-mlx-r1 | rules+simple | 43/53 |
+| laya-router-mlx-r2-long | rules+simple | 45/53 |
+| laya-router-mlx-r2-short | rules+simple | 45/53 |
 | laya-router-mps | rules+simple | 43/53 |
 | ollama-gemma4-e4b-mlx | both | 47/53 |
 | ollama-gemma4-e4b-mlx | model | 47/53 |
 | ollama-gemma4-e4b-mlx | rules | 36/53 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | both | 38/48 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | model | 39/48 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | rules | 26/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | both | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | model | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | rules | 34/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | both | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | model | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | rules | 34/48 |
+| ollama-gemma4-e4b-mlx-r0 | both | 49/53 |
+| ollama-gemma4-e4b-mlx-r0 | model | 49/53 |
+| ollama-gemma4-e4b-mlx-r0 | rules | 36/53 |
+| ollama-gemma4-e4b-mlx-r1 | both | 51/53 |
+| ollama-gemma4-e4b-mlx-r1 | model | 49/53 |
+| ollama-gemma4-e4b-mlx-r1 | rules | 45/53 |
+| ollama-gemma4-e4b-mlx-r2 | both | 53/53 |
+| ollama-gemma4-e4b-mlx-r2 | model | 52/53 |
+| ollama-gemma4-e4b-mlx-r2 | rules | 45/53 |
 <!-- /generated:f_routing -->
 
 ### F13. Plan memory by what is loaded, not by the download; switching models is cheap
@@ -305,25 +327,25 @@ likely still in macOS's file cache; a load from a cold disk would take longer.
 <!-- generated:f_memory -->
 | Model | Download (GB) | Loaded (GB) | Context (tokens) | Seconds to load and answer one word |
 |---|---|---|---|---|
-| bonsai-2:27b | — | 8.2 | 8192 | — |
-| flint:40b | — | 22.8 | 8192 | — |
-| gemma4:12b-mlx | — | 8.4 | 8192 | 2.3 |
-| gemma4:26b | — | 16.6 | 8192 | — |
-| gemma4:26b-mlx | — | 18.8 | 8192 | — |
-| gemma4:31b-mlx | — | 21.4 | 8192 | — |
-| gemma4:e2b-mlx | — | 7.4 | 8192 | — |
-| gemma4:e4b-mlx | — | 9.5 | 8192 | 3.3 |
-| gpt-oss:20b | — | 12.9 | 8192 | 5.8 |
-| huihui_ai/Qwen3.8-abliterated:27b | — | 16.5 | 8192 | — |
+| bonsai-2:27b | 8.3 | 8.2 | 8192 | — |
+| flint:40b | 22.0 | 22.8 | 8192 | — |
+| gemma4:12b-mlx | 7.7 | 8.4 | 8192 | 2.3 |
+| gemma4:26b | 16.0 | 16.6 | 8192 | — |
+| gemma4:26b-mlx | 18.0 | 18.8 | 8192 | — |
+| gemma4:31b-mlx | 19.0 | 21.4 | 8192 | — |
+| gemma4:e2b-mlx | 7.5 | 7.4 | 8192 | — |
+| gemma4:e4b-mlx | 9.5 | 9.5 | 8192 | 3.3 |
+| gpt-oss:20b | 13.0 | 12.9 | 8192 | 5.8 |
+| huihui_ai/Qwen3.8-abliterated:27b | 17.0 | 16.5 | 8192 | — |
 | inkling-2-mini:26b-a5b-iq4_NL | — | 18.8 | 8192 | — |
 | inkling-2-mini:26b-a5b-nvfp4 | 20.0 | 22.9 | 8192 | — |
-| muse-glimmer:30b-nvfp4-dflash | — | 19.4 | 8192 | — |
-| nemotron-3.5-lightning:30b-a3b-mlx | — | 19.2 | 8192 | — |
+| muse-glimmer:30b-nvfp4-dflash | 19.0 | 19.4 | 8192 | — |
+| nemotron-3.5-lightning:30b-a3b-mlx | 19.0 | 19.2 | 8192 | — |
 | qwen3-vl:8b-instruct | 6.2 | 6.3 | 8192 | — |
-| qwen3.6:35b-mlx | — | 23.3 | 8192 | — |
-| qwen3.8:27b-dflash2-nvfp4 | — | 20.1 | 8192 | — |
-| qwen3.8:27b-mlx | — | 18.8 | 8192 | 6.0 |
-| qwen3.8:27b-mtp-q4_K_M | — | 16.3 | 8192 | — |
+| qwen3.6:35b-mlx | 23.0 | 23.3 | 8192 | — |
+| qwen3.8:27b-dflash2-nvfp4 | 19.0 | 20.1 | 8192 | — |
+| qwen3.8:27b-mlx | 18.0 | 18.8 | 8192 | 6.0 |
+| qwen3.8:27b-mtp-q4_K_M | 17.0 | 16.3 | 8192 | — |
 <!-- /generated:f_memory -->
 
 ### F14. Where a reply's time goes, and whether parallel requests help
@@ -534,6 +556,11 @@ These follow from the findings above; the in-progress work below may change them
 <!-- generated:sizes -->
 | Model | Download size (GB) |
 |---|---|
+| gemma4:e4b-mlx | 9.5 |
+| gpt-oss:20b | 13.0 |
+| qwen3.8:27b-mlx | 18.0 |
+| gemma4:26b-mlx | 18.0 |
+| gemma4:12b-mlx | 7.7 |
 <!-- /generated:sizes -->
 
 ### Coding agent: models
@@ -636,6 +663,7 @@ the extensions were tuned.
 | assistant-en | gpt-oss:20b | one model, harness v3.2 | 14/14 | 10.2 |
 | assistant-en | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 13/14 | 13.1 |
 | assistant-en | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 14/14 | 13.9 |
+| assistant-en | inkling-2-mini:26b-a5b-iq3 | one model | 14/14 | 13.9 |
 | assistant-en | inkling-2-mini:26b-a5b-nvfp4 | one model | 14/14 | 9.0 |
 | assistant-en | mtplx/bonsai-2-27b | one model, harness v3.2 | 13/14 | 24.5 |
 | assistant-en | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 14/14 | 14.4 |
@@ -682,12 +710,14 @@ the extensions were tuned.
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, 3 at once | 7/8 | 13.4 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v2 | 5/8 | 5.6 |
 | assistant-lang | gemma4:e4b-mlx | routed to gpt-oss:20b, harness v3 | 6/8 | 10.8 |
+| assistant-lang | gemma4:e4b-mlx | routed to inkling-2-mini:26b-a5b-nvfp4 | 5/8 | 23.4 |
 | assistant-lang | gpt-oss:20b | one model | 7/8 | 8.7 |
 | assistant-lang | gpt-oss:20b | one model, harness v3 | 8/8 | 10.5 |
 | assistant-lang | gpt-oss:20b | one model, harness v3.2 | 7/8 | 11.6 |
 | assistant-lang | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3 | 8/8 | 11.9 |
 | assistant-lang | huihui_ai/Qwen3.8-abliterated:27b | one model, harness v3.2 | 7/8 | 14.5 |
-| assistant-lang | inkling-2-mini:26b-a5b-nvfp4 | one model | 8/8 | 9.0 |
+| assistant-lang | inkling-2-mini:26b-a5b-iq3 | one model | 8/8 of 8 | 18.1 |
+| assistant-lang | inkling-2-mini:26b-a5b-nvfp4 | one model | 8/8 of 8 | 15.5 |
 | assistant-lang | mtplx/bonsai-2-27b | one model, harness v3.2 | 8/8 | 28.1 |
 | assistant-lang | mtplx/qwen3.8-27b-bare | one model, harness v3.2 | 8/8 | 15.2 |
 | assistant-lang | mtplx/qwen3.8-27b-optimized | one model, harness v3.2 | 8/8 | 11.0 |
@@ -772,9 +802,91 @@ the extensions were tuned.
 | laya-router-mlx | rules+fine | 40/53 |
 | laya-router-mlx | rules+simple | 43/53 |
 | laya-router-mlx | simple | 41/53 |
+| laya-router-mlx-holdout-r1 | fine | 28/48 |
+| laya-router-mlx-holdout-r1 | rules+fine | 32/48 |
+| laya-router-mlx-holdout-r1 | rules+simple | 32/48 |
+| laya-router-mlx-holdout-r1 | simple | 29/48 |
+| laya-router-mlx-r1 | fine | 30/53 |
+| laya-router-mlx-r1 | rules+fine | 38/53 |
+| laya-router-mlx-r1 | rules+simple | 43/53 |
+| laya-router-mlx-r1 | simple | 37/53 |
+| laya-router-mlx-r2-long | fine | 30/53 |
+| laya-router-mlx-r2-long | rules+fine | 40/53 |
+| laya-router-mlx-r2-long | rules+simple | 45/53 |
+| laya-router-mlx-r2-long | simple | 37/53 |
+| laya-router-mlx-r2-short | fine | 30/53 |
+| laya-router-mlx-r2-short | rules+fine | 40/53 |
+| laya-router-mlx-r2-short | rules+simple | 45/53 |
+| laya-router-mlx-r2-short | simple | 35/53 |
+| laya-tuned-mps-holdout-r3 | fine | 38/48 |
+| laya-tuned-mps-holdout-r3 | rules+fine | 39/48 |
+| laya-tuned-mps-holdout-r3 | rules+simple | 43/48 |
+| laya-tuned-mps-holdout-r3 | simple | 43/48 |
+| laya-tuned-mps-holdout-r4 | fine | 34/48 |
+| laya-tuned-mps-holdout-r4 | rules+fine | 36/48 |
+| laya-tuned-mps-holdout-r4 | rules+simple | 43/48 |
+| laya-tuned-mps-holdout-r4 | simple | 42/48 |
+| laya-tuned-mps-holdout-r5 | fine | 39/48 |
+| laya-tuned-mps-holdout-r5 | rules+fine | 40/48 |
+| laya-tuned-mps-holdout-r5 | rules+simple | 44/48 |
+| laya-tuned-mps-holdout-r5 | simple | 43/48 |
+| laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6 | fine | 41/48 |
+| laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6 | rules+fine | 41/48 |
+| laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6 | rules+simple | 43/48 |
+| laya-tuned-mps-holdout-r6a --loss soft-ce --epochs 6 | simple | 42/48 |
+| laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | fine | 39/48 |
+| laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | rules+fine | 41/48 |
+| laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | rules+simple | 43/48 |
+| laya-tuned-mps-holdout-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | simple | 41/48 |
+| laya-tuned-mps-holdout-r7 | fine | 40/48 |
+| laya-tuned-mps-holdout-r7 | rules+fine | 40/48 |
+| laya-tuned-mps-holdout-r7 | rules+simple | 43/48 |
+| laya-tuned-mps-holdout-r7 | simple | 41/48 |
+| laya-tuned-mps-r3 | fine | 37/53 |
+| laya-tuned-mps-r3 | rules+fine | 42/53 |
+| laya-tuned-mps-r3 | rules+simple | 45/53 |
+| laya-tuned-mps-r3 | simple | 39/53 |
+| laya-tuned-mps-r4 | fine | 39/53 |
+| laya-tuned-mps-r4 | rules+fine | 44/53 |
+| laya-tuned-mps-r4 | rules+simple | 52/53 |
+| laya-tuned-mps-r4 | simple | 50/53 |
+| laya-tuned-mps-r5 | fine | 45/53 |
+| laya-tuned-mps-r5 | rules+fine | 47/53 |
+| laya-tuned-mps-r5 | rules+simple | 51/53 |
+| laya-tuned-mps-r5 | simple | 47/53 |
+| laya-tuned-mps-r6a --loss soft-ce --epochs 6 | fine | 45/53 |
+| laya-tuned-mps-r6a --loss soft-ce --epochs 6 | rules+fine | 48/53 |
+| laya-tuned-mps-r6a --loss soft-ce --epochs 6 | rules+simple | 52/53 |
+| laya-tuned-mps-r6a --loss soft-ce --epochs 6 | simple | 48/53 |
+| laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | fine | 45/53 |
+| laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | rules+fine | 49/53 |
+| laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | rules+simple | 53/53 |
+| laya-tuned-mps-r6b --loss soft-ce --epochs 6 --shuffle-options --seed 3 | simple | 48/53 |
+| laya-tuned-mps-r7 | fine | 35/53 |
+| laya-tuned-mps-r7 | rules+fine | 41/53 |
+| laya-tuned-mps-r7 | rules+simple | 53/53 |
+| laya-tuned-mps-r7 | simple | 49/53 |
 | ollama-gemma4-e4b-mlx | both | 47/53 |
 | ollama-gemma4-e4b-mlx | model | 47/53 |
 | ollama-gemma4-e4b-mlx | rules | 36/53 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | both | 38/48 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | model | 39/48 |
+| ollama-gemma4-e4b-mlx-holdout-r0 | rules | 26/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | both | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | model | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r1 | rules | 34/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | both | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | model | 47/48 |
+| ollama-gemma4-e4b-mlx-holdout-r2 | rules | 34/48 |
+| ollama-gemma4-e4b-mlx-r0 | both | 49/53 |
+| ollama-gemma4-e4b-mlx-r0 | model | 49/53 |
+| ollama-gemma4-e4b-mlx-r0 | rules | 36/53 |
+| ollama-gemma4-e4b-mlx-r1 | both | 51/53 |
+| ollama-gemma4-e4b-mlx-r1 | model | 49/53 |
+| ollama-gemma4-e4b-mlx-r1 | rules | 45/53 |
+| ollama-gemma4-e4b-mlx-r2 | both | 53/53 |
+| ollama-gemma4-e4b-mlx-r2 | model | 52/53 |
+| ollama-gemma4-e4b-mlx-r2 | rules | 45/53 |
 <!-- /generated:routing -->
 
 ### Translation
