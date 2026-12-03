@@ -263,11 +263,11 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     guard_log = home / f'guard-{key}.jsonl'
     if guard_log.exists():
         guard_log.replace(tdir / 'guard.jsonl')
-    prompt_log = home / f'prompt-{key}.txt'   # 2026-12-02: keep the prompts and rule wordings of every run
-    if prompt_log.exists():
-        prompt_log.replace(tdir / 'system-prompt.txt')
         events = [json.loads(l) for l in (tdir / 'guard.jsonl').read_text().splitlines() if l.strip()]
         stats['guard'] = {k: sum(e['event'] == k for e in events) for k in ('adjusted', 'repaired', 'nudged', 'stall', 'out-of-nudges')}
+    prompt_log = home / f'prompt-{key}.txt'   # 2026-12-02: keep the prompts and rule wordings of every run
+    if prompt_log.exists():   # (2026-12-03: it had been put inside the guard block; runs without the guard crashed)
+        prompt_log.replace(tdir / 'system-prompt.txt')
     boost_log = home / f'boost-{key}.jsonl'
     if boost_log.exists():
         boost_log.replace(tdir / 'boost.jsonl')
