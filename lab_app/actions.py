@@ -219,7 +219,8 @@ def build_command(kind, args):
 # A bench of the results grid, run the way the best-result queue runs it (results/best_queue.py): best mode,
 # thinking high, agentbox. Added 2026-12-03 so an empty cell of the grid can be queued from the app.
 PAGES_BENCHES = {'music-code-v1', 'media-v1', 'media-v2', 'penpot-v1', 'penpot-v2'}   # they live in agentbench-pages
-AGENT_BENCHES = {'agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4', 'agentic-v5', 'agentic-v6', 'arena-analysis-v1'} | PAGES_BENCHES
+ARENA_BENCHES = {'arena-v4', 'arena-v4-open'}   # their best run then challenges the hall of fame (arena.league)
+AGENT_BENCHES = {'agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4', 'agentic-v5', 'agentic-v6', 'arena-analysis-v1'} | PAGES_BENCHES | ARENA_BENCHES
 MINI_PY = os.environ.get('AGENTBENCH_MINI_PY')   # the mini.py the best-result queue tests; unset: Minimaton's installed mini
 
 
@@ -233,6 +234,10 @@ def best_command(args):
                 '--thinking', 'high', '--mode', 'best', '--harness', 'agentbox', '--timeout', str(4 * 3600)]
         if bench in PAGES_BENCHES:
             argv = ['env', f"BENCHES_DIR={Path.home() / 'Code/agentbench-pages/benches'}"] + argv
+        steps = [argv]
+        if bench in ARENA_BENCHES:
+            steps.append([PY, '-m', 'arena.league', 'challenge-run', f'results/{bench}-{slug}-best-agentbox-r1', '--label', f'{bench}-{slug}-best',
+                          '--model', 'ollama/' + om])
     elif bench in ('mini-en', 'mini-lang'):
         cases = bench.split('-')[1]
         argv = [PY, 'dropbox_bench.py', 'mini'] + (['--mini-py', MINI_PY] if MINI_PY else []) + ['--model', 'ollama/' + om, '--cases', cases, '--tag', f'{cases}-app-{slug}']
@@ -243,8 +248,11 @@ def best_command(args):
     elif bench in ('vision-v1', 'vision-v2', 'vision-v3'):
         argv = [PY, 'vision_bench.py', 'run', '--bench', bench, '--model', om, '--think', 'on']
     else:
-        raise ActionError(f'{bench} cannot be queued from the app yet (arena benches need their league step; quick tests: Run a benchmark)')
-    return argv, f'{bench} on Ollama {om}: best result, thinking high'
+        raise ActionError(f'{bench} cannot be queued from the grid (quick tests and older arenas: Run a benchmark)')
+    if bench not in AGENT_BENCHES:
+        steps = [argv]
+    # bench_run.py pauses mini while the bench runs and resumes it after, as the bench queue does
+    return [PY, str(Path(__file__).resolve().parent / 'bench_run.py'), json.dumps(steps)], f'{bench} on Ollama {om}: best result, thinking high'
 
 
 # ---------- launching and tracking ----------

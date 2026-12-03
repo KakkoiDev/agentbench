@@ -59,21 +59,44 @@ class BestJobTests(unittest.TestCase):
     def tearDown(self):
         actions.ollama_models = self.models
 
+    def steps(self, bench):
+        import json
+        argv, _ = actions.build_command('best', dict(bench=bench, model='m:1b-x'))
+        self.assertTrue(argv[1].endswith('bench_run.py'))   # mini is paused around every grid run
+        return json.loads(argv[2])
+
     def test_commands(self):
-        argv, _ = actions.build_command('best', dict(bench='agentic-v6', model='m:1b-x'))
-        self.assertIn('--mode', argv); self.assertEqual(argv[argv.index('--bench') + 1], 'agentic-v6')
-        argv, _ = actions.build_command('best', dict(bench='media-v1', model='m:1b-x'))
-        self.assertEqual(argv[0], 'env'); self.assertTrue(argv[1].startswith('BENCHES_DIR='))
-        argv, _ = actions.build_command('best', dict(bench='family-hard', model='m:1b-x'))
-        self.assertEqual(argv[argv.index('--suite') + 1], 'hard')
-        argv, _ = actions.build_command('best', dict(bench='mini-lang', model='m:1b-x'))
-        self.assertEqual(argv[argv.index('--cases') + 1], 'lang')
+        s = self.steps('agentic-v6')[0]
+        self.assertIn('--mode', s); self.assertEqual(s[s.index('--bench') + 1], 'agentic-v6')
+        s = self.steps('media-v1')[0]
+        self.assertEqual(s[0], 'env'); self.assertTrue(s[1].startswith('BENCHES_DIR='))
+        s = self.steps('family-hard')[0]
+        self.assertEqual(s[s.index('--suite') + 1], 'hard')
+        s = self.steps('mini-lang')[0]
+        self.assertEqual(s[s.index('--cases') + 1], 'lang')
+        arena = self.steps('arena-v4')
+        self.assertEqual(len(arena), 2); self.assertIn('challenge-run', arena[1])
+        self.assertEqual(arena[1][arena[1].index('challenge-run') + 1], 'results/arena-v4-m-1b-x-best-agentbox-r1')
 
     def test_refuses_unknown(self):
         with self.assertRaises(actions.ActionError):
-            actions.build_command('best', dict(bench='arena-v4', model='m:1b-x'))
+            actions.build_command('best', dict(bench='quality', model='m:1b-x'))
         with self.assertRaises(actions.ActionError):
             actions.build_command('best', dict(bench='agentic-v4', model='not-installed'))
+
+
+class BenchRunTests(unittest.TestCase):
+    def test_steps_in_order_stop_at_failure_and_resume_mini(self):
+        import bench_run, sys as _s
+        calls = []
+        saved = bench_run.pause, _s.argv
+        bench_run.pause = lambda on: calls.append(on)
+        try:
+            _s.argv = ['bench_run.py', '[["true"], ["false"], ["sh", "-c", "exit 7"]]']
+            self.assertEqual(bench_run.main(), 1)          # stopped at the failing step; the third never ran
+            self.assertEqual(calls, [True, False])        # paused, then resumed
+        finally:
+            bench_run.pause, _s.argv = saved
 
 
 if __name__ == '__main__':

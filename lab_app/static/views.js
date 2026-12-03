@@ -6,7 +6,7 @@ window.LabViews = function (H) {
   var h = H.h, put = H.put, api = H.api, post = H.post, toast = H.toast, card = H.card, meter = H.meter, header = H.header,
       section = H.section, chip = H.chip, dur = H.dur, at = H.at, confirmDialog = H.confirmDialog, f2 = H.f2;
   var GROUPS = ['Coding agent', 'Assistant', 'Vision', 'Media and design', 'Games', 'Quick tests', 'Other'];
-  var QUEUEABLE = /^(agentic-v[1-6]|arena-analysis-v1|mini-(en|lang)|family(-hard|-expert)?|vision-v[1-3]|music-code-v1|media-v[12]|penpot-v[12])$/;
+  var QUEUEABLE = /^(agentic-v[1-6]|arena-analysis-v1|arena-v4(-open)?|mini-(en|lang)|family(-hard|-expert)?|vision-v[1-3]|music-code-v1|media-v[12]|penpot-v[12])$/;
   var CH = { done: 'st-done', 'done (earlier)': 'st-done', running: 'st-running', pending: 'st-waiting', failed: 'st-failed', stopped: 'st-blocked' };
 
   function benchOf(desc) {   // a queue job's bench, as scorecard.bench_of_job
@@ -36,7 +36,7 @@ window.LabViews = function (H) {
     return confirmDialog({ eyebrow: 'Queue a bench', title: benchLabel(sc, bench) + ' on ' + model, confirm: 'Queue it',
       sub: 'It runs the way the best-result queue runs every bench: best mode, thinking high, agentbox.',
       rows: [['Bench', bench], ['Model', model], ['Starts', 'when the GPU is free (one GPU job at a time)']],
-      note: 'mini keeps running during a run queued here; the bench queue pauses it, this does not.' })
+      note: 'mini is paused while it runs and resumed after, as in the bench queue.' + (/^arena-v4/.test(bench) ? ' The best bot then challenges the hall of fame.' : '') })
       .then(function (ok) {
         if (!ok) return;
         return post('/api/queue/add', { kind: 'best', args: { bench: bench, model: model } })
@@ -167,11 +167,29 @@ window.LabViews = function (H) {
     var sorted = pts.slice().sort(function (a, b) { return a.m.size_gb - b.m.size_gb || b.c.pct - a.c.pct; }), front = [], best = -1;
     sorted.forEach(function (q) { if (q.c.pct > best) { front.push(q); best = q.c.pct; } });
     if (front.length > 1) svg.appendChild(s('polyline', { points: front.map(function (q) { return x(q.m.size_gb) + ',' + y(q.c.pct); }).join(' '), class: 'pareto' }));
+
+    // labels: try above, below, further up and down; flip left at the right edge; skip when nothing is free (the dot keeps its tooltip)
+    var placed = pts.map(function (q) { return { x: x(q.m.size_gb) - 7, y: y(q.c.pct) - 7, w: 14, h: 14 }; });   // the dots are taken space too
+    function freeSpot(px, py, text) {
+      var w = text.length * 6.3 + 4, tries = [-8, 17, -22, 31];
+      for (var side = 0; side < 2; side++) {
+        for (var i = 0; i < tries.length; i++) {
+          var left = side === 1 || px + 9 + w > W, x0 = left ? px - 9 - w : px + 9, y0 = py + tries[i] - 11;
+          if (x0 < 0 || y0 < 0 || y0 + 13 > Hh) continue;
+          var r = { x: x0, y: y0, w: w, h: 13 };
+          if (!placed.some(function (q) { return r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; })) {
+            placed.push(r); return { x: left ? px - 9 : px + 9, y: py + tries[i], anchor: left ? 'end' : 'start' };
+          }
+        }
+      }
+      return null;
+    }
     pts.forEach(function (q) {
       var onFront = front.indexOf(q) >= 0, a = s('a', { href: '#model/' + encodeURIComponent(q.m.id) });
       a.appendChild(s('title', {}, q.m.id + ': ' + q.c.score + '/' + q.c.total + ' · ' + q.m.size_gb + ' GB'));
       a.appendChild(s('circle', { cx: x(q.m.size_gb), cy: y(q.c.pct), r: 6, class: 'pt' + (onFront ? ' front' : '') }));
-      if (onFront) a.appendChild(s('text', { x: x(q.m.size_gb) + 9, y: y(q.c.pct) - 7, class: 'lbl' }, q.m.id.replace(/^huihui_ai\//, '')));
+      var name = q.m.id.replace(/^huihui_ai\//, ''), at = onFront ? freeSpot(x(q.m.size_gb), y(q.c.pct), name) : null;
+      if (at) a.appendChild(s('text', { x: at.x, y: at.y, 'text-anchor': at.anchor, class: 'lbl' }, name));
       svg.appendChild(a);
     });
     return section('Score vs memory', sel, h('div', { class: 'card', style: 'padding:12px 16px' },
