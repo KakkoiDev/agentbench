@@ -1,9 +1,9 @@
 {
-  "name": "GLM lab",
-  "short_name": "GLM lab",
-  "description": "Local control app for the GLM speed lab: what runs now, the queue, models, benches and results.",
+  "name": "agentbench",
+  "short_name": "agentbench",
+  "description": "Local bench dashboard: what runs now, the queue, and every model on every bench.",
   "id": "/",
-  "start_url": "/#now",
+  "start_url": "/#home",
   "scope": "/",
   "display": "standalone",
   "background_color": "#141414",
