@@ -408,7 +408,7 @@ def run(args):
     args.extension = ','.join([e for e in args.extension.split(',') if e] + [str(ROOT / 'benches' / 'prompt-log' / 'index.ts')])
     meta = out_dir / 'meta.json'
     if not meta.exists():
-        meta.write_text(json.dumps({
+        write_atomic(meta, json.dumps({
             'started': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'bench': args.bench, 'model': args.model, 'escalate_model': args.escalate_model or None, 'thinking': args.thinking,
             'pi_version': subprocess.run(['pi', '--version'], capture_output=True, text=True).stdout.strip(),
             'ollama_version': subprocess.run(['ollama', '--version'], capture_output=True, text=True).stdout.strip(),
@@ -426,16 +426,23 @@ def run(args):
         # 2026-11-25: an extension inside an npm package (agentbox's pi-core parts) imports its dependencies from the
         # package's node_modules, so copy the whole package and keep the extension's place in it
         pkg = next((p for p in src.parents if (p / 'package.json').exists() and (p / 'node_modules').is_dir()), None)
+        # 2026-12-04: one copy per process. fast_loop.py runs several tasks of a bench at once (--no-lock), and each
+        # process deleted and re-copied the shared copy while the others' pi was loading from it
+        base = home / 'extensions-copy' / f'p{os.getpid()}'
+        if not copied:
+            import atexit
+            atexit.register(shutil.rmtree, base, True)
         if pkg:
-            dst = home / 'extensions-copy' / pkg.name
+            dst = base / pkg.name
             if pkg not in copied:   # once per run, fresh: several extensions can come from the same package
                 shutil.rmtree(dst, ignore_errors=True)
                 shutil.copytree(pkg, dst, symlinks=True, ignore=shutil.ignore_patterns('.git', 'test', '__pycache__'))
                 copied.add(pkg)
             exts.append(str(dst / src.relative_to(pkg)))
         else:
-            dst = home / 'extensions-copy' / src.parent.name
+            dst = base / src.parent.name
             shutil.copytree(src.parent, dst, dirs_exist_ok=True)
+            copied.add(src.parent)
             exts.append(str(dst / src.name))
     if args.rerun:  # measure again: earlier task runs move to attempts/rerun-<time>/ (kept, never deleted)
         dest = out_dir / 'attempts' / f'rerun-{time.strftime("%Y%m%dT%H%M%S")}'

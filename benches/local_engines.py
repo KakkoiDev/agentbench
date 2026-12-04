@@ -174,7 +174,9 @@ def add_providers(models_json):
                                                 'thinkingLevelMap': {'minimal': None, 'low': None, 'medium': None, 'high': 'high', 'xhigh': None, 'max': 'max'}}]
                                               + [{'id': i, 'reasoning': False, 'contextWindow': 1000000, 'maxTokens': 131072}
                                                  for i in ('flash-max', 'flash-high', 'flash-off')]}
-    p.write_text(json.dumps(cfg, indent=2))
+    tmp = p.with_name(f'.{p.name}.{os.getpid()}.tmp')   # parallel bench processes read it: never half-written
+    tmp.write_text(json.dumps(cfg, indent=2))
+    tmp.replace(p)
 
 
 def answering(port, engine=None):
