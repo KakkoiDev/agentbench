@@ -50,9 +50,13 @@ def main():
                                 cwd=ROOT, env=env).returncode
             log('general end', name, 'rc', rc)
         subprocess.run([sys.executable, 'general_bench.py', 'report'], cwd=ROOT)
+        log('GENERAL_DONE')
+        # then the first round of model changes, with the lock still held (else the queue's waiting job takes it)
+        subprocess.run([sys.executable, 'results/full_model.py'], cwd=ROOT,
+                       env=dict(os.environ, MODEL_ROUND_LOCK_HELD='1'), stdout=open(ROOT / 'results/full-model.out', 'a'), stderr=subprocess.STDOUT)
     finally:
         HOLD.unlink(missing_ok=True)   # the main queue goes on
-        log('GENERAL_DONE')
+        log('GENERAL_AND_MODEL_DONE')
 
 
 if __name__ == '__main__':

@@ -49,10 +49,13 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     # no network or shell use outside the multi-machine cluster features, which are not loaded here). Serves the MLX 3-bit Inkling
     # (VisualInference/Inkling-2-Mini-MLX-3bit). Run from models/mlx and name the model by its folder, as mlx-lm. Its default
     # output cap is 2048 tokens when a request names none (pi names none), so 131072 like the Ollama builds' window (2026-12-04).
-    'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python'), '-m', 'mlx_vlm.server',
-                                                                       '--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
-                                                                       '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))]
-                                                                      + m.get('args', []), env=OFFLINE),
+    # A model with 'variants' runs through benches/general/serve_variant.py: the change is applied as the model loads.
+    'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python')]
+                   + ([str(ROOT / 'benches/general/serve_variant.py'), *[x for v in m['variants'] for x in ('--variant', str(ROOT / v))], '--']
+                      if m.get('variants') else ['-m', 'mlx_vlm.server'])
+                   + ['--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
+                      '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))] + m.get('args', []),
+                   env=OFFLINE),
     # Inkling 2 Mini with its experts streamed from the SSD (benches/expert-stream/serve.py, the mlx-lm Inkling 2 port's venv).
     'stream': dict(port=8097, cmd=lambda m: [str(Path.home() / 'Code/mlx-lm-inkling2/.venv/bin/python'),
                                              str(ROOT / 'benches/expert-stream/serve.py'), '--port', '8097',
@@ -67,6 +70,13 @@ MODELS = {
     # 2026-12-04: the 3-bit Inkling on MLX (13.5 GB; experts 3-bit GPTQ-style, attention/embeddings/vision 8-bit), to compare
     # with the Ollama builds (IQ3_S GGUF reads prompts ~5x slower than MLX on the M6). Window 131072 like them.
     'mlxvlm/inkling-2-mini-mlx-3bit': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit'), reasoning=True, ctx=131072),
+    # its changed versions (benches/general/variants), each a model id of its own so runs and results stay apart (a link to the
+    # same weights: mlx-vlm takes a request's model id as the folder to load); the
+    # strength comes from the environment the queue sets (NOWAIT_BIAS, STEER_ALPHA)
+    'mlxvlm/inkling-2-mini-mlx-3bit-nowait': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-nowait'), reasoning=True, ctx=131072,
+                                                  variants=['benches/general/variants/nowait.py']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
+                                                 variants=['benches/general/variants/steer.py']),
     'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True,
                                        args=['--prompt-cache-size', '1', '--prompt-cache-bytes', str(4 << 30)]),
     'mtplx/qwen3.8-27b-bare': dict(path=str(M / 'mtplx/qwen3.8-27b-bare-speed'), reasoning=True, depth=3),

@@ -12,6 +12,7 @@ results/*
 !results/full_mlx3.py
 !results/full_general.py
 !results/full_calendar.py
+!results/full_model.py
 __pycache__/
 *.pyc
 .DS_Store
