@@ -156,7 +156,7 @@ def estimate(bench, names):
 def heartbeat(out_dir, **state):
     """The run's heartbeat: what it is doing now, rewritten at every step."""
     state.update(pid=os.getpid(), updated=time.time())
-    tmp = out_dir / '.heartbeat.tmp'
+    tmp = out_dir / f'.heartbeat-{os.getpid()}.tmp'   # one per process: fast_loop.py runs tasks of a bench side by side
     tmp.write_text(json.dumps(state))
     tmp.replace(out_dir / 'heartbeat.json')
 
