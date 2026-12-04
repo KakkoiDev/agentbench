@@ -77,6 +77,10 @@ MODELS = {
                                                   variants=['benches/general/variants/nowait.py']),
     'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
                                                  variants=['benches/general/variants/steer.py']),
+    # 2026-12-04: Qwen4 35B-A3B (mlx-community 4-bit, text only) with its 11.5 GB n-gram table read from disk (mlx-vlm's
+    # ple_storage; folder from benches/general/qwen4_external_ple.py): ~19.8 GB on the GPU, so a 64k window to stay in 32 GB
+    'mlxvlm/qwen4-35b-a3b-4bit-text-ple': dict(path=str(M / 'mlx/qwen4-35b-a3b-4bit-text-ple'), reasoning=True, ctx=65536,
+                                               variants=['benches/general/variants/qwen4_ple.py']),
     'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True,
                                        args=['--prompt-cache-size', '1', '--prompt-cache-bytes', str(4 << 30)]),
     'mtplx/qwen3.8-27b-bare': dict(path=str(M / 'mtplx/qwen3.8-27b-bare-speed'), reasoning=True, depth=3),

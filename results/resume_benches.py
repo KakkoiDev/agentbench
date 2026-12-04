@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Benches resumed (asked for on 2026-12-04: "resume the benches. smoke tests to make sure that all the models that are
+planned in the bench are well setup. benches from the fastest to the longest").
+
+1. Smoke: every planned model, one at a time: on disk, its window, its server starts (load time), a direct question with
+   a known answer (thinking off), then 2 GSM8K items through pi and agentbox's harness (thinking high), as the benches
+   run it. The steering direction is built first if it is missing (the steer variant needs it). Results:
+   results/smoke-setup.json. A model that fails its smoke gets no benches.
+2. Benches: what was left of full_iq3.py, full_mlx3.py, full_general.py and full_model.py, plus Qwen4 35B-A3B's tiers,
+   as one queue sorted by expected length (medians of earlier runs here), shortest first, whatever the model.
+
+mini: paused only while a job runs. Between jobs the models are unloaded and mini is resumed; when it picks up waiting
+requests the queue waits until it is done (at most 30 minutes) before the next job. A job that finished (DONE) is
+skipped, so this can be started again at any time:
+    cd ~/Code/colibri-poc && nohup .venv/bin/python results/resume_benches.py >> results/resume-benches.out 2>&1 &
+    ... --smoke-only
+"""
+import json, os, signal, subprocess, sys, time, urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import best_queue as BQ   # noqa: E402
+import full_iq3 as F   # noqa: E402
+import local_engines   # noqa: E402
+
+RQ, ROOT, PY = BQ.RQ, BQ.ROOT, BQ.PY
+MLXPY = str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python')
+G = ROOT / 'benches/general'
+O3, O4 = 'inkling-2-mini:26b-a5b-iq3', 'inkling-2-mini:26b-a5b-nvfp4'
+X3, XN, XS = 'mlxvlm/inkling-2-mini-mlx-3bit', 'mlxvlm/inkling-2-mini-mlx-3bit-nowait', 'mlxvlm/inkling-2-mini-mlx-3bit-steer'
+Q4 = 'mlxvlm/qwen4-35b-a3b-4bit-text-ple'
+PLANNED = [O3, O4, X3, XN, XS, Q4]
+# the model changes' strength (results/full_model.py); the variant servers read them as they load
+os.environ.update(NOWAIT_BIAS='8', STEER_ALPHA='1.0', STEER_FILE=str(ROOT / 'results/steer/direction.npz'))
+SMOKE = ROOT / 'results' / 'smoke-setup.json'
+BQ.PROGRESS = ROOT / 'results' / 'resume-benches-progress.json'
+
+# expected minutes (medians of the earlier runs on this Mac; a guess where there were none)
+MINUTES = {'calendar': 10, 'mini en': 38, 'mini lang': 22, 'family standard': 4, 'family hard': 7, 'family expert': 82,
+           'vision-v1': 2, 'vision-v2': 2, 'vision-v3': 18, 'agentic-v1': 12, 'agentic-v2': 30, 'agentic-v3': 60, 'agentic-v4': 60,
+           'agentic-v5': 120, 'agentic-v6': 150, 'general quick': 30, 'general 30': 90, 'general api 30': 60, 'drift': 10,
+           'music-code-v1': 90, 'media-v1': 120, 'media-v2': 120, 'penpot-v1': 120, 'penpot-v2': 120}
+
+
+def minutes(desc):
+    return next((v for k, v in sorted(MINUTES.items(), key=lambda kv: -len(kv[0])) if desc.startswith(k)), 60)
+
+
+def general(model, name, limit, extra=(), api=False):
+    cmd = [PY, 'general_bench.py', 'run', '--model', BQ.pi_model(model), '--name', name, '--limit', str(limit), *extra]
+    if api:
+        cmd += ['--driver', 'api']
+    return BQ.raw(f"general {'api ' if api else ''}{'quick' if limit == 10 else limit} {name}", model, cmd)
+
+
+def mlx_step(desc, args):   # no server: the script loads the MLX weights itself
+    return dict(desc=desc, model='mlx-direct', run=f'results/best-markers/mlx-direct-{RQ.slug(desc)}', cmd=[MLXPY, *args], after=None)
+
+
+def jobs():
+    J = [*[j for j in F.jobs()], *[j for j in __import__('full_mlx3').jobs()]]   # what was left of the two queues
+    J = [j for j in J if not (ROOT / j['run'] / 'DONE').exists()]
+    # the harness round (full_general.py): the 4-bit, 30 items per suite, four variants
+    for name, extra in (('baseline', []), ('rules-off', ['--env', 'PI_KEEP_GOING_RULES=off']), ('medium', ['--thinking', 'medium']),
+                        ('bare', ['--harness', 'bare'])):
+        J.append(F.quiet(general(O4, name, 30, extra)))
+    # the model changes (full_model.py): drift, then the general bench with the model alone
+    md, out = str(ROOT / 'models/mlx/inkling-2-mini-mlx-3bit'), ROOT / 'results/model-round1'
+    J += [mlx_step('drift baseline', [str(G / 'drift_check.py'), '--model', md, '--out', str(out / 'drift-base.json')]),
+          mlx_step('drift nowait', [str(G / 'drift_check.py'), '--model', md, '--variant', str(G / 'variants/nowait.py'), '--out', str(out / 'drift-nowait.json')]),
+          mlx_step('drift steer', [str(G / 'drift_check.py'), '--model', md, '--variant', str(G / 'variants/steer.py'), '--out', str(out / 'drift-steer.json')])]
+    J += [F.quiet(general(m, 'round1', 30, api=True)) for m in (X3, XN, XS)]
+    # the new models' quick and standard benches: the 3-bit MLX and Qwen4
+    J += [F.quiet(general(m, 'quick', 10)) for m in (O3, X3, Q4)]
+    by = {j['desc']: j for j in BQ.new_model_jobs(Q4)}
+    J += [F.quiet(j) for j in (F.calendar(Q4), F.mini128('en', Q4), F.mini128('lang', Q4), by['family standard'], by['family hard'],
+                               by['family expert'], *[F.ab3(b, Q4) for b in ('agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4', 'agentic-v5', 'agentic-v6')])]
+    ok = smoke_ok()
+    J = [j for j in J if j['model'] == 'mlx-direct' or j['model'] in ok or j['model'] not in PLANNED]
+    seen, uniq = set(), []
+    for j in J:
+        if j['run'] not in seen:
+            seen.add(j['run'])
+            uniq.append(j)
+    return sorted(uniq, key=lambda j: minutes(j['desc']))   # stable: same length keeps the old order
+
+
+# --- smoke -----------------------------------------------------------------------------------------------------------
+
+def chat(url, body, timeout=600):
+    req = urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r), time.time() - t0
+
+
+QUESTION = 'What is 17 times 23? Reply with the number only.'
+
+
+def smoke_one(m):
+    r = dict(model=m, at=time.strftime('%F %T'))
+    stop = None
+    try:
+        engine = RQ.engine_of(m)
+        if engine:
+            r['on_disk'] = Path(local_engines.MODELS[m]['path']).exists()
+            r['window'] = local_engines.MODELS[m].get('ctx')
+            if not r['on_disk']:
+                raise RuntimeError('model folder missing')
+            t0 = time.time()
+            stop = local_engines.serve(m)
+            r['load_s'] = round(time.time() - t0)
+            out, s = chat('http://127.0.0.1:8098/v1/chat/completions', dict(model=local_engines.MODELS[m]['id'], max_tokens=64,
+                          reasoning_effort='none', messages=[dict(role='user', content=QUESTION)]))
+            answer = out['choices'][0]['message'].get('content') or ''
+        else:
+            r['on_disk'] = BQ.installed(m)
+            if not r['on_disk']:
+                raise RuntimeError('not in ollama list')
+            params = subprocess.run(['ollama', 'show', m, '--parameters'], capture_output=True, text=True).stdout
+            r['window'] = next((int(l.split()[1]) for l in params.splitlines() if l.startswith('num_ctx')), None)
+            t0 = time.time()
+            out, s = chat('http://127.0.0.1:11434/api/chat', dict(model=m, think=False, stream=False, messages=[dict(role='user', content=QUESTION)]))
+            r['load_s'] = round(time.time() - t0)
+            answer = out['message'].get('content') or ''
+        r['answer'] = answer.strip()[:80]
+        r['answer_ok'] = '391' in answer
+        # through the harness, as the benches run it
+        name = 'smoke'
+        cmd = [PY, 'general_bench.py', 'run', '--model', BQ.pi_model(m), '--name', name, '--suites', 'gsm8k', '--limit', '2', '--limit-s', '900']
+        t0 = time.time()
+        rc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=2400)
+        r['harness_s'] = round(time.time() - t0)
+        res = [json.loads(p.read_text()) for p in (ROOT / 'results' / f"general-v1-{BQ.pi_model(m).replace('/', '-').replace(':', '-')}-{name}"
+                                                   / 'gsm8k').glob('*/result.json')]
+        r['harness'] = f"{sum(1 for x in res if x.get('passed'))}/{len(res)} correct, rc {rc.returncode}"
+        r['harness_ok'] = rc.returncode == 0 and len(res) == 2 and not any(x.get('timed_out') for x in res)
+        if rc.returncode:
+            r['harness_err'] = (rc.stderr or rc.stdout)[-400:]
+    except Exception as e:
+        r['error'] = str(e)[:300]
+    finally:
+        if stop:
+            stop()
+        RQ.stop_models()
+    r['ok'] = bool(r.get('answer_ok') and r.get('harness_ok'))
+    return r
+
+
+def smoke_ok():
+    try:
+        return {m for m, r in json.loads(SMOKE.read_text()).items() if r.get('ok')}
+    except (OSError, ValueError):
+        return set()
+
+
+def smoke():
+    done = json.loads(SMOKE.read_text()) if SMOKE.exists() else {}
+    if not (ROOT / 'results/steer/direction.npz').exists():   # the steer variant needs it
+        RQ.log('smoke: building the steering direction')
+        RQ.pause(True)
+        try:
+            subprocess.run([MLXPY, str(G / 'steer_build.py'), '--model', str(ROOT / 'models/mlx/inkling-2-mini-mlx-3bit')], cwd=ROOT)
+        finally:
+            RQ.pause(False)
+    for m in PLANNED:
+        if done.get(m, {}).get('ok'):
+            continue
+        yield_to_mini()
+        RQ.pause(True)
+        try:
+            RQ.log('smoke start', m)
+            done[m] = smoke_one(m)
+            RQ.log('smoke end', m, json.dumps(done[m])[:400])
+        finally:
+            RQ.pause(False)
+        SMOKE.write_text(json.dumps(done, indent=1))
+    return done
+
+
+# --- mini first ------------------------------------------------------------------------------------------------------
+
+def yield_to_mini(grace=20, cap=1800):
+    """Between jobs: mini runs; if it picks up work (a pi under it), wait until it is done."""
+    RQ.stop_models()
+    RQ.pause(False)
+    time.sleep(grace)
+    t0 = time.time()
+    while time.time() - t0 < cap:
+        kids = [p for pid in RQ.minis() for p in subprocess.run(['pgrep', '-P', str(pid)], capture_output=True, text=True).stdout.split()]
+        if not kids:
+            break
+        if int(time.time() - t0) % 300 < 10:
+            RQ.log('waiting for mini to finish its requests')
+        time.sleep(10)
+    RQ.stop_models()   # mini's model out of memory before the next job
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
+    RQ.stop_stray_engines()
+    try:
+        s = smoke()
+        RQ.log('SMOKE_DONE', {m: r.get('ok') for m, r in s.items()})
+        if '--smoke-only' in sys.argv:
+            return
+        J = jobs()
+        RQ.log('queue:', len(J), 'jobs, shortest first')
+        for i, j in enumerate(J):
+            if (ROOT / j['run'] / 'DONE').exists():
+                j['state'] = 'done'
+                continue
+            yield_to_mini()
+            stop = None
+            RQ.pause(True)
+            try:
+                if RQ.engine_of(j['model']):
+                    try:
+                        stop = local_engines.serve(j['model'])
+                    except Exception as e:
+                        j.update(state='failed', rc=f'server: {str(e)[:200]}')
+                        BQ.write_progress(J)
+                        continue
+                log = ROOT / 'results' / 'bench-logs' / f"resume-{i:03d}-{RQ.slug(j['model'])}-{RQ.slug(j['desc'])}.log"
+                j.update(state='running', started=time.time())
+                BQ.write_progress(J, i)
+                RQ.log('start', j['model'], j['desc'], f"(~{minutes(j['desc'])} min)")
+                with open(log, 'w') as out:
+                    rc = subprocess.run(j['cmd'], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
+                if rc == 0:
+                    (ROOT / j['run']).mkdir(parents=True, exist_ok=True)
+                    (ROOT / j['run'] / 'DONE').touch()
+                j.update(state='done' if rc == 0 else 'failed', ended=time.time(), rc=rc)
+                BQ.write_progress(J)
+                RQ.log('end', j['model'], j['desc'], 'rc', rc)
+            finally:
+                if stop:
+                    stop()
+                RQ.pause(False)
+        subprocess.run([PY, 'general_bench.py', 'report'], cwd=ROOT)
+        RQ.log('RESUME_BENCHES_DONE')
+    finally:
+        RQ.stop_models()
+        RQ.pause(False)
+
+
+if __name__ == '__main__':
+    main()
