@@ -11,7 +11,7 @@ a new local-engine model needs its entry in benches/local_engines.py first). aut
 Each command waits for the GPU (one bench job at a time) and pauses mini only while a step runs.
     cd ~/Code/colibri-poc && nohup .venv/bin/python results/pipeline.py smoke MODEL >> results/pipeline.out 2>&1 &
 """
-import os, subprocess, sys, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -83,6 +83,10 @@ def main():
     elif a[0] == 'improve':
         subprocess.run([PY, 'results/auto_harness.py', '--models', ','.join(models)], cwd=ROOT)
     else:
+        st = ROOT / 'results/auto-harness/state.json'
+        if st.exists() and json.loads(st.read_text()).get('best'):   # confirm the improved harness: the full bench runs on it
+            os.environ['PATH'] = f"{ROOT / 'results/auto-harness/bin'}:{os.environ['PATH']}"
+            R.RQ.log('full bench on the improved harness (agentbox branch auto-harness, best attempt)')
         R.main(J=[j for m in models for j in R.full_jobs(m)], smoke_models=models, name='full-' + '-'.join(R.RQ.slug(m) for m in models))
     R.RQ.log('PIPELINE_DONE', a[0], models)
 
