@@ -15,6 +15,15 @@ LLM agents alike), three levels:
 `agentbench models` the model ids, `agentbench log` the logs, `agentbench stop` stops the runners safely (mini resumed). Logs: `results/pipeline.out`, and each level's own (`fast-loop.out`, `auto-harness.out`,
 `resume-benches.out`).
 
+## The queue
+
+`agentbench smoke/improve/full` add an entry to `results/queue.json`; one worker (`results/bench_queue.py`) runs the
+entries in order, one at a time, so two commands can never start together. `agentbench queue` shows the running entry
+(how long so far, about how long left, the step and the bench jobs running now; for improve, the attempt, best score and
+strikes) and what waits, with estimates. `agentbench cancel ID` removes a waiting entry; `agentbench stop` stops the worker
+and the running entry, which waits again first in line; `agentbench start` resumes. An improve run is one entry from its
+baseline to its held-out check: nothing else starts in the middle of it.
+
 ## 1. Smoke: is it set up right, and is it worth more time?
 
 **Smoke test** (`resume_benches.smoke`, results in `results/smoke-setup.json`): the model is on disk, its window is right,

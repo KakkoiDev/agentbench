@@ -5,10 +5,13 @@ USAGE
   agentbench smoke   MODEL[,MODEL...]        Smoke test + quick screen. The default for every new model (~1 h a model).
   agentbench improve MODEL[,MODEL...]|auto   Harness auto-improve loop. ONLY when the owner asks (~4-8 h).
   agentbench full    MODEL[,MODEL...]|auto   Every bench, uncapped. ONLY when the owner asks (~14-24 h a model).
-  agentbench status                          Results so far: smoke, screen, improve attempts, what runs now.
+  agentbench queue                           The queue: what runs (and where it is at), what waits, time estimates.
+  agentbench cancel ID                       Remove a waiting entry from the queue.
+  agentbench status                          Results so far: smoke, screen, improve attempts, plus the queue.
   agentbench models                          Model ids the benches know (Ollama tags, local engines) and their smoke result.
   agentbench log [N]                         The last N lines (default 30) of the runners' logs.
-  agentbench stop                            Stop every bench runner and its bench jobs; mini is resumed. Nothing else.
+  agentbench stop                            Stop the queue and the running bench (it waits again, first in line); mini resumed.
+  agentbench start                           Start the queue again after a stop.
   agentbench help                            This text.
 
 MODEL
@@ -17,9 +20,9 @@ MODEL
   benches/local_engines.py first. `auto` = the best model of the screens so far, plus the next if within 5 points.
 
 BEHAVIOUR (read before running)
-  - smoke/improve/full start in the background and return at once; follow with `agentbench status` or `agentbench log`.
-    Add --fg to run in the foreground instead.
-  - One runner at a time: a new command waits until the running one has finished (it queues, it does not fail).
+  - smoke/improve/full add an entry to the queue and return at once; one worker runs the entries in order, one at a
+    time. Follow with `agentbench queue` (where it is at) or `agentbench log`. --fg runs it now in the foreground,
+    outside the queue (it still waits for a running bench).
   - One GPU job at a time; mini (Minimaton's assistant) is paused only while a step runs, and answers waiting requests
     between steps.
   - Finished work is never redone: any command can be stopped (`agentbench stop`) and started again.
@@ -33,6 +36,7 @@ FILES
 
 EXAMPLES
   agentbench smoke inkling-2-mini:26b-a5b-iq3
+  agentbench queue
   agentbench smoke mlxvlm/qwen4-35b-a3b-4bit-text-ple,mlxvlm/inkling-2-mini-mlx-3bit
   agentbench status
   agentbench improve auto          # only if asked
@@ -58,16 +62,13 @@ def start(args, fg):
     cmd = [PY, 'results/pipeline.py', *args]
     if fg:
         return subprocess.run(cmd, cwd=ROOT).returncode
-    log = open(RES / 'pipeline.out', 'a')
-    p = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-    busy = [c for pid, c in procs(RUNNER) if pid != p.pid]
-    print(f"started: agentbench {' '.join(args)} (pid {p.pid}, log results/pipeline.out)")
-    if busy:
-        print('it waits its turn behind:', *[f'  {c[:140]}' for c in busy], sep='\n')
-    return 0
+    return subprocess.run([PY, 'results/bench_queue.py', 'add', *args], cwd=ROOT).returncode
 
 
 def status():
+    print('QUEUE', flush=True)
+    subprocess.run([PY, 'results/bench_queue.py', 'list'], cwd=ROOT)
+    print(flush=True)
     run = procs(RUNNER)
     print('RUNNING' if run else 'RUNNING: nothing')
     for pid, c in run:
@@ -116,6 +117,7 @@ def smoke_word(r):
 
 
 def stop():
+    subprocess.run([PY, 'results/bench_queue.py', 'stop'], cwd=ROOT)
     run, jobs = procs(RUNNER), procs(JOB)
     if not run and not jobs:
         print('nothing to stop')
@@ -137,7 +139,7 @@ def stop():
         os.kill(pid, signal.SIGCONT)   # mini may have been paused by a step
         for c in subprocess.run(['pgrep', '-P', str(pid)], capture_output=True, text=True).stdout.split():
             os.kill(int(c), signal.SIGCONT)
-    print('stopped; mini resumed. Start again with the same command: finished work is kept.')
+    print('stopped; mini resumed. The stopped entry waits again first in line: agentbench start (finished work is kept).')
 
 
 def main():
@@ -154,6 +156,12 @@ def main():
         return start(a[:2], fg)
     if cmd == 'status':
         return status()
+    if cmd == 'queue':
+        return subprocess.run([PY, 'results/bench_queue.py', 'list'], cwd=ROOT).returncode
+    if cmd == 'cancel' and len(a) > 1:
+        return subprocess.run([PY, 'results/bench_queue.py', 'cancel', a[1]], cwd=ROOT).returncode
+    if cmd == 'start':
+        return subprocess.run([PY, 'results/bench_queue.py', 'start'], cwd=ROOT).returncode
     if cmd == 'models':
         return models()
     if cmd == 'log':
