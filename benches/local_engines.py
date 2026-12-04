@@ -18,7 +18,7 @@ OFFLINE = {'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1'}
 ENGINES = {   # engine -> port, the command that serves one model, and its environment and working folder
     # mlx-lm resolves a request's "model" as a path or a Hub repo: run it from models/mlx and name the model by its folder
     'mlxlm': dict(port=8091, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(ROOT / '.venv/bin/python'), '-m', 'mlx_lm', 'server', '--model',
-                                                                     Path(m['path']).name, '--host', '127.0.0.1', '--port', '8091'], env=OFFLINE),
+                                                                     Path(m['path']).name, '--host', '127.0.0.1', '--port', '8091'] + m.get('args', []), env=OFFLINE),
     # MTPLX (engines/mtplx, reviewed 2026-11-20): logs off, session cache and HOME kept in engines/mtplx/state, API key even on loopback;
     # never `mtplx max`, `--fan-mode max` or `start pi`. Issue #691 strips trailing newlines from tool-call arguments (affects coding).
     'mtplx': dict(port=8092, key_file=E / 'mtplx/state/api-key',
@@ -45,12 +45,30 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
                 # GLM's default memory reserve is a flat 32 GiB (sized for 128 GB+ hosts), so on 32 GB its guard budget is 0:
                 # reserve 8 GiB for macOS and the benches instead (GLM-5.3-Flash with SSD streaming needs about 5.3 GiB)
                 env={'DS4_GLM_MEMORY_GUARD_RESERVE_GB': '8'}),
+    # mlx-vlm 0.8.2 from the Neywa-Labs fork (~/Code/mlx-vlm-inkling, its own venv; Inkling 2 code and server reviewed 2026-12-04:
+    # no network or shell use outside the multi-machine cluster features, which are not loaded here). Serves the MLX 3-bit Inkling
+    # (VisualInference/Inkling-2-Mini-MLX-3bit). Run from models/mlx and name the model by its folder, as mlx-lm. Its default
+    # output cap is 2048 tokens when a request names none (pi names none), so 131072 like the Ollama builds' window (2026-12-04).
+    'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python'), '-m', 'mlx_vlm.server',
+                                                                       '--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
+                                                                       '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))]
+                                                                      + m.get('args', []), env=OFFLINE),
+    # Inkling 2 Mini with its experts streamed from the SSD (benches/expert-stream/serve.py, the mlx-lm Inkling 2 port's venv).
+    'stream': dict(port=8097, cmd=lambda m: [str(Path.home() / 'Code/mlx-lm-inkling2/.venv/bin/python'),
+                                             str(ROOT / 'benches/expert-stream/serve.py'), '--port', '8097',
+                                             '--model-id', m['id']] + m['args'], env=OFFLINE),
 }
 
 M = ROOT / 'models'
 # model id (as benches name it: <engine>/<id>) -> where its files are, whether it reasons, engine-specific settings
 MODELS = {
-    'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True),
+    # 2026-11-29: its agentic run hit a Metal out-of-memory (17 GB of weights plus mlx-lm's prompt cache of several
+    # conversations), after which the server answered every request 404. Keep only the current conversation's cache.
+    # 2026-12-04: the 3-bit Inkling on MLX (13.5 GB; experts 3-bit GPTQ-style, attention/embeddings/vision 8-bit), to compare
+    # with the Ollama builds (IQ3_S GGUF reads prompts ~5x slower than MLX on the M6). Window 131072 like them.
+    'mlxvlm/inkling-2-mini-mlx-3bit': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit'), reasoning=True, ctx=131072),
+    'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True,
+                                       args=['--prompt-cache-size', '1', '--prompt-cache-bytes', str(4 << 30)]),
     'mtplx/qwen3.8-27b-bare': dict(path=str(M / 'mtplx/qwen3.8-27b-bare-speed'), reasoning=True, depth=3),
     'mtplx/qwen3.8-27b-optimized': dict(path=str(M / 'mtplx/qwen3.8-27b-optimized-speed'), reasoning=True, depth=3, memory='23G'),
     'mtplx/bonsai-2-27b': dict(path=str(M / 'mtplx/bonsai-2-27b-optimized-speed'), reasoning=True, depth=1),
@@ -61,6 +79,19 @@ MODELS = {
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),
     'ds4/deepseek-v4.1-flash-q2': dict(path=str(M / 'ds4/DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf'), reasoning=True, ctx=8192, cache='300'),   # at ctx 16384 / 12GB it needed 25.17 GiB vs a 24.96 GiB budget
+    # streamed Inkling: exact (same answers as in memory) and lossy (substitute missing experts with cached ones)
+    'stream/inkling-s32': dict(path=str(Path.home() / 'Models/ollama/manifests-v2/ollama.com/library/inkling-2-mini/26b-a5b-nvfp4'), reasoning=True,
+                               args=['--slots', '32', '--loop-weighted', '--policy', 'lfu', '--prefetch']),
+    # 2026-11-28: prompt chunks through full-layer buffers with read-ahead (prefill 27 -> 425 tok/s at 32 slots, exact)
+    'stream/inkling-s32-p2': dict(path=str(Path.home() / 'Models/ollama/manifests-v2/ollama.com/library/inkling-2-mini/26b-a5b-nvfp4'), reasoning=True,
+                                  args=['--slots', '32', '--loop-weighted', '--policy', 'lfu', '--prefetch', '--prefill-scratch', '2']),
+    'stream/inkling-s32-sub': dict(path=str(Path.home() / 'Models/ollama/manifests-v2/ollama.com/library/inkling-2-mini/26b-a5b-nvfp4'), reasoning=True,
+                                   args=['--slots', '32', '--loop-weighted', '--policy', 'lfu', '--prefetch',
+                                         '--lossy', 'sub', '--sub-alpha', '0.8']),
+    # the lossy setup picked by benches/expert-stream/choose_lossy.py (fastest at 16 slots with >= 95% agreement)
+    'stream/inkling-lossy': dict(path=str(Path.home() / 'Models/ollama/manifests-v2/ollama.com/library/inkling-2-mini/26b-a5b-nvfp4'), reasoning=True,
+                                 args=(json.loads((ROOT / 'results/expert-stream-lossy-choice.json').read_text())['args']
+                                       if (ROOT / 'results/expert-stream-lossy-choice.json').exists() else ['--slots', '16'])),
 }
 for _k, _m in MODELS.items():
     _m['id'] = _k.split('/', 1)[1]
@@ -82,7 +113,24 @@ def api_key(engine):
 def window(engine, i):
     """pi's contextWindow where the server has a hard limit (ds4's --ctx), so pi compacts before the server refuses;
     the other engines have none, and stay as their earlier benches ran."""
+    if engine == 'mlxvlm':   # served with a 131072 cache (as the Ollama Inklings): pi compacts at the same point
+        return {'contextWindow': MODELS[f'{engine}/{i}'].get('ctx', 131072)}
     return {'contextWindow': MODELS[f'{engine}/{i}'].get('ctx', 16384)} if engine == 'ds4' else {}
+
+
+# 2026-12-04: Inkling's chat template thinks at effort 0.9 unless the request says otherwise, and pi sends nothing for
+# "thinking off" by default, so the MLX 3-bit reasoned where mini (thinking off) wants none. With supportsReasoningEffort and
+# a level map whose "off" is "none", pi sends reasoning_effort "none" when thinking is off (and the level's name when on);
+# mlx-vlm turns thinking off and the template sets effort 0.0. Ollama does the same for its builds from think: false.
+EFFORT_LEVELS = {'off': 'none', 'minimal': 'minimal', 'low': 'low', 'medium': 'medium', 'high': 'high', 'xhigh': 'xhigh'}
+
+
+def effort_compat(engine):
+    return {'supportsReasoningEffort': True} if engine == 'mlxvlm' else {}
+
+
+def effort_levels(engine, i):
+    return {'thinkingLevelMap': EFFORT_LEVELS} if engine == 'mlxvlm' and MODELS[f'{engine}/{i}'].get('reasoning') else {}
 
 
 def add_providers(models_json):
@@ -94,8 +142,9 @@ def add_providers(models_json):
         if not ids:
             continue
         cfg['providers'][engine] = {'api': 'openai-completions', 'apiKey': api_key(engine), 'baseUrl': f"http://127.0.0.1:{e['port']}/v1",
-                                    'compat': {'supportsStore': False, 'supportsStrictMode': False},
-                                    'models': [dict({'id': i, 'reasoning': MODELS[f'{engine}/{i}'].get('reasoning', False)}, **window(engine, i)) for i in ids]}
+                                    'compat': dict({'supportsStore': False, 'supportsStrictMode': False}, **effort_compat(engine)),
+                                    'models': [dict({'id': i, 'reasoning': MODELS[f'{engine}/{i}'].get('reasoning', False)}, **window(engine, i),
+                                                    **effort_levels(engine, i)) for i in ids]}
     # DeepSeek's hosted model through the loopback proxy (benches/deepseek_proxy.py, which holds the key). `flash` follows pi's own
     # --thinking (off, high, max: thinkingFormat deepseek), so a run's meta.json records the real setting (2026-11-25); the fixed
     # aliases flash-max / flash-high / flash-off set the effort in the proxy and ignore pi's (the first runs, r1 to r3)
