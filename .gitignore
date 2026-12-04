@@ -3,7 +3,15 @@ models/*
 !models/catalog.json
 !models/external-benchmarks.json
 engines/
-results/
+results/*
+# the queue tooling is kept (2026-12-04: "add all those benches to agentbench repo"); the results stay out
+!results/best_queue.py
+!results/resume_queue.py
+!results/quiet_run.py
+!results/full_iq3.py
+!results/full_mlx3.py
+!results/full_general.py
+!results/full_calendar.py
 __pycache__/
 *.pyc
 .DS_Store
