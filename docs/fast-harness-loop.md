@@ -38,6 +38,23 @@ instead of 5 (tasks died with "Request timed out." while a long prompt was read)
 with nothing written; busy-intervals' spec says non-empty gaps; the French check; and, after the screens, mini bench cases
 isolated from each other, an empty reply graded as a failure, /tmp writable in the coding sandbox.
 
+## The automatic loop
+
+Asked for on 2026-12-04: "make a harness auto-improving loop, where we pass the basic tests and then update the harness to
+try to increase the score and stop after 2 attempts resulting in same or worse outcome". `results/auto_harness.py`:
+
+1. **a0, the baseline**: the contenders (`--models auto`: the screen's best, and a close second within 5 points) on a
+   fixed set, the same every attempt: the 16 dev tasks of agentic-v1..v4 and 20 general-v1 items, through agentbox's
+   development copy (branch `auto-harness` of ~/Code/agentbox, reached through PATH, so the installed agentbox is never
+   touched). Score = half agentic hidden tests passed, half general items right, averaged over the models.
+2. **Improve**: a digest of every failure of the best attempt so far goes to an improver (Claude Code, headless; it may
+   read the runs and edit only ~/Code/agentbox, and run its tests). One focused, general change; tasks are never named;
+   agentbox's tests must pass; the loop commits it.
+3. **Next attempt**: same set. Higher than the best: kept. Same or lower: reverted (git reset to the best), a strike. No
+   usable change proposed: a strike too. **Two strikes: stop.**
+4. **Held-out check**: the best harness on the four held-out tasks; `results/auto-harness/REPORT.md` lists every attempt,
+   its change, its score and the verdict. The best harness becomes an agentbox release only after the confirm step.
+
 ## What makes it fast
 
 | Lever | Before | Now | Gain |
