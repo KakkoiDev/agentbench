@@ -19,6 +19,25 @@ contenders. Runner: `results/fast_loop.py`.
 5. **Long benches** for the winner (agentic-v5, v6, family expert, media, Penpot, music-code).
 6. **The model itself** (drift checks, nowait, steering; `docs/inkling-overthinking.md`), pushed as far as it goes.
 
+## The point of a round: change the harness until the models pass
+
+A round is not a measurement; it exists to make the contenders pass (the owner, 2026-12-04: "make sure we are updating
+the harness to make the models pass those benches"). After each round, every failed or timed-out item is read and put in
+one of three boxes:
+
+- **harness**: tool errors, timeouts, the model stopping or looping, never writing the file, lost context, missing
+  skills or prompts. Fixed in agentbox (coding, general) or mini's harness (assistant benches) before the next round.
+- **bench**: a wrong spec, test or check. Fixed in the bench (and said so in its history).
+- **model**: the model cannot do it with any help tried so far. Kept as a lead for the model phase (step 6).
+
+The next round starts only with the fixes in, and the round's notes say which fix targets which failure. A fix stays only
+if its failures pass and nothing that passed fails. The loop ends when a round brings no new harness fix.
+
+Fixes ready for round 1 (from the review of all earlier runs, 2026-12-04): pi waits 30 minutes for a model's first byte
+instead of 5 (tasks died with "Request timed out." while a long prompt was read); a first-draft note after 20 tool calls
+with nothing written; busy-intervals' spec says non-empty gaps; the French check; and, after the screens, mini bench cases
+isolated from each other, an empty reply graded as a failure, /tmp writable in the coding sandbox.
+
 ## What makes it fast
 
 | Lever | Before | Now | Gain |
