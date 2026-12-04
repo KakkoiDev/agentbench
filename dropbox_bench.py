@@ -709,7 +709,7 @@ def main():
     k.add_argument('--model', default='ollama/inkling-2-mini:26b-a5b-nvfp4')
     k.add_argument('--tools-model')
     k.add_argument('--mini-py', help="a mini.py to test instead of Minimaton's installed one (it must know the calendar)")
-    k.add_argument('--minimaton-src', default='~/Documents/ChatGPT/DropBox/dropbox-ux', help="Minimaton's source, built for the run")
+    k.add_argument('--minimaton-src', default='~/Code/minimaton/dev', help="Minimaton's source, built for the run")
     k.add_argument('--only', help='comma-separated case ids')
     k.add_argument('--tag', default='')
     sub.add_parser('report')

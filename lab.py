@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PY = sys.executable
-HARNESS = Path.home() / 'Documents/ChatGPT/DropBox/dropbox/mini-next.py'  # harness v3.2
+HARNESS = Path.home() / 'Code/minimaton/main/mini-next.py'  # harness v3.2
 
 
 def run(*cmd):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How well does mini's router send each request to the right model? Uses mini.py's own routing code.
 
-    .venv/bin/python route_bench.py --mini-py ~/Documents/ChatGPT/DropBox/dropbox/mini.py --model ollama/gemma4:e4b-mlx
+    .venv/bin/python route_bench.py --mini-py ~/Code/minimaton/main/mini.py --model ollama/gemma4:e4b-mlx
 
 Scores three ways on benches/dropbox/routing.py: rules only (undecided -> chat), the model's one-word
 answer for every request, and rules then the model (what mini does). Results: results/route-bench/.

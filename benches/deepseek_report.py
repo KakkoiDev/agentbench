@@ -18,7 +18,7 @@ RES = ROOT / 'results'
 BENCHES = Path(os.environ.get('BENCHES_DIR') or ROOT / 'benches')
 EFFORTS = ('max', 'off')
 # the mini (an assistant bot) the assistant benches drive; MINI_PY overrides
-MINI = Path(os.environ.get('MINI_PY') or Path.home() / 'Documents/ChatGPT/DropBox/dropbox/mini-v33.py')
+MINI = Path(os.environ.get('MINI_PY') or Path.home() / 'Code/minimaton/main/mini-v33.py')
 
 # Runs that don't count, and why. Every run is still listed in the run details.
 EXCLUDE = {

@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE.parent.parent))
 import family_calendar as F  # noqa: E402
 import dropbox_bench as B  # noqa: E402
 
-SRC = Path(os.environ.get("MINIMATON_SRC", "~/Documents/ChatGPT/DropBox/dropbox-ux")).expanduser()
+SRC = Path(os.environ.get("MINIMATON_SRC", "~/Code/minimaton/dev")).expanduser()
 CAL_PY = SRC / "skills" / "calendar" / "cal.py"
 
 
