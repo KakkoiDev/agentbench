@@ -132,6 +132,9 @@ def where():
             if starts:
                 lines.append((starts[-1][:19], f, starts[-1][20:160]))
     lines.sort()
+    ps_all = subprocess.run(['ps', '-axo', 'command='], capture_output=True, text=True).stdout
+    if not re.search(r'python[\d.]*\s+\S*results/(fast_loop|resume_benches|auto_harness|pipeline)\.py', ps_all):
+        lines = []   # nothing runs: the last step in the logs is history
     out = [f'step: {lines[-1][2]} (since {lines[-1][0][11:16]}, {lines[-1][1]})'] if lines else []
     ps = subprocess.run(['ps', '-axo', 'command='], capture_output=True, text=True).stdout.splitlines()
     for c in ps:
