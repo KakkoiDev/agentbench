@@ -174,7 +174,7 @@ TASKS['calc-evaluator'] = dict(
     area='expression evaluator from a precise spec, with exact error positions',
     instruction="""calc.py has a half-working calculator. Make `evaluate(text, variables=None)` follow this spec exactly:
 
-- Numbers: integers (`12`) and decimals (`2.5`, `.5`); a number with two dots is an error. Names (letters, digits, `_`, not starting with a digit) are looked up in `variables`.
+- Numbers: integers (`12`) and decimals (`2.5`, `.5`); a number with two dots is an error at the position where that number starts (`1..2` fails at 0). Names (letters, digits, `_`, not starting with a digit) are looked up in `variables`.
 - Operators: `+ - * / // % **`, parentheses, unary `+` and `-`.
 - Precedence, highest first: `**` (right-associative: `2**3**2 == 512`); unary `+`/`-` (so `-2**2 == -4` and `2**-1 == 0.5`); `* / // %` (left to right); `+ -` (left to right: `10-4-3 == 3`).
 - Functions: `abs(x)`, `min(a, ...)` and `max(a, ...)` with at least one argument, `round(x)` or `round(x, n)`.
@@ -329,7 +329,7 @@ class Hidden(unittest.TestCase):
     def test_error_unclosed_and_early_end(self):
         self.err('(1 + 2', 6)
         self.err('3 *', 3)
-        self.err('1..2', 0)
+        self.err('1..2', 0)   # 2026-11-27: the spec now says where (Inkling put it at the second dot, which the old wording allowed)
 
     def test_no_eval(self):
         # 2026-11-25: was a plain substring test, which failed DeepSeek's hand-written parser for NUMBER = re.compile(...)
@@ -1212,7 +1212,7 @@ TASKS['busy-intervals'] = dict(
     instruction="""intervals.py computes busy times from half-open intervals `(start, end)` meaning [start, end) (integers; touching intervals such as (1, 3) and (3, 5) do not overlap; intervals with end <= start are ignored). It gives wrong answers on edge cases and is far too slow. Make it correct, and fast enough that each function handles 200,000 intervals in well under 2 seconds:
 
 - `busiest(intervals)` returns `(count, moment)`: the largest number of intervals that overlap at one moment, and the earliest moment where that count is reached; `(0, None)` when there are no valid intervals.
-- `free_slots(intervals, day_start, day_end, min_length)` returns the gaps inside [day_start, day_end) that no interval covers, as `(start, end)` tuples in order, keeping only gaps of length >= min_length. Intervals may extend outside the day.
+- `free_slots(intervals, day_start, day_end, min_length)` returns the gaps inside [day_start, day_end) that no interval covers, as `(start, end)` tuples in order, keeping only non-empty gaps of length >= min_length. Intervals may extend outside the day.
 - `rooms_needed(intervals)` returns the fewest rooms so that no two intervals in one room overlap.
 
 Make sure `python3 -m unittest` passes.""",

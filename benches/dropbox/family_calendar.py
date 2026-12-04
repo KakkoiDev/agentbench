@@ -115,7 +115,8 @@ def c_add_ja():
 def c_add_fr():
     def check(cal, reply):
         why = []
-        if not re.search(r"\b(le|la|les|est|pour|hier|déjà|passé)\b", reply, re.I):
+        # 2026-12-04: "Durée non précisée : j'ai mis 1h. Pas de conflit signalé." is French too
+        if not re.search(r"\b(le|la|les|est|pour|hier|déjà|passé|de|du|des|une?|pas|et|avec|non)\b|j'ai|[éèêàçùô]", reply, re.I):
             why.append("the reply is not in French")
         ev = find(cal, "parents", today() - dt.timedelta(days=3), today() + dt.timedelta(days=30)) or \
             find(cal, "réunion", today() - dt.timedelta(days=3), today() + dt.timedelta(days=30))
