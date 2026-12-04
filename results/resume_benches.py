@@ -31,7 +31,8 @@ G = ROOT / 'benches/general'
 O3, O4 = 'inkling-2-mini:26b-a5b-iq3', 'inkling-2-mini:26b-a5b-nvfp4'
 X3, XN, XS = 'mlxvlm/inkling-2-mini-mlx-3bit', 'mlxvlm/inkling-2-mini-mlx-3bit-nowait', 'mlxvlm/inkling-2-mini-mlx-3bit-steer'
 Q4 = 'mlxvlm/qwen4-35b-a3b-4bit-text-ple'
-PLANNED = [O3, O4, X3, XN, XS, Q4]
+Q3, Q3P = 'mlxvlm/qwen4-35b-a3b-3bit-text', 'mlxvlm/qwen4-35b-a3b-3bit-text-ple'   # 2026-12-04: whole in memory / table on disk
+PLANNED = [O3, O4, X3, XN, XS, Q4, Q3, Q3P]
 # the model changes' strength (results/full_model.py); the variant servers read them as they load
 os.environ.update(NOWAIT_BIAS='8', STEER_ALPHA='1.0', STEER_FILE=str(ROOT / 'results/steer/direction.npz'))
 SMOKE = ROOT / 'results' / 'smoke-setup.json'
@@ -103,9 +104,24 @@ def chat(url, body, timeout=600):
 QUESTION = 'What is 17 times 23? Reply with the number only.'
 
 
+def used_gb():
+    """Memory in use on the Mac (wired + active + compressed), as Activity Monitor's "Memory Used" roughly."""
+    out = subprocess.run(['vm_stat'], capture_output=True, text=True).stdout
+    page = int(out.split('page size of ')[1].split()[0])
+    v = {l.split(':')[0].strip(): int(l.split(':')[1].strip().rstrip('.')) for l in out.splitlines()[1:] if ':' in l and l.split(':')[1].strip().rstrip('.').isdigit()}
+    return round((v.get('Pages wired down', 0) + v.get('Pages active', 0) + v.get('Pages occupied by compressor', 0)) * page / 1e9, 1)
+
+
 def smoke_one(m):
-    r = dict(model=m, at=time.strftime('%F %T'))
+    r = dict(model=m, at=time.strftime('%F %T'), idle_gb=used_gb())
     stop = None
+    import threading
+    peak, done_ = [r['idle_gb']], threading.Event()
+
+    def sample():
+        while not done_.wait(2):
+            peak.append(used_gb())
+    threading.Thread(target=sample, daemon=True).start()
     try:
         engine = RQ.engine_of(m)
         if engine:
@@ -146,6 +162,9 @@ def smoke_one(m):
     except Exception as e:
         r['error'] = str(e)[:300]
     finally:
+        done_.set()
+        r['peak_gb'] = max(peak)
+        r['model_gb'] = round(max(peak) - r['idle_gb'], 1)   # what loading and running it added
         if stop:
             stop()
         RQ.stop_models()

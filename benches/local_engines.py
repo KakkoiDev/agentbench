@@ -81,6 +81,11 @@ MODELS = {
     # ple_storage; folder from benches/general/qwen4_external_ple.py): ~19.8 GB on the GPU, so a 64k window to stay in 32 GB
     'mlxvlm/qwen4-35b-a3b-4bit-text-ple': dict(path=str(M / 'mlx/qwen4-35b-a3b-4bit-text-ple'), reasoning=True, ctx=65536,
                                                variants=['benches/general/variants/qwen4_ple.py']),
+    # 2026-12-04: mlx-community's 3-bit text build (24.3 GB), both ways: the whole model in memory (~26 GB with the
+    # cache: mini paused, little else running), and with its n-gram table (~9 GB at 3-bit) on disk (~17 GB)
+    'mlxvlm/qwen4-35b-a3b-3bit-text': dict(path=str(M / 'mlx/qwen4-35b-a3b-3bit-text'), reasoning=True, ctx=65536),
+    'mlxvlm/qwen4-35b-a3b-3bit-text-ple': dict(path=str(M / 'mlx/qwen4-35b-a3b-3bit-text-ple'), reasoning=True, ctx=65536,
+                                               variants=['benches/general/variants/qwen4_ple.py']),
     'mlxlm/nanbeige4.3-33b-4bit': dict(path=str(M / 'mlx/nanbeige4.3-33b-4bit'), reasoning=True,
                                        args=['--prompt-cache-size', '1', '--prompt-cache-bytes', str(4 << 30)]),
     'mtplx/qwen3.8-27b-bare': dict(path=str(M / 'mtplx/qwen3.8-27b-bare-speed'), reasoning=True, depth=3),
