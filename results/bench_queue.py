@@ -125,10 +125,10 @@ def where():
     """Where the running work is: the step in the logs and the bench jobs running now."""
     import re
     lines = []
-    for f in ('fast-loop.out', 'resume-benches.out', 'auto-harness.out'):
+    for f in ('fast-loop.out', 'resume-benches.out', 'auto-harness.out', 'pipeline.out'):
         p = RES / f
         if p.exists():
-            starts = [l for l in p.read_text(errors='replace').splitlines() if re.match(r'\d{4}-\d\d-\d\d \S+ (start|attempt|improver)', l)]
+            starts = [l for l in p.read_text(errors='replace').splitlines() if re.match(r'\d{4}-\d\d-\d\d \S+ (start|attempt|improver|smoke start|smoke: |waiting for the download|building|pipeline )', l)]
             if starts:
                 lines.append((starts[-1][:19], f, starts[-1][20:160]))
     lines.sort()
