@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""agentbench - bench local models on this Mac (smoke, harness auto-improve, full bench).
+
+USAGE
+  agentbench smoke   MODEL[,MODEL...]        Smoke test + quick screen. The default for every new model (~1 h a model).
+  agentbench improve MODEL[,MODEL...]|auto   Harness auto-improve loop. ONLY when the owner asks (~4-8 h).
+  agentbench full    MODEL[,MODEL...]|auto   Every bench, uncapped. ONLY when the owner asks (~14-24 h a model).
+  agentbench status                          Results so far: smoke, screen, improve attempts, what runs now.
+  agentbench models                          Model ids the benches know (Ollama tags, local engines) and their smoke result.
+  agentbench log [N]                         The last N lines (default 30) of the runners' logs.
+  agentbench stop                            Stop every bench runner and its bench jobs; mini is resumed. Nothing else.
+  agentbench help                            This text.
+
+MODEL
+  An Ollama tag as `ollama list` shows it (inkling-2-mini:26b-a5b-iq3), or ENGINE/ID for a local engine
+  (mlxvlm/inkling-2-mini-mlx-3bit). `agentbench models` lists them. A new local-engine model needs an entry in
+  benches/local_engines.py first. `auto` = the best model of the screens so far, plus the next if within 5 points.
+
+BEHAVIOUR (read before running)
+  - smoke/improve/full start in the background and return at once; follow with `agentbench status` or `agentbench log`.
+    Add --fg to run in the foreground instead.
+  - One runner at a time: a new command waits until the running one has finished (it queues, it does not fail).
+  - One GPU job at a time; mini (Minimaton's assistant) is paused only while a step runs, and answers waiting requests
+    between steps.
+  - Finished work is never redone: any command can be stopped (`agentbench stop`) and started again.
+  - Do not start `improve` or `full` unless the owner asked for it. Do not download models without the owner's OK.
+  - Never stop processes by name yourself (for example `pkill pi` kills mini's own work); use `agentbench stop`.
+
+FILES
+  Practice: docs/bench-practice.md. Loop details: docs/fast-harness-loop.md.
+  Results: results/smoke-setup.json, results/auto-harness/REPORT.md, run folders under results/.
+  Logs: results/pipeline.out, results/fast-loop.out, results/auto-harness.out, results/resume-benches.out.
+
+EXAMPLES
+  agentbench smoke inkling-2-mini:26b-a5b-iq3
+  agentbench smoke mlxvlm/qwen4-35b-a3b-4bit-text-ple,mlxvlm/inkling-2-mini-mlx-3bit
+  agentbench status
+  agentbench improve auto          # only if asked
+  agentbench full inkling-2-mini:26b-a5b-nvfp4   # only if asked
+"""
+import json, os, re, signal, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = str(ROOT / '.venv/bin/python')
+RES = ROOT / 'results'
+LOGS = ['pipeline.out', 'fast-loop.out', 'auto-harness.out', 'resume-benches.out']
+RUNNER = re.compile(r'^\S*python[\d.]*\s+\S*results/(fast_loop|resume_benches|auto_harness|pipeline)\.py\b')
+JOB = re.compile(r'^\S*python[\d.]*\s+\S*(agent_bench|general_bench|dropbox_bench|vision_bench|results/quiet_run)\.py\b')
+
+
+def procs(pattern):
+    out = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True).stdout.splitlines()
+    return [(int(l.split()[0]), l.split(None, 1)[1]) for l in (x.strip() for x in out) if len(l.split(None, 1)) == 2 and pattern.match(l.split(None, 1)[1])]
+
+
+def start(args, fg):
+    cmd = [PY, 'results/pipeline.py', *args]
+    if fg:
+        return subprocess.run(cmd, cwd=ROOT).returncode
+    log = open(RES / 'pipeline.out', 'a')
+    p = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    busy = [c for pid, c in procs(RUNNER) if pid != p.pid]
+    print(f"started: agentbench {' '.join(args)} (pid {p.pid}, log results/pipeline.out)")
+    if busy:
+        print('it waits its turn behind:', *[f'  {c[:140]}' for c in busy], sep='\n')
+    return 0
+
+
+def status():
+    run = procs(RUNNER)
+    print('RUNNING' if run else 'RUNNING: nothing')
+    for pid, c in run:
+        print(f'  {pid} {c[:150]}')
+    jobs = procs(JOB)
+    for pid, c in jobs:
+        print(f'    job {pid} {c[:140]}')
+    smoke = json.loads((RES / 'smoke-setup.json').read_text()) if (RES / 'smoke-setup.json').exists() else {}
+    if smoke:
+        print('\nSMOKE')
+        for m, r in smoke.items():
+            print(f"  {'ok  ' if r.get('ok') else 'FAIL'} {m}: load {r.get('load_s')} s, window {r.get('window')}, "
+                  f"peak {r.get('peak_gb', '?')} GB, harness {r.get('harness', '-')}" + (f", error {r['error'][:80]}" if r.get('error') else ''))
+    print('\nSCREEN AND ROUNDS (agentic tasks solved)', flush=True)
+    subprocess.run([PY, 'results/fast_loop.py', 'report'], cwd=ROOT)
+    st = RES / 'auto-harness/state.json'
+    if st.exists():
+        s = json.loads(st.read_text())
+        print('\nIMPROVE', ', '.join(s.get('models', [])), f"best a{s['best']['n']} score {s['best']['score']}" if s.get('best') else '')
+        for a in s.get('attempts', []):
+            print(f"  a{a['n']}: {a.get('score')} {a['verdict']} {a.get('change') or ''}"[:160])
+    for f in LOGS:
+        p = RES / f
+        if p.exists():
+            last = [l for l in p.read_text(errors='replace').splitlines() if re.match(r'\d{4}-\d\d-\d\d ', l)][-1:]
+            if last:
+                print(f'\nlast in {f}: {last[0][:160]}')
+
+
+def models():
+    sys.path.insert(0, str(ROOT / 'benches'))
+    import local_engines
+    smoke = json.loads((RES / 'smoke-setup.json').read_text()) if (RES / 'smoke-setup.json').exists() else {}
+    tags = [l.split()[0] for l in subprocess.run(['ollama', 'list'], capture_output=True, text=True).stdout.splitlines()[1:] if l.strip()]
+    print('OLLAMA (use the tag as MODEL)')
+    for t in tags:
+        print(f"  {t}  {smoke_word(smoke.get(t))}")
+    print('LOCAL ENGINES (ENGINE/ID; on disk only)')
+    for k, m in local_engines.MODELS.items():
+        if Path(m['path']).exists():
+            print(f"  {k}  {smoke_word(smoke.get(k))}")
+
+
+def smoke_word(r):
+    return '' if r is None else ('smoke ok' if r.get('ok') else 'smoke FAILED')
+
+
+def stop():
+    run, jobs = procs(RUNNER), procs(JOB)
+    if not run and not jobs:
+        print('nothing to stop')
+        return
+    for pid, c in run + jobs:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            print('stopping', pid, c[:100])
+        except ProcessLookupError:
+            pass
+    time.sleep(10)
+    for pid, _ in jobs:   # what a job started (pi, its tools): only the children of bench jobs
+        for c in subprocess.run(['pgrep', '-P', str(pid)], capture_output=True, text=True).stdout.split():
+            try:
+                os.kill(int(c), signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    for pid in [int(p) for p in subprocess.run(['pgrep', '-f', 'share/dropbox/mini/mini.py'], capture_output=True, text=True).stdout.split()]:
+        os.kill(pid, signal.SIGCONT)   # mini may have been paused by a step
+        for c in subprocess.run(['pgrep', '-P', str(pid)], capture_output=True, text=True).stdout.split():
+            os.kill(int(c), signal.SIGCONT)
+    print('stopped; mini resumed. Start again with the same command: finished work is kept.')
+
+
+def main():
+    a = sys.argv[1:]
+    fg = '--fg' in a
+    a = [x for x in a if x != '--fg']
+    if not a or a[0] in ('help', '-h', '--help'):
+        print(__doc__)
+        return 0
+    cmd = a[0]
+    if cmd in ('smoke', 'improve', 'full'):
+        if len(a) < 2:
+            sys.exit(f'agentbench {cmd} needs MODEL (see agentbench help)')
+        return start(a[:2], fg)
+    if cmd == 'status':
+        return status()
+    if cmd == 'models':
+        return models()
+    if cmd == 'log':
+        n = int(a[1]) if len(a) > 1 and a[1].isdigit() else 30
+        for f in LOGS:
+            p = RES / f
+            if p.exists():
+                print(f'==> results/{f}')
+                print('\n'.join(p.read_text(errors='replace').splitlines()[-n:]))
+        return 0
+    if cmd == 'stop':
+        return stop()
+    sys.exit(f'unknown command {cmd!r}: agentbench help')
+
+
+if __name__ == '__main__':
+    sys.exit(main() or 0)

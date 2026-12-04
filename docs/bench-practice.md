@@ -2,16 +2,17 @@
 
 The owner's practice, set on 2026-12-04: "from now on we do quick benches on new models, like it we get to experiment
 on many of them" and "now we run a smoke; if requested, we smoke with harness auto-improve; if requested, run full bench
-on the best identified models". One command, `results/pipeline.py`, three levels:
+on the best identified models". One command, `agentbench` (bin/agentbench, linked from ~/.local/bin; `agentbench help` is written for people and
+LLM agents alike), three levels:
 
 | Level | When | Command | What it runs | Time |
 |---|---|---|---|---|
-| 1. Smoke | every new model, by default | `pipeline.py smoke MODEL` | the smoke test, then the quick screen | ~1 h a model |
-| 2. Improve | only when asked | `pipeline.py improve MODEL` or `auto` | the harness auto-improvement loop | ~4-8 h |
-| 3. Full | only when asked | `pipeline.py full MODEL` or `auto` | every bench, uncapped, best mode | ~14 h (MLX) to ~24 h (Ollama) a model |
+| 1. Smoke | every new model, by default | `agentbench smoke MODEL` | the smoke test, then the quick screen | ~1 h a model |
+| 2. Improve | only when asked | `agentbench improve MODEL` or `auto` | the harness auto-improvement loop | ~4-8 h |
+| 3. Full | only when asked | `agentbench full MODEL` or `auto` | every bench, uncapped, best mode | ~14 h (MLX) to ~24 h (Ollama) a model |
 
-`auto` = the best model of the screens, and the next one if it is within 5 points. `pipeline.py status` shows the screen
-and round results. Logs: `results/pipeline.out`, and each level's own (`fast-loop.out`, `auto-harness.out`,
+`auto` = the best model of the screens, and the next one if it is within 5 points. `agentbench status` shows what runs and every result,
+`agentbench models` the model ids, `agentbench log` the logs, `agentbench stop` stops the runners safely (mini resumed). Logs: `results/pipeline.out`, and each level's own (`fast-loop.out`, `auto-harness.out`,
 `resume-benches.out`).
 
 ## 1. Smoke: is it set up right, and is it worth more time?
