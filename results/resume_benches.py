@@ -41,7 +41,7 @@ BQ.PROGRESS = ROOT / 'results' / 'resume-benches-progress.json'   # per round be
 # expected minutes (medians of the earlier runs on this Mac; a guess where there were none)
 MINUTES = {'calendar': 10, 'mini en': 38, 'mini lang': 22, 'family standard': 4, 'family hard': 7, 'family expert': 82,
            'vision-v1': 2, 'vision-v2': 2, 'vision-v3': 18, 'agentic-v1': 12, 'agentic-v2': 30, 'agentic-v3': 60, 'agentic-v4': 60,
-           'agentic-v5': 120, 'agentic-v6': 150, 'general quick': 30, 'general 30': 90, 'general api 30': 60, 'drift': 10,
+           'agentic-v5': 120, 'agentic-v6': 150, 'general quick': 30, 'general 30': 90, 'general 0': 240, 'general api 30': 60, 'drift': 10,
            'music-code-v1': 90, 'media-v1': 120, 'media-v2': 120, 'penpot-v1': 120, 'penpot-v2': 120}
 
 
@@ -179,16 +179,17 @@ def smoke_ok():
         return set()
 
 
-def smoke():
+def smoke(models=None):
+    models = models or PLANNED
     done = json.loads(SMOKE.read_text()) if SMOKE.exists() else {}
-    if not (ROOT / 'results/steer/direction.npz').exists():   # the steer variant needs it
+    if XS in models and not (ROOT / 'results/steer/direction.npz').exists():   # the steer variant needs it
         RQ.log('smoke: building the steering direction')
         RQ.pause(True)
         try:
             subprocess.run([MLXPY, str(G / 'steer_build.py'), '--model', str(ROOT / 'models/mlx/inkling-2-mini-mlx-3bit')], cwd=ROOT)
         finally:
             RQ.pause(False)
-    for m in PLANNED:
+    for m in models:
         if done.get(m, {}).get('ok'):
             continue
         yield_to_mini()
@@ -221,16 +222,34 @@ def yield_to_mini(grace=20, cap=1800):
     RQ.stop_models()   # mini's model out of memory before the next job
 
 
-def main():
+def full_jobs(m):
+    """The full bench (results/pipeline.py full): every bench, uncapped, best mode, under run names ending -full."""
+    by = {j['desc']: j for j in BQ.new_model_jobs(m)}
+    J = [retag(j, 'full') for j in (by['family standard'], by['family hard'], by['family expert'], F.calendar(m), F.mini128('lang', m),
+                                    F.mini128('en', m), *[F.ab3(b, m) for b in ('agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4',
+                                                                                 'agentic-v5', 'agentic-v6')], general(m, 'full', 0))]
+    if not RQ.engine_of(m):   # Ollama only: vision, and the media, Penpot and music-code benches in agentbench-pages
+        J += [retag(by[f'vision-v{i} think on'], 'full') for i in (1, 2, 3)]
+        for b in ('music-code-v1', 'media-v1', 'media-v2', 'penpot-v1', 'penpot-v2'):
+            J.append(BQ.raw(b, m, ['env', f'BENCHES_DIR={F.PAGES}', BQ.PY, 'agent_bench.py', 'run', '--bench', b, '--name', f'{RQ.slug(m)}-full',
+                                   '--model', BQ.pi_model(m), '--thinking', 'high', '--mode', 'best', '--harness', 'agentbox', '--timeout', '3600']))
+    return [F.quiet(j) for j in J]
+
+
+def main(J=None, smoke_models=None, name=None):
     signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     RQ.stop_stray_engines()
     try:
-        s = smoke()
+        s = smoke(smoke_models)
         RQ.log('SMOKE_DONE', {m: r.get('ok') for m, r in s.items()})
         if '--smoke-only' in sys.argv:
             return
-        BQ.PROGRESS = ROOT / 'results' / f'harness-round-{ROUND}-progress.json'
-        J = jobs()
+        BQ.PROGRESS = ROOT / 'results' / f'{name or "harness-round-" + ROUND}-progress.json'
+        if J is None:
+            J = jobs()
+        else:   # given jobs: only for models that passed their smoke, shortest first
+            ok = smoke_ok()
+            J = sorted([j for j in J if j['model'] in ok], key=lambda j: minutes(j['desc']))
         RQ.log('queue:', len(J), 'jobs, shortest first')
         for i, j in enumerate(J):
             if (ROOT / j['run'] / 'DONE').exists():

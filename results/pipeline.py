@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""How a model is benched here (the owner's practice, 2026-12-04; docs/bench-practice.md):
+
+    pipeline.py smoke   MODEL[,MODEL...]        every new model: smoke test, then the quick screen (~1 h a model)
+    pipeline.py improve MODEL[,MODEL...]|auto   on request: the harness improves itself on the model(s) (auto_harness.py)
+    pipeline.py full    MODEL[,MODEL...]|auto   on request: every bench, uncapped, best mode (the long ones included)
+    pipeline.py status                          what has been smoked, screened, improved and fully benched
+
+MODEL as the benches name it: an Ollama tag (inkling-2-mini:26b-a5b-iq3) or engine/id (mlxvlm/inkling-2-mini-mlx-3bit;
+a new local-engine model needs its entry in benches/local_engines.py first). auto = the screen's best, and a close second.
+Each command waits for the GPU (one bench job at a time) and pauses mini only while a step runs.
+    cd ~/Code/colibri-poc && nohup .venv/bin/python results/pipeline.py smoke MODEL >> results/pipeline.out 2>&1 &
+"""
+import os, subprocess, sys, time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import resume_benches as R   # noqa: E402
+
+ROOT, PY = R.ROOT, R.PY
+RUNNER = __import__('re').compile(r'^\S*python[\d.]*\s+\S*results/(fast_loop|resume_benches|auto_harness|pipeline)\.py\b')
+
+
+def busy_runners():
+    """Bench runner processes other than this one (Python processes only: a shell whose command line mentions a runner
+    is not one)."""
+    out = subprocess.run(['ps', '-axo', 'pid=,command='], capture_output=True, text=True).stdout.splitlines()
+    return [l.strip() for l in out if RUNNER.match(l.strip().split(None, 1)[-1]) and l.split()[0] != str(os.getpid())]
+
+
+def wait_turn():
+    """One runner at a time: wait while another bench runner is at work."""
+    while busy_runners():
+        time.sleep(60)
+
+
+def models_of(arg):
+    if arg == 'auto':
+        import auto_harness
+        return auto_harness.contenders([m for m in R.PLANNED if m in R.smoke_ok()])
+    return arg.split(',')
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] not in ('smoke', 'improve', 'full', 'status'):
+        sys.exit(__doc__)
+    if a[0] == 'status':
+        return subprocess.run([PY, 'results/fast_loop.py', 'report'], cwd=ROOT)
+    if len(a) < 2:
+        sys.exit(__doc__)
+    wait_turn()
+    models = models_of(a[1])
+    R.RQ.log('pipeline', a[0], models)
+    if a[0] == 'smoke':
+        for m in models:
+            if m not in R.PLANNED:
+                R.PLANNED.append(m)
+        R.smoke(models)
+        ok = [m for m in models if m in R.smoke_ok()]
+        R.RQ.log('smoke passed:', ok, 'failed:', [m for m in models if m not in ok])
+        if ok:
+            subprocess.run([PY, 'results/fast_loop.py', 'screen', '--models', ','.join(ok)], cwd=ROOT)
+    elif a[0] == 'improve':
+        subprocess.run([PY, 'results/auto_harness.py', '--models', ','.join(models)], cwd=ROOT)
+    else:
+        R.main(J=[j for m in models for j in R.full_jobs(m)], smoke_models=models, name='full-' + '-'.join(R.RQ.slug(m) for m in models))
+    R.RQ.log('PIPELINE_DONE', a[0], models)
+
+
+if __name__ == '__main__':
+    main()
