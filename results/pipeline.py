@@ -34,6 +34,23 @@ def wait_turn():
         time.sleep(60)
 
 
+def prepare(m):
+    """A local-engine model being downloaded: wait for it. A Qwen4 '-ple' folder that does not exist yet: built from its
+    source folder (the n-gram table stays on disk; hard links, no copy)."""
+    if not R.RQ.engine_of(m) or m not in R.local_engines.MODELS:
+        return
+    path = Path(R.local_engines.MODELS[m]['path'])
+    src = path.with_name(path.name[:-4]) if path.name.endswith('-ple') else path
+    while list((src / '.cache/huggingface/download').glob('*.incomplete')) or \
+            subprocess.run(['pgrep', '-f', f'hf download .*--local-dir {src.name}'], capture_output=True).returncode == 0:
+        R.RQ.log('waiting for the download of', src.name)
+        time.sleep(120)
+    if path != src and not path.exists() and src.exists():
+        R.RQ.log('building', path.name, 'from', src.name)
+        subprocess.run([str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python'), 'benches/general/qwen4_external_ple.py',
+                        str(src), str(path)], cwd=ROOT)
+
+
 def models_of(arg):
     if arg == 'auto':
         import auto_harness
@@ -56,6 +73,8 @@ def main():
         for m in models:
             if m not in R.PLANNED:
                 R.PLANNED.append(m)
+        for m in models:
+            prepare(m)
         R.smoke(models)
         ok = [m for m in models if m in R.smoke_ok()]
         R.RQ.log('smoke passed:', ok, 'failed:', [m for m in models if m not in ok])
