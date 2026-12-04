@@ -151,6 +151,28 @@ def api_driver(args, base, suite, item, folder):
     return reply, dict(wall_s=round(time.time() - t0, 1), timed_out=timed_out, out_tokens=usage.get('completion_tokens'))
 
 
+def copy_extensions(paths, home):
+    """The extensions copied into the bench's pi home, where the sandbox lets pi read them (it reads nothing else in the
+    home folder: 2026-12-04, every harness item failed with EPERM on agentbox's own install). An extension inside an npm
+    package is copied with its package (it imports from the package's node_modules), as agent_bench.py does."""
+    out, copied = [], set()
+    for e in paths:
+        src = Path(e).expanduser().resolve()
+        pkg = next((p for p in src.parents if (p / 'package.json').exists() and (p / 'node_modules').is_dir()), None)
+        if pkg:
+            dst = home / 'extensions-copy' / pkg.name
+            if pkg not in copied:
+                shutil.rmtree(dst, ignore_errors=True)
+                shutil.copytree(pkg, dst, symlinks=True, ignore=shutil.ignore_patterns('.git', 'test', '__pycache__'))
+                copied.add(pkg)
+            out.append(str(dst / src.relative_to(pkg)))
+        else:
+            dst = home / 'extensions-copy' / src.parent.name
+            shutil.copytree(src.parent, dst, dirs_exist_ok=True)
+            out.append(str(dst / src.name))
+    return out
+
+
 # ---------- run and report ----------
 
 def run(args):
@@ -161,8 +183,9 @@ def run(args):
     local_engines.add_providers(home / 'models.json')
     exts = []
     if args.driver == 'pi' and args.harness == 'agentbox':
-        h = json.loads(subprocess.run(['agentbox', 'harness', '-m', args.model, '--json'], capture_output=True, text=True, check=True).stdout)
-        exts = [e['path'] for e in h['extensions']]
+        ab = shutil.which('agentbox') or str(Path.home() / '.local/bin/agentbox')
+        h = json.loads(subprocess.run([ab, 'harness', '-m', args.model, '--json'], capture_output=True, text=True, check=True).stdout)
+        exts = copy_extensions([e['path'] for e in h['extensions']], home)
     base = None
     if args.driver == 'api':
         prov = json.loads((home / 'models.json').read_text())['providers'][args.model.split('/', 1)[0]]

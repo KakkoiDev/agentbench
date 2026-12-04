@@ -13,6 +13,7 @@ results/*
 !results/full_general.py
 !results/full_calendar.py
 !results/full_model.py
+!results/bench_model.py
 __pycache__/
 *.pyc
 .DS_Store

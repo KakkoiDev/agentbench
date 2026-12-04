@@ -34,7 +34,8 @@ def main():
     HOLD.touch()   # the main queue's next job waits (results/quiet_run.py)
     out = ROOT / 'results' / 'full-iq3.out'
     log('waiting for the 3-bit agentic-v6 job to end')
-    while 'best end inkling-2-mini:26b-a5b-iq3 agentic-v6' not in out.read_text(errors='replace'):
+    # SKIP_V6_WAIT=1: start now (2026-12-04: the harness round goes first; the main queue waits on the hold and the lock)
+    while os.environ.get('SKIP_V6_WAIT') != '1' and 'best end inkling-2-mini:26b-a5b-iq3 agentic-v6' not in out.read_text(errors='replace'):
         if subprocess.run(['pgrep', '-f', 'results/full_iq3.py'], capture_output=True).returncode != 0:
             break
         time.sleep(30)
