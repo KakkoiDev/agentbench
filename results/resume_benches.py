@@ -6,8 +6,10 @@ planned in the bench are well setup. benches from the fastest to the longest").
    a known answer (thinking off), then 2 GSM8K items through pi and agentbox's harness (thinking high), as the benches
    run it. The steering direction is built first if it is missing (the steer variant needs it). Results:
    results/smoke-setup.json. A model that fails its smoke gets no benches.
-2. Benches: what was left of full_iq3.py, full_mlx3.py, full_general.py and full_model.py, plus Qwen4 35B-A3B's tiers,
-   as one queue sorted by expected length (medians of earlier runs here), shortest first, whatever the model.
+2. A harness round (--round=h1, h2, ...; --models=a,b to narrow it): the first and middle benches (family standard
+   and hard, calendar, mini en and lang, agentic-v1 to v4, general quick; vision once) on each model, sorted by
+   expected length, shortest first, each round under its own run names. Between rounds the harness is improved from
+   the failures. Later (2026-12-04 plan): the winner on the long benches, then changes to the model itself.
 
 mini: paused only while a job runs. Between jobs the models are unloaded and mini is resumed; when it picks up waiting
 requests the queue waits until it is done (at most 30 minutes) before the next job. A job that finished (DONE) is
@@ -33,7 +35,7 @@ PLANNED = [O3, O4, X3, XN, XS, Q4]
 # the model changes' strength (results/full_model.py); the variant servers read them as they load
 os.environ.update(NOWAIT_BIAS='8', STEER_ALPHA='1.0', STEER_FILE=str(ROOT / 'results/steer/direction.npz'))
 SMOKE = ROOT / 'results' / 'smoke-setup.json'
-BQ.PROGRESS = ROOT / 'results' / 'resume-benches-progress.json'
+BQ.PROGRESS = ROOT / 'results' / 'resume-benches-progress.json'   # per round below
 
 # expected minutes (medians of the earlier runs on this Mac; a guess where there were none)
 MINUTES = {'calendar': 10, 'mini en': 38, 'mini lang': 22, 'family standard': 4, 'family hard': 7, 'family expert': 82,
@@ -57,32 +59,36 @@ def mlx_step(desc, args):   # no server: the script loads the MLX weights itself
     return dict(desc=desc, model='mlx-direct', run=f'results/best-markers/mlx-direct-{RQ.slug(desc)}', cmd=[MLXPY, *args], after=None)
 
 
+CORE = [O3, O4, X3, Q4]   # the models that compete; the nowait/steer changes come later (the model phase)
+ROUND = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--round=')), 'h1')
+ONLY = next((a.split('=', 1)[1].split(',') for a in sys.argv if a.startswith('--models=')), None)
+
+
+def retag(j, rnd):
+    """The same job under this round's name, so every harness round keeps its own results."""
+    cmd = list(j['cmd'])
+    for flag in ('--name', '--tag'):
+        if flag in cmd:
+            cmd[cmd.index(flag) + 1] += f'-{rnd}'
+    return dict(j, cmd=cmd, run=f"results/best-markers/{RQ.slug(j['model'])}-{RQ.slug(j['desc'])}-{rnd}")
+
+
+def round_jobs(m, rnd):
+    """The first and middle benches (2026-12-04: "drop the last tests for now and improve the harness as much as possible
+    and loop repeat the first and middle runs"): mini's assistant benches and agentbox's coding and general benches."""
+    by = {j['desc']: j for j in BQ.new_model_jobs(m)}
+    J = [by['family standard'], by['family hard'], F.calendar(m), F.mini128('lang', m), F.mini128('en', m),
+         *[F.ab3(b, m) for b in ('agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4')], general(m, 'quick', 10)]
+    if rnd == 'h1' and m == O3:   # vision: the model alone, no harness: once (the 4-bit's runs are done)
+        J += [by[f'vision-v{i} think on'] for i in (1, 2, 3)]
+    return [F.quiet(retag(j, rnd)) for j in J]
+
+
 def jobs():
-    J = [*[j for j in F.jobs()], *[j for j in __import__('full_mlx3').jobs()]]   # what was left of the two queues
-    J = [j for j in J if not (ROOT / j['run'] / 'DONE').exists()]
-    # the harness round (full_general.py): the 4-bit, 30 items per suite, four variants
-    for name, extra in (('baseline', []), ('rules-off', ['--env', 'PI_KEEP_GOING_RULES=off']), ('medium', ['--thinking', 'medium']),
-                        ('bare', ['--harness', 'bare'])):
-        J.append(F.quiet(general(O4, name, 30, extra)))
-    # the model changes (full_model.py): drift, then the general bench with the model alone
-    md, out = str(ROOT / 'models/mlx/inkling-2-mini-mlx-3bit'), ROOT / 'results/model-round1'
-    J += [mlx_step('drift baseline', [str(G / 'drift_check.py'), '--model', md, '--out', str(out / 'drift-base.json')]),
-          mlx_step('drift nowait', [str(G / 'drift_check.py'), '--model', md, '--variant', str(G / 'variants/nowait.py'), '--out', str(out / 'drift-nowait.json')]),
-          mlx_step('drift steer', [str(G / 'drift_check.py'), '--model', md, '--variant', str(G / 'variants/steer.py'), '--out', str(out / 'drift-steer.json')])]
-    J += [F.quiet(general(m, 'round1', 30, api=True)) for m in (X3, XN, XS)]
-    # the new models' quick and standard benches: the 3-bit MLX and Qwen4
-    J += [F.quiet(general(m, 'quick', 10)) for m in (O3, X3, Q4)]
-    by = {j['desc']: j for j in BQ.new_model_jobs(Q4)}
-    J += [F.quiet(j) for j in (F.calendar(Q4), F.mini128('en', Q4), F.mini128('lang', Q4), by['family standard'], by['family hard'],
-                               by['family expert'], *[F.ab3(b, Q4) for b in ('agentic-v1', 'agentic-v2', 'agentic-v3', 'agentic-v4', 'agentic-v5', 'agentic-v6')])]
     ok = smoke_ok()
-    J = [j for j in J if j['model'] == 'mlx-direct' or j['model'] in ok or j['model'] not in PLANNED]
-    seen, uniq = set(), []
-    for j in J:
-        if j['run'] not in seen:
-            seen.add(j['run'])
-            uniq.append(j)
-    return sorted(uniq, key=lambda j: minutes(j['desc']))   # stable: same length keeps the old order
+    models = [m for m in (ONLY or CORE) if m in ok]
+    J = [j for m in models for j in round_jobs(m, ROUND)]
+    return sorted(J, key=lambda j: minutes(j['desc']))   # shortest first; same length keeps the model order
 
 
 # --- smoke -----------------------------------------------------------------------------------------------------------
@@ -204,6 +210,7 @@ def main():
         RQ.log('SMOKE_DONE', {m: r.get('ok') for m, r in s.items()})
         if '--smoke-only' in sys.argv:
             return
+        BQ.PROGRESS = ROOT / 'results' / f'harness-round-{ROUND}-progress.json'
         J = jobs()
         RQ.log('queue:', len(J), 'jobs, shortest first')
         for i, j in enumerate(J):
@@ -238,7 +245,7 @@ def main():
                     stop()
                 RQ.pause(False)
         subprocess.run([PY, 'general_bench.py', 'report'], cwd=ROOT)
-        RQ.log('RESUME_BENCHES_DONE')
+        RQ.log(f'ROUND_{ROUND}_DONE')
     finally:
         RQ.stop_models()
         RQ.pause(False)
