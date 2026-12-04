@@ -13,3 +13,31 @@ for bits in (2, 3, 4, 5, 6, 8):
 
 def apply(model):
     return lambda: None
+
+
+# mlx-community's table has the real rows only (160,003,086); the model's configuration counts them rounded up to a
+# multiple of 512 (160,003,584), and mlx-vlm refuses the difference. The padding rows are never read (every n-gram id
+# is below the real count, and reads still check the real count), so the table reports the rounded count to that check.
+_init = P.QuantizedMMapNGramEmbedding.__init__
+
+
+def _init_padded(self, *a, **k):
+    _init(self, *a, **k)
+    real = self.row_count
+    self.row_count = -(-real // 512) * 512
+    self.real_row_count = real
+
+
+P.QuantizedMMapNGramEmbedding.__init__ = _init_padded
+_call = P.QuantizedMMapNGramEmbedding.__call__
+
+
+def _call_checked(self, row_ids):
+    import numpy as np
+    ids = np.asarray(row_ids)
+    if ids.size and ids.max() >= getattr(self, 'real_row_count', self.row_count):
+        raise IndexError("n-gram row in the padding, outside the table on disk")
+    return _call(self, row_ids)
+
+
+P.QuantizedMMapNGramEmbedding.__call__ = _call_checked
