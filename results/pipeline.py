@@ -4,6 +4,7 @@
     pipeline.py smoke   MODEL[,MODEL...]        every new model: smoke test, then the quick screen (~1 h a model)
     pipeline.py improve MODEL[,MODEL...]|auto   on request: the harness improves itself on the model(s) (auto_harness.py)
     pipeline.py full    MODEL[,MODEL...]|auto   on request: every bench, uncapped, best mode (the long ones included)
+    pipeline.py script 'PATH [ARGS]'            a one-off GPU script through the queue (mini paused while it runs)
     pipeline.py status                          what has been smoked, screened, improved and fully benched
 
 MODEL as the benches name it: an Ollama tag (inkling-2-mini:26b-a5b-iq3) or engine/id (mlxvlm/inkling-2-mini-mlx-3bit;
@@ -60,13 +61,23 @@ def models_of(arg):
 
 def main():
     a = sys.argv[1:]
-    if not a or a[0] not in ('smoke', 'improve', 'full', 'status'):
+    if not a or a[0] not in ('smoke', 'improve', 'full', 'status', 'script'):
         sys.exit(__doc__)
     if a[0] == 'status':
         return subprocess.run([PY, 'results/fast_loop.py', 'report'], cwd=ROOT)
     if len(a) < 2:
         sys.exit(__doc__)
     wait_turn()
+    if a[0] == 'script':   # a one-off GPU script (a check, a measurement): mini paused while it runs
+        R.yield_to_mini()
+        R.RQ.pause(True)
+        try:
+            rc = subprocess.run([PY, *a[1].split()], cwd=ROOT).returncode
+        finally:
+            R.RQ.stop_models()
+            R.RQ.pause(False)
+        R.RQ.log('PIPELINE_DONE script', a[1], 'rc', rc)
+        return rc
     models = models_of(a[1])
     R.RQ.log('pipeline', a[0], models)
     if a[0] == 'smoke':
@@ -83,6 +94,13 @@ def main():
     elif a[0] == 'improve':
         subprocess.run([PY, 'results/auto_harness.py', '--models', ','.join(models)], cwd=ROOT)
     else:
+        chk = ROOT / 'results/apc-check.json'   # MLX prefix caching: on for the full bench once the check showed it safe and faster
+        if chk.exists():
+            c = json.loads(chk.read_text())
+            if all(c.get('same_answers') or [False]) and c['on']['summary']['cached_tokens'] > 0 \
+                    and c['on']['summary']['prefill_s'] < c['off']['summary']['prefill_s']:
+                os.environ['MLXVLM_APC'] = '1'
+                R.RQ.log('MLX prefix caching on (results/apc-check.json)')
         st = ROOT / 'results/auto-harness/state.json'
         if st.exists() and json.loads(st.read_text()).get('best'):   # confirm the improved harness: the full bench runs on it
             os.environ['PATH'] = f"{ROOT / 'results/auto-harness/bin'}:{os.environ['PATH']}"

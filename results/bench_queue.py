@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / 'results'
 QUEUE = RES / 'queue.json'
 PY = str(ROOT / '.venv/bin/python')
-MINUTES = {'smoke': 60, 'improve': 360}   # per model; full is counted from its jobs
+MINUTES = {'smoke': 60, 'improve': 360, 'script': 30}   # per model; full is counted from its jobs
 
 
 @contextmanager
@@ -33,6 +33,8 @@ def locked():
 
 def estimate(e):
     models = e['models'].split(',')
+    if e['what'] == 'script':
+        return MINUTES['script']
     if e['what'] == 'full' and e['models'] != 'auto':
         sys.path.insert(0, str(RES))
         import resume_benches as R
