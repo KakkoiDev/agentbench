@@ -46,15 +46,33 @@ P.QuantizedMMapNGramEmbedding.__call__ = _call_checked
 # mlx-community's -text builds name the weights as a text model (model.layers..., lm_head) but keep the multimodal
 # config (a text_config), so mlx-vlm's sanitize does not add the language_model prefix and every weight is "not in model"
 # (2026-12-05). Prefix them as the full checkpoint does; with the n-gram table in memory (no ple_storage), its rows go
-# under .shards.N as mlx-vlm's sharded embedding wants. (The injection weights these builds dropped are put back by
-# benches/general/qwen4_add_inject.py.)
+# under .shards.N as mlx-vlm's sharded embedding wants, and the injection rows mlx-lm's converter folds into the mix
+# down are cut back out (_split_inject).
 import re as _re
 from mlx_vlm.models.qwen4_exp import qwen4_exp as _Q
 
 _sanitize = _Q.Model.sanitize
 
 
+def _split_inject(self, weights):
+    """mlx-lm's Qwen4 conversion (ml-explore/mlx-lm#2140) folds each hyper-connection's block_inject_weight into its
+    input_mix_weight_down: hc_lowrank + hc_count rows (256 + 4) instead of 256. mlx-vlm keeps them apart, so cut the
+    rows back out. Exact: each row is quantized on its own."""
+    tc = getattr(self.config, "text_config", self.config)
+    low, n = tc.hc_lowrank, tc.hc_count
+    out = dict(weights)
+    for k in [k for k in weights if ".input_mix_weight_down." in k and "hyper_connection." in k]:
+        v = weights[k]
+        if v.shape[0] != low + n or "hyper_connection_mixer" in k:
+            continue
+        comp = k.rsplit(".", 1)[1]
+        out[k] = v[:low]
+        out[k.replace("input_mix_weight_down." + comp, "block_inject_weight." + comp)] = v[low:]
+    return out
+
+
 def _sanitize_text_build(self, weights):
+    weights = _split_inject(self, weights)
     if not any(k.startswith(("model.language_model.", "language_model.")) for k in weights):
         weights = {("model.language_model." + k[6:] if k.startswith("model.") else k): v for k, v in weights.items()}
         if not getattr(getattr(self.config, "text_config", self.config), "ple_storage", None):
