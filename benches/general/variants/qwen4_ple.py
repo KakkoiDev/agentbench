@@ -41,3 +41,62 @@ def _call_checked(self, row_ids):
 
 
 P.QuantizedMMapNGramEmbedding.__call__ = _call_checked
+
+
+# mlx-community's -text builds name the weights as a text model (model.layers..., lm_head) but keep the multimodal
+# config (a text_config), so mlx-vlm's sanitize does not add the language_model prefix and every weight is "not in model"
+# (2026-12-05). Prefix them as the full checkpoint does; with the n-gram table in memory (no ple_storage), its rows go
+# under .shards.N as mlx-vlm's sharded embedding wants. (The injection weights these builds dropped are put back by
+# benches/general/qwen4_add_inject.py.)
+import re as _re
+from mlx_vlm.models.qwen4_exp import qwen4_exp as _Q
+
+_sanitize = _Q.Model.sanitize
+
+
+def _sanitize_text_build(self, weights):
+    if not any(k.startswith(("model.language_model.", "language_model.")) for k in weights):
+        weights = {("model.language_model." + k[6:] if k.startswith("model.") else k): v for k, v in weights.items()}
+        if not getattr(getattr(self.config, "text_config", self.config), "ple_storage", None):
+            weights = _reshard_ngram(self, weights)
+    return _sanitize(self, weights)
+
+
+def _reshard_ngram(model, weights):
+    """The table in memory: the -text builds store it in 16 pieces of its real rows; mlx-vlm's model wants
+    split_ngram_parts (128) equal pieces of the padded rows. Each target piece is cut from the source pieces it spans
+    (and zero rows past the real ones), one piece at a time, so the table is never held twice."""
+    from mlx.utils import tree_flatten
+    import mlx.core as mx
+    targets = {}
+    for k, v in tree_flatten(model.parameters()):
+        mt = _re.match(r"language_model\.model\.(.*\.ngram_embedding)\.shards\.(\d+)\.weight$", k)
+        if mt:
+            targets.setdefault(mt.group(1), {})[int(mt.group(2))] = v.shape[0]
+    out = dict(weights)
+    for prefix, rows in targets.items():
+        src = "model.language_model." + prefix
+        for comp in ("weight", "scales", "biases"):
+            pieces = sorted((int(mt.group(1)), k) for k in weights
+                            if (mt := _re.match(_re.escape(src) + r"\.(\d+)\." + comp + "$", k)))
+            if not pieces:
+                continue
+            arrs = [out.pop(k) for _, k in pieces]
+            starts, total = [], 0
+            for a in arrs:
+                starts.append(total)
+                total += a.shape[0]
+            pos = 0
+            for i in range(len(rows)):
+                lo, hi = pos, pos + rows[i]
+                parts = [a[max(lo, st) - st:min(hi, st + a.shape[0]) - st] for a, st in zip(arrs, starts)
+                         if st < hi and st + a.shape[0] > lo]
+                have = sum(x.shape[0] for x in parts)
+                if have < hi - lo:   # padding rows: never looked up
+                    parts.append(mx.zeros((hi - lo - have, *arrs[0].shape[1:]), dtype=arrs[0].dtype))
+                out[f"{src}.shards.{i}.{comp}"] = parts[0] if len(parts) == 1 else mx.concatenate(parts, axis=0)
+                pos = hi
+    return out
+
+
+_Q.Model.sanitize = _sanitize_text_build

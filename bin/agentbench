@@ -21,7 +21,7 @@ MODEL
 
 BEHAVIOUR (read before running)
   - smoke/improve/full add an entry to the queue and return at once; one worker runs the entries in order, one at a
-    time. Follow with `agentbench queue` (where it is at) or `agentbench log`. --fg runs it now in the foreground,
+    time (--next puts the entry before the other waiting ones). Follow with `agentbench queue` (where it is at) or `agentbench log`. --fg runs it now in the foreground,
     outside the queue (it still waits for a running bench).
   - One GPU job at a time; mini (Minimaton's assistant) is paused only while a step runs, and answers waiting requests
     between steps.
@@ -47,6 +47,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / '.venv/bin/python')
+NEXT = False
 RES = ROOT / 'results'
 LOGS = ['pipeline.out', 'fast-loop.out', 'auto-harness.out', 'resume-benches.out']
 RUNNER = re.compile(r'^\S*python[\d.]*\s+\S*results/(fast_loop|resume_benches|auto_harness|pipeline)\.py\b')
@@ -62,7 +63,7 @@ def start(args, fg):
     cmd = [PY, 'results/pipeline.py', *args]
     if fg:
         return subprocess.run(cmd, cwd=ROOT).returncode
-    return subprocess.run([PY, 'results/bench_queue.py', 'add', *args], cwd=ROOT).returncode
+    return subprocess.run([PY, 'results/bench_queue.py', 'add', *args, *(['--next'] if NEXT else [])], cwd=ROOT).returncode
 
 
 def status():
@@ -144,8 +145,9 @@ def stop():
 
 def main():
     a = sys.argv[1:]
-    fg = '--fg' in a
-    a = [x for x in a if x != '--fg']
+    global NEXT
+    fg, NEXT = '--fg' in a, '--next' in a
+    a = [x for x in a if x not in ('--fg', '--next')]
     if not a or a[0] in ('help', '-h', '--help'):
         print(__doc__)
         return 0

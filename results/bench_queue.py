@@ -3,7 +3,7 @@
 smoke/improve/full add an entry to results/queue.json; one worker runs the entries in order, one at a time, through
 results/pipeline.py. Only the worker starts runs, so two waiting commands can never start together.
 
-    bench_queue.py add smoke|improve|full MODELS    add an entry (and start the worker if none runs)
+    bench_queue.py add smoke|improve|full MODELS [--next]   add an entry (--next: before the other waiting ones)
     bench_queue.py list                             the running entry and what waits, with time estimates
     bench_queue.py cancel ID                        remove a waiting entry
     bench_queue.py stop                             stop the worker and the running entry (it waits again, first in line)
@@ -60,11 +60,12 @@ def start_worker():
     return True
 
 
-def add(what, models):
+def add(what, models, first=False):
     with locked() as q:
         e = dict(id=q['next'], what=what, models=models, state='waiting', added=time.strftime('%F %T'))
         q['next'] += 1
-        q['entries'].append(e)
+        at = next((i for i, x in enumerate(q['entries']) if x['state'] == 'waiting'), len(q['entries'])) if first else len(q['entries'])
+        q['entries'].insert(at, e)
     started = start_worker()
     return e, started
 
@@ -210,7 +211,7 @@ def main():
     if not a:
         sys.exit(__doc__)
     if a[0] == 'add':
-        e, started = add(a[1], a[2])
+        e, started = add(a[1], a[2], first='--next' in a)
         print(f"queued #{e['id']}: {e['what']} {e['models']}" + ('' if started else ' (the worker was already running)'))
     elif a[0] == 'list':
         listing()
