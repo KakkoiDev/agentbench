@@ -77,7 +77,15 @@ def _sanitize_text_build(self, weights):
         weights = {("model.language_model." + k[6:] if k.startswith("model.") else k): v for k, v in weights.items()}
         if not getattr(getattr(self.config, "text_config", self.config), "ple_storage", None):
             weights = _reshard_ngram(self, weights)
-    return _sanitize(self, weights)
+    out = _sanitize(self, weights)
+    # three small tables mlx-vlm computes itself (n-gram head sizes and offsets, layer multipliers) but loads strictly:
+    # mlx-lm's conversion does not store them, so take the model's own values
+    from mlx.utils import tree_flatten
+    for k, v in tree_flatten(self.parameters()):
+        if k.endswith(("ple_embedding.layer_multipliers", "ple_embedding.ngram_heads_offsets",
+                       "ple_embedding.ngram_heads_vocab_sizes")) and k not in out:
+            out[k] = v
+    return out
 
 
 def _reshard_ngram(model, weights):
