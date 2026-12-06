@@ -41,7 +41,7 @@ BQ.PROGRESS = ROOT / 'results' / 'resume-benches-progress.json'   # per round be
 # expected minutes (medians of the earlier runs on this Mac; a guess where there were none)
 MINUTES = {'calendar': 10, 'mini en': 38, 'mini lang': 22, 'family standard': 4, 'family hard': 7, 'family expert': 82,
            'vision-v1': 2, 'vision-v2': 2, 'vision-v3': 18, 'agentic-v1': 12, 'agentic-v2': 30, 'agentic-v3': 60, 'agentic-v4': 60,
-           'agentic-v5': 120, 'agentic-v6': 150, 'aider-polyglot': 600, 'general quick': 30, 'general 30': 90, 'general 0': 240, 'general api 30': 60, 'drift': 10,
+           'agentic-v5': 120, 'agentic-v6': 150, 'aider-polyglot': 600, 'repo-explore': 240, 'general quick': 30, 'general 30': 90, 'general 0': 240, 'general api 30': 60, 'drift': 10,
            'music-code-v1': 90, 'media-v1': 120, 'media-v2': 120, 'penpot-v1': 120, 'penpot-v2': 120}
 
 

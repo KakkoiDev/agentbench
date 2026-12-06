@@ -1,0 +1,624 @@
+{
+ "repos": {
+  "react": {
+   "name": "React",
+   "desc": "github.com/react/react, the React monorepo: react, react-dom, the reconciler, the server renderer, DevTools and the React Compiler",
+   "url": "https://github.com/react/react.git",
+   "commit": "80b1cab397764f83efb9828563a259c8052ded0c",
+   "date": "2026-03-31"
+  },
+  "saleor": {
+   "name": "Saleor",
+   "desc": "github.com/saleor/saleor, a headless e-commerce platform in Python: Django models and a GraphQL API",
+   "url": "https://github.com/saleor/saleor.git",
+   "commit": "b2782842a8d6fadf7b9413d821e4539024e64c6d",
+   "date": "2025-05-30"
+  }
+ },
+ "tasks": [
+  {
+   "id": "react-a1",
+   "repo": "react",
+   "type": "a",
+   "question": "Find the shared utility that checks whether two objects have the same set of own keys whose values are equal one level deep (the comparison behind PureComponent and memo). Give its definition.",
+   "gold": {
+    "symbols": [
+     "packages/shared/shallowEqual.js::shallowEqual"
+    ]
+   }
+  },
+  {
+   "id": "react-a2",
+   "repo": "react",
+   "type": "a",
+   "question": "In the react package itself (not build outputs or fixtures), find the function that tells whether an arbitrary value is a React element object by checking its type tag. Give its definition.",
+   "gold": {
+    "symbols": [
+     "packages/react/src/jsx/ReactJSXElement.js::isValidElement"
+    ]
+   }
+  },
+  {
+   "id": "react-a3",
+   "repo": "react",
+   "type": "a",
+   "question": "In the client reconciler, find the function that, given a bitmask of pending update priorities, returns only the single most urgent one by isolating the lowest set bit. Give its definition.",
+   "gold": {
+    "symbols": [
+     "packages/react-reconciler/src/ReactFiberLane.js::getHighestPriorityLane"
+    ]
+   }
+  },
+  {
+   "id": "react-a4",
+   "repo": "react",
+   "type": "a",
+   "question": "In the client reconciler, find the implementation used on the first render (mount) of the hook that subscribes a component to an external store through a subscribe function and a snapshot getter. Give its definition.",
+   "gold": {
+    "symbols": [
+     "packages/react-reconciler/src/ReactFiberHooks.js::mountSyncExternalStore"
+    ]
+   }
+  },
+  {
+   "id": "react-a5",
+   "repo": "react",
+   "type": "a",
+   "question": "In the client reconciler, find the function that diffs a new array of child elements against the existing child fibers, matching moved items by key. Give its definition.",
+   "gold": {
+    "symbols": [
+     "packages/react-reconciler/src/ReactChildFiber.js::reconcileChildrenArray"
+    ]
+   }
+  },
+  {
+   "id": "react-a6",
+   "repo": "react",
+   "type": "a",
+   "question": "In the React Compiler's babel plugin, several files check whether a name follows the hook naming convention (\"use\" followed by an uppercase letter or digit). Find the exported one that lives with the compiler's HIR environment and is used across the compiler. Give its definition.",
+   "gold": {
+    "symbols": [
+     "compiler/packages/babel-plugin-react-compiler/src/HIR/Environment.ts::isHookName"
+    ]
+   }
+  },
+  {
+   "id": "react-b1",
+   "repo": "react",
+   "type": "b",
+   "question": "List every non-test source file (no __tests__, no fixtures) that calls the function `requestUpdateLane`. Do not count the file that defines it unless it also calls it.",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactFiberClassComponent.js",
+     "packages/react-reconciler/src/ReactFiberHooks.js",
+     "packages/react-reconciler/src/ReactFiberReconciler.js"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_.])NAME\\(\" on the snapshot, tests/fixtures/comments dropped, each hit read"
+  },
+  {
+   "id": "react-b2",
+   "repo": "react",
+   "type": "b",
+   "question": "List every non-test source file (no __tests__, no fixtures) that calls the function `scheduleUpdateOnFiber`. Do not count the file that defines it unless it also calls it.",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactFiberBeginWork.js",
+     "packages/react-reconciler/src/ReactFiberClassComponent.js",
+     "packages/react-reconciler/src/ReactFiberHooks.js",
+     "packages/react-reconciler/src/ReactFiberHotReloading.js",
+     "packages/react-reconciler/src/ReactFiberReconciler.js"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_.])NAME\\(\" on the snapshot, tests/fixtures/comments dropped, each hit read"
+  },
+  {
+   "id": "react-b3",
+   "repo": "react",
+   "type": "b",
+   "question": "List every non-test source file (no __tests__, no fixtures) that calls the function `escapeTextForBrowser`. Do not count the file that defines it.",
+   "gold": {
+    "files": [
+     "packages/react-dom-bindings/src/server/ReactFizzConfigDOM.js",
+     "packages/react-dom-bindings/src/server/ReactFizzConfigDOMLegacy.js",
+     "packages/react-markup/src/ReactFizzConfigMarkup.js"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_.])NAME\\(\" on the snapshot, tests/fixtures/comments dropped, each hit read"
+  },
+  {
+   "id": "react-b4",
+   "repo": "react",
+   "type": "b",
+   "question": "List every non-test source file (no __tests__, no fixtures) that calls the function `getComponentNameFromFiber`, other than the file that defines it. Files that only import a different helper from that module, or only mention the name in a comment, do not count.",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactChildFiber.js",
+     "packages/react-reconciler/src/ReactFiberBeginWork.js",
+     "packages/react-reconciler/src/ReactFiberClassComponent.js",
+     "packages/react-reconciler/src/ReactFiberClassUpdateQueue.js",
+     "packages/react-reconciler/src/ReactFiberCommitEffects.js",
+     "packages/react-reconciler/src/ReactFiberErrorLogger.js",
+     "packages/react-reconciler/src/ReactFiberHooks.js",
+     "packages/react-reconciler/src/ReactFiberLegacyContext.js",
+     "packages/react-reconciler/src/ReactFiberPerformanceTrack.js",
+     "packages/react-reconciler/src/ReactFiberReconciler.js",
+     "packages/react-reconciler/src/ReactFiberThrow.js",
+     "packages/react-reconciler/src/ReactFiberWorkLoop.js",
+     "packages/react-reconciler/src/ReactProfilerTimer.js",
+     "packages/react-reconciler/src/ReactStrictModeWarnings.js"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_.])NAME\\(\" on the snapshot, tests/fixtures/comments dropped, each hit read"
+  },
+  {
+   "id": "react-c1",
+   "repo": "react",
+   "type": "c",
+   "question": "Trace what happens when a component calls the setter returned by useState, in the client reconciler (not the server renderer), up to the point where the root gets a scheduled task. List the 7 functions on that path in call order: start with the setter's own implementation, include the call that picks the update's priority, the helper that builds and queues the update, the call that puts it on the concurrent queue, the scheduling entry point, the call that marks the root as having pending work, and end with the function that makes sure the root has a scheduled task. Skip DEV-only, profiling and devtools calls.",
+   "gold": {
+    "order": [
+     "dispatchSetState",
+     "requestUpdateLane",
+     "dispatchSetStateInternal",
+     "enqueueConcurrentHookUpdate",
+     "scheduleUpdateOnFiber",
+     "markRootUpdated",
+     "ensureRootIsScheduled"
+    ]
+   },
+   "method": "read the call sites at the pinned commit"
+  },
+  {
+   "id": "react-c2",
+   "repo": "react",
+   "type": "c",
+   "question": "Trace a synchronous render of a root in the client reconciler, from the function that performs work on a root to the function that commits it. List the 11 functions on that path in call order: the entry point, the synchronous render of the root, the synchronous work loop, the per-fiber unit of work, the begin phase of a fiber, the completion of a unit of work, the complete phase of a fiber, then the function that finishes the render once it is done, the one that completes the root when it is ready, the one that completes the root, and the commit. Skip the concurrent variants, DEV-only, profiling and error-recovery calls.",
+   "gold": {
+    "order": [
+     "performWorkOnRoot",
+     "renderRootSync",
+     "workLoopSync",
+     "performUnitOfWork",
+     "beginWork",
+     "completeUnitOfWork",
+     "completeWork",
+     "finishConcurrentRender",
+     "completeRootWhenReady",
+     "completeRoot",
+     "commitRoot"
+    ]
+   },
+   "method": "read the call sites at the pinned commit"
+  },
+  {
+   "id": "react-d1",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: react-hooks/set-state-in-effect fails to flag violation if prop has a `NewExpression` default value ---\nThe react-hooks/set-state-in-effect rule fails to flag a violation when a component's destructured prop has a default value that is a NewExpression (new Foo()).\n\nreact version: 18.3.1\neslint-plugin-react-hooks: 7.0.1\n\n## Steps To Reproduce\n\n```tsx\n// ❌ Should flag — but doesn't\nfunction MyComponent({ value = new Number() }) {\n  const [x, setX] = useState(false)\n\n  useEffect(() => {\n    setX(true)\n  }, [x])\n\n  return null\n}\n\n// ✅ Correctly flags — literal default\nfunction MyComponent({ value = Number() }) {\n  const [x, setX] = useState(false)\n\n  useEffect(() => {\n    setX(true)\n  }, [x])\n\n  return null\n}\n```\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "compiler/packages/babel-plugin-react-compiler/src/HIR/BuildHIR.ts"
+    ],
+    "functions": [
+     "function isReorderableExpression("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/36101",
+    "pr": "https://github.com/react/react/pull/36107",
+    "fix": "808e7ed8e26c07dc15c088105673b639760477f9"
+   }
+  },
+  {
+   "id": "react-d2",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: [DevTools Bug]: Negative infinity is serialized and shown as `Infinity` ---\n### Website or app\n\nhttps://547s6w.csb.app/\n\n### Repro steps\n\n1. Inspect the Example component (h1 element)\n2. Look at the hook values reported by the devtools\n    **Expected**: The first hook, with a value of `-Infinity`, should be shown as minus infinity\n    **Actual**: Both infinities render as just `Infinity`\n\n![Image](https://github.com/user-attachments/assets/7a8b2a9a-583a-4efa-bea1-d11b04c23f90)\n\nNote: \"Store as global variable\" will capture the correct value\n\n![Image](https://github.com/user-attachments/assets/270e4722-2a14-4416-80fe-56bcdcc19dd5)\n\nReproduced using Opera \\w devtools 6.1.1 from revision 44c3d3d665\nCodesandbox: https://codesandbox.io/p/sandbox/beautiful-lake-547s6w\n\n### How often does this bug happen?\n\nEvery time\n\n### DevTools package (automated)\n\n_No response_\n\n### DevTools version (automated)\n\n_No response_\n\n### Error message (automated)\n\n_No response_\n\n### Error call stack (automated)\n\n```text\n\n```\n\n### Error component stack (automated)\n\n```text\n\n```\n\n### GitHub query string (automated)\n\n```text\n\n```\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-devtools-shared/src/devtools/utils.js",
+     "packages/react-devtools-shared/src/hydration.js",
+     "packages/react-devtools-shared/src/utils.js"
+    ],
+    "functions": [
+     "export default class SimpleValues extends Component {",
+     "export function dehydrate(",
+     "export function formatDataForPreview(",
+     "export function getDataType(data: Object): DataType {",
+     "export function hydrate(",
+     "export function smartParse(value: any): any | void | number {",
+     "export function smartStringify(value: any): string {",
+     "export type DataType ="
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/32552",
+    "pr": "https://github.com/react/react/pull/36347",
+    "fix": "9635257c1b557acc81f95b1e974a54c752e703a2"
+   }
+  },
+  {
+   "id": "react-d3",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: onAllReady called after onShellError ---\nWhen I tried to switch to `renderToPipeableStream` from `renderToString`, I found that in case of failed SSR render (no `Suspense` wrapper), I got unexpected `onAllReady` callback call, after `onError`/`onShellError`\n\nReact version: 19.2.7\n\n## Steps To Reproduce\n\n1. Clone https://github.com/SuperOleg39/render-to-stream-bug-reproduction\n2. Call `npm install`\n3. Call `node server.js`\n4. Open/curl localhost:3000, and look for server logs in terminal\n\nLink to code example:\n\nhttps://github.com/SuperOleg39/render-to-stream-bug-reproduction\n\nExample source code is AI generated, but it much simpler than our SSR meta-framework implementation, no offence :)\n\n## The current behavior\n\nWhen SSR failed, `onError`/`onShellError` called, then `onAllReady`\n\n## The expected behavior\n\nWhen SSR failed, only `onError`/`onShellError` called\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-server/src/ReactFizzServer.js"
+    ],
+    "functions": [
+     "function fatalError("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/36890",
+    "pr": "https://github.com/react/react/pull/36903",
+    "fix": "a1a6bc89742fbe8e1f9680a3051fdedc111fb378"
+   }
+  },
+  {
+   "id": "react-d4",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: [React 19] [bug] SVG with dangerouslySetInnerHTML content does not trigger first click ---\n## Summary\r\n\r\nHi all,\r\n\r\nHere is the scenario that we found out while testing with both the latest rc and the beta that works correctly with React 18.\r\nWe have an SVG element that does not trigger its first click if it is focusable (or positioned inside a focusable element) that changes some state on focus.\r\n\r\n**Steps to reproduce:** \r\nOpen the Stackblitz example and open its console\r\nClick 1 time on the triangle svg element\r\n**Expected**:\r\n'svg click' message is logged\r\n**Current**: \r\nno message is logged\r\n\r\n(On the second and all next clicks the message is shown as expected - only the first click is not triggered)\r\n**Here are the stackblitz examples where the issue can be observed:**\r\nrc: https://stackblitz.com/edit/react-vsxt51-w3ktmp?file=app%2Fapp.tsx - not working\r\nbeta: https://stackblitz.com/edit/react-vsxt51-ssqptj?file=app%2Fapp.tsx - not working\r\n**And here is how it is working in React 18:**\r\nReact 18: https://stackblitz.com/edit/react-vsxt51-xsg1yu?file=app%2Fapp.tsx - working\r\n\r\n\r\n**Code**:\r\n\r\n```\r\nconst App = () => {\r\n  const [focused, setFocused] = React.useState(false);\r\n  const handleFocus = () => {\r\n    setFocused(true);\r\n  };\r\n\r\n  return (\r\n    <svg\r\n      onFocus={handleFocus}\r\n      tabIndex={1}\r\n      onClick={() => {\r\n        console.log('svg click');\r\n      }}\r\n      viewBox=\"0 0 512 512\"\r\n      dangerouslySetInnerHTML={{\r\n        __html: '<path d=\"M256 352 128 160h256z\" />',\r\n      }}\r\n    ></svg>\r\n  );\r\n};\r\n```\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-dom-bindings/src/client/ReactDOMComponent.js"
+    ],
+    "functions": [
+     "function setProp(",
+     "function setPropOnCustomElement("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/30994",
+    "pr": "https://github.com/react/react/pull/36949",
+    "fix": "b8f50c93942929e0736941d2065bce5598d6484b"
+   }
+  },
+  {
+   "id": "react-d5",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: [React 19] React 19 runs extra effects when elements are reordered ---\n## Summary\r\n\r\nWhen React elements with stable keys are reordered with no other prop changes, React 19 re-runs their effects even though dependencies have not changed. This did not occur in React 18. In addition, this only happens for some of the elements, and not others. As far as we can tell, when reordering an earlier element to be later, the earlier element's effects are run, and the later element's are not. When reordering a later element to be earlier, no effects are run. In React 18, no effects are run in either case.\r\n\r\nThe below code sandboxes swap the keys of two elements to simulate re-ordering. When the keys are swapped, the first element's effects run but the second's do not. In React 18, no effects are run.\r\n\r\nWe think React 18's behavior is correct: since no dependencies have changed and the component is not being unmounted and remounted, it should not call any effects.\r\n\r\nNote that this only happens in strict mode. Without strict mode, no effects are run.\r\n\r\n**Steps:**\r\n* Open sandbox and open console.\r\n* After initial load, clear the js console.\r\n* Click the swap button.\r\n\r\nNote that the effects run for the first element, but not the second.\r\n\r\n* [React 19 Sandbox](https://codesandbox.io/p/sandbox/rough-worker-xfptmg?file=%2Fsrc%2FApp.js%3A1%2C1-24%2C1)\r\n* [React 18 Sandbox](https://codesandbox.io/p/sandbox/rough-worker-forked-y6jht6?file=%2Fsrc%2FApp.js%3A24%2C1)\r\n\r\nIt appears this changed between the last 18.3 canary, and the first 19 canary:\r\n* Not working - [19.0.0-canary-2b036d3f1-20240327](https://www.npmjs.com/package/react/v/19.0.0-canary-2b036d3f1-20240327)\r\n* Working - [18.3.0-canary-c3048aab4-20240326](https://www.npmjs.com/package/react/v/18.3.0-canary-c3048aab4-20240326)\r\n\r\n## Context\r\n\r\nWe noticed this in our tests while upgrading React Aria to React 19. However, it does not only occur in tests, it also occurs in development builds in browser. Specifically, we are seeing this in our drag and drop implementation, where users can drag to reorder elements in a list. The extra effects are causing our code to emit additional events compared with React 18.\r\n\r\ncc. @LFDanLu @snowystinger\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactChildFiber.js"
+    ],
+    "functions": [
+     "function createChildReconciler("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/29585",
+    "pr": "https://github.com/react/react/pull/36948",
+    "fix": "129154cedf159a4f4a76634889e98d06760278cc"
+   }
+  },
+  {
+   "id": "react-d6",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: useSyncExternalStore does not schedule update after mutation ---\nHere is a Replay recording with comments:\r\nhttps://app.replay.io/recording/318114a4-3102-4732-ad1b-cb63b9c0ac22\r\n\r\nI think the comments I've added show the following scenario:\r\n1. A React component (`Subscriber`) uses `useSyncExternalStore` to read from a mutable store.\r\n2. The Activity subtree containing `Subscriber` is hidden, and React unsubscribes from the store.\r\n3. An update is scheduled to show the hidden subtree again and the `Subscriber` component re-renders (with memoized state).\r\n4. A parent component mutates the store in a layout effect. (The `Subscriber` component is not yet listening and so it does not re-render to reflect the updated store value.)\r\n6. React re-subscribes the `Subscriber` component (`useSyncExternalStore`) but it has already missed the mutation **and React does not check for a changed snapshot value**.\r\n\r\nWe originally observed this behavior in Replay itself but I was able to reduce it to the following simplified case:\r\nhttps://codesandbox.io/s/inspiring-bird-m4wv5l\r\n\r\nI've added comments to the Replay, including ones that bracket the problematic `commitRoot`. Here's a short Loom as well talking through the bug:\r\nhttps://www.loom.com/share/2584cad5b4c44e6bba396ff8cf79db1d\r\n\r\nI _think_ an application could work around this issue in a couple of ways:\r\n* Only mutate stores in passive effects. (This may cause visible layout shift though so it seems bad.)\r\n* Mutable store users should avoid memoized `getSnapshot` and `subscribe` functions. (This would schedule some unnecessary effects work which is probably nice to avoid but maybe acceptable.)\r\n* **Store subscribe methods should always invoke the `callback` React passes.** (This would cause a lot of unnecessary `Object.is` comparisons but that's probably an acceptable cost.)\r\n\r\nI think the third option above seems best, but needing to do that feels like a foot gun for the API. Thoughts?\r\n\r\ncc @acdlite, @sebmarkbage in case you find this interesting.\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactFiberHooks.js"
+    ],
+    "functions": [
+     "function updateStoreInstance<T>(",
+     "function updateSyncExternalStore<T>(",
+     "import {"
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/27670",
+    "pr": "https://github.com/react/react/pull/36947",
+    "fix": "2860e00cf8780dc2d59b87f3ff28ac88b908660f"
+   }
+  },
+  {
+   "id": "react-d7",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: useId generating duplicate IDs ---\nSeparate `useId()` calls can produce the same ID within a single server-rendered component tree, breaking ARIA references.\n\nthe reproduction seems to point to leading zeroes being lost when React serializes an overflowing tree-position ID.\n\nReact version: 19.3.1, the latest stable version checked. Also reproduced with 19.3.0, which the CodeSandbox currently pins. React and React DOM versions match in both cases.\n\n## Steps To Reproduce\n\n1. Open the CodeSandbox preview.\n2. Observe the duplicate-ID report for both `renderToStaticMarkup` and `renderToReadableStream`.\n3. Inspect the accessibility tree for “Card 23”. Its article is incorrectly named “Preview of card 1”.\n\nThe reproduction renders 32 cards inside 12 wrapper levels. Each card calls `useId()` for its heading, and its nested preview component independently calls `useId()` for its container.\n\nLink to code example:\nhttps://codesandbox.io/s/t28n3h?file=/repro.js\n\nLive preview:\nhttps://t28n3h.csb.app/\n\n## The current behavior\n\nBoth renderers generate `_R_bqlala_` for:\n\n- The first card’s preview.\n- The 23rd card’s heading.\n\nThe 23rd article’s `aria-labelledby` consequently resolves to the first card’s preview instead of its own heading.\n\nChanging the nesting depth or sibling count can avoid the collision.\n\n## The expected behavior\n\nSeparate `useId()` calls within the same rendered tree should produce unique IDs, so each article’s `aria-labelledby` resolves to its own heading.\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-reconciler/src/ReactFiberTreeContext.js",
+     "packages/react-server/src/ReactFizzTreeContext.js"
+    ],
+    "functions": [
+     "export function pushTreeContext(",
+     "export function pushTreeId("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/37911",
+    "pr": "https://github.com/react/react/pull/37916",
+    "fix": "ab0d927f53f6e1b5dcfc2c4e9fc438bdb5ffb678"
+   }
+  },
+  {
+   "id": "react-d8",
+   "repo": "react",
+   "type": "d",
+   "question": "A user filed this issue against React. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: Parent <details> onToggle handler called when child <details> onToggle handler is triggered ---\n<!--\r\n  Please provide a clear and concise description of what the bug is. Include\r\n  screenshots if needed. Please test using the latest version of the relevant\r\n  React packages to make sure your issue has not already been fixed.\r\n-->\r\n\r\nReact version: 17.0.2\r\n\r\n## Steps To Reproduce\r\n\r\n1. Declare a `<details>` element nested inside another `<details>` element.\r\n2. Add a handler for the `onToggle` event for each `<details>` element.\r\n3. Toggle the nested `<details>` element.\r\n4. Observe that its handler and its parent's handler are both called.\r\n\r\n<!--\r\n  Your bug will get fixed much faster if we can run your code and it doesn't\r\n  have dependencies other than React. Issues without reproduction steps or\r\n  code examples may be immediately closed as not actionable.\r\n-->\r\n\r\nLink to code example: https://codepen.io/jordanbtucker/pen/oNedvvE?editors=0010\r\n\r\n<!--\r\n  Please provide a CodeSandbox (https://codesandbox.io/s/new), a link to a\r\n  repository on GitHub, or provide a minimal code example that reproduces the\r\n  problem. You may provide a screenshot of the application if you think it is\r\n  relevant to your bug report. Here are some tips for providing a minimal\r\n  example: https://stackoverflow.com/help/mcve.\r\n-->\r\n\r\n## The current behavior\r\nThe `onToggle` event for child `<details>` elements triggers handlers for parent `<details>` elements. This behavior does not occur in normal DOM environments.\r\n\r\n## The expected behavior\r\nThe `onToggle` event should only trigger its own handler.\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "packages/react-dom-bindings/src/events/plugins/SimpleEventPlugin.js"
+    ],
+    "functions": [
+     "function extractEvents("
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/react/react/issues/22718",
+    "pr": "https://github.com/react/react/pull/37580",
+    "fix": "b6da52273c9822d516591d6cd83a27c0f79791a0"
+   }
+  },
+  {
+   "id": "saleor-a1",
+   "repo": "saleor",
+   "type": "a",
+   "question": "Find the background (Celery) job that removes checkouts left inactive for too long. Give its definition.",
+   "gold": {
+    "symbols": [
+     "saleor/checkout/tasks.py::delete_expired_checkouts"
+    ]
+   }
+  },
+  {
+   "id": "saleor-a2",
+   "repo": "saleor",
+   "type": "a",
+   "question": "Find the helper that generates a random code in the form XXXX-XXXX-XXXX that is not yet used by any voucher or gift card, retrying until it finds a free one. Give its definition (the function callers use, not the raw random generator).",
+   "gold": {
+    "symbols": [
+     "saleor/core/utils/promo_code.py::generate_promo_code"
+    ]
+   }
+  },
+  {
+   "id": "saleor-a3",
+   "repo": "saleor",
+   "type": "a",
+   "question": "Find the function that reserves warehouse stock for the lines of an order in a given country and channel, locking the stock rows and raising an error when there is not enough. Give its definition.",
+   "gold": {
+    "symbols": [
+     "saleor/warehouse/management.py::allocate_stocks"
+    ]
+   }
+  },
+  {
+   "id": "saleor-a4",
+   "repo": "saleor",
+   "type": "a",
+   "question": "Find the function that refreshes a checkout's prices when they have expired and, if the total changed, updates the checkout's payment statuses. Give its definition.",
+   "gold": {
+    "symbols": [
+     "saleor/checkout/calculations.py::fetch_checkout_data"
+    ]
+   }
+  },
+  {
+   "id": "saleor-a5",
+   "repo": "saleor",
+   "type": "a",
+   "question": "In the OpenID Connect plugin, find the function that, given the claims of a verified identity token, finds the matching local user or creates one. Give its definition.",
+   "gold": {
+    "symbols": [
+     "saleor/plugins/openid_connect/utils.py::get_or_create_user_from_payload"
+    ]
+   }
+  },
+  {
+   "id": "saleor-a6",
+   "repo": "saleor",
+   "type": "a",
+   "question": "Find the public function that turns a checkout into an order when the checkout is paid through transactions (the transaction flow): it bumps voucher usage, reloads the checkout under a row lock, builds the order and deletes the checkout. Give its definition (not the private helper it delegates to).",
+   "gold": {
+    "symbols": [
+     "saleor/checkout/complete_checkout.py::create_order_from_checkout"
+    ]
+   }
+  },
+  {
+   "id": "saleor-b1",
+   "repo": "saleor",
+   "type": "b",
+   "question": "List every source file (not tests, not migrations) that calls the function `invalidate_checkout` (defined in the checkout package's utils). Do not count the file that defines it.",
+   "gold": {
+    "files": [
+     "saleor/graphql/checkout/mutations/checkout_add_promo_code.py",
+     "saleor/graphql/checkout/mutations/checkout_billing_address_update.py",
+     "saleor/graphql/checkout/mutations/checkout_line_delete.py",
+     "saleor/graphql/checkout/mutations/checkout_lines_add.py",
+     "saleor/graphql/checkout/mutations/checkout_lines_delete.py",
+     "saleor/graphql/checkout/mutations/checkout_remove_promo_code.py",
+     "saleor/graphql/checkout/mutations/checkout_shipping_address_update.py",
+     "saleor/graphql/checkout/mutations/utils.py",
+     "saleor/graphql/tax/mutations/tax_exemption_manage.py"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_])NAME\\(\" on the snapshot (module-qualified calls included), tests/migrations/comments dropped, each hit read"
+  },
+  {
+   "id": "saleor-b2",
+   "repo": "saleor",
+   "type": "b",
+   "question": "List every source file (not tests, not migrations) that calls the function `calculate_checkout_total_with_gift_cards`, whether imported directly or called through its module. Do not count the file that defines it.",
+   "gold": {
+    "files": [
+     "saleor/checkout/complete_checkout.py",
+     "saleor/checkout/utils.py",
+     "saleor/graphql/checkout/types.py",
+     "saleor/graphql/payment/mutations/payment/checkout_payment_create.py",
+     "saleor/payment/gateways/adyen/webhooks.py",
+     "saleor/payment/gateways/stripe/webhooks.py"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_])NAME\\(\" on the snapshot (module-qualified calls included), tests/migrations/comments dropped, each hit read"
+  },
+  {
+   "id": "saleor-b3",
+   "repo": "saleor",
+   "type": "b",
+   "question": "List every source file (not tests, not migrations) that calls the function `generate_promo_code`. Do not count the file that defines it.",
+   "gold": {
+    "files": [
+     "saleor/giftcard/utils.py",
+     "saleor/graphql/discount/mutations/voucher/voucher_create.py",
+     "saleor/graphql/giftcard/bulk_mutations/gift_card_bulk_create.py",
+     "saleor/graphql/giftcard/mutations/gift_card_create.py"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_])NAME\\(\" on the snapshot (module-qualified calls included), tests/migrations/comments dropped, each hit read"
+  },
+  {
+   "id": "saleor-b4",
+   "repo": "saleor",
+   "type": "b",
+   "question": "List every source file (not tests, not migrations) that calls the order action `cancel_order` (defined in saleor/order/actions.py). Do not count the file that defines it.",
+   "gold": {
+    "files": [
+     "saleor/graphql/order/bulk_mutations/order_bulk_cancel.py",
+     "saleor/graphql/order/mutations/order_cancel.py",
+     "saleor/payment/gateways/adyen/webhooks.py"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_])NAME\\(\" on the snapshot (module-qualified calls included), tests/migrations/comments dropped, each hit read"
+  },
+  {
+   "id": "saleor-b5",
+   "repo": "saleor",
+   "type": "b",
+   "question": "List every source file (not tests, not migrations) that calls the function `allocate_stocks`. Include the file that defines it only if another function in it calls it.",
+   "gold": {
+    "files": [
+     "saleor/checkout/complete_checkout.py",
+     "saleor/graphql/order/mutations/draft_order_complete.py",
+     "saleor/warehouse/management.py"
+    ]
+   },
+   "method": "grep -rE \"(^|[^A-Za-z0-9_])NAME\\(\" on the snapshot (module-qualified calls included), tests/migrations/comments dropped, each hit read"
+  },
+  {
+   "id": "saleor-c1",
+   "repo": "saleor",
+   "type": "c",
+   "question": "Trace the checkoutComplete GraphQL mutation when the checkout is paid through transactions, from the mutation's own method to the actions run after the order is created. List the 10 functions on that path in call order: the mutation class's method that does the work, the call that loads the checkout lines, the call that builds the checkout info, the core completion function, the price refresh it does first, the transaction-flow completion function, its preparation step, the public order-creation function, the private function that builds the order, and the post-creation actions. Skip validation, permission, metadata, logging and error-handling calls; bare names only.",
+   "gold": {
+    "order": [
+     "perform_mutation",
+     "fetch_checkout_lines",
+     "fetch_checkout_info",
+     "complete_checkout",
+     "fetch_checkout_data",
+     "complete_checkout_with_transaction",
+     "_prepare_checkout_with_transactions",
+     "create_order_from_checkout",
+     "_create_order_from_checkout",
+     "_post_create_order_actions"
+    ]
+   },
+   "method": "read the call sites at the pinned commit"
+  },
+  {
+   "id": "saleor-c2",
+   "repo": "saleor",
+   "type": "c",
+   "question": "Trace the orderCancel GraphQL mutation. List the 7 functions on that path in call order: the mutation class's method that does the work, the helper that checks the order can be cancelled, the core cancel action, and inside that action the call that records the cancel event, the call that releases the order's stock allocations, and the call that sends the order's webhook events; then, back in the mutation, the call that deactivates the order's gift cards. Skip node lookup, permission, transaction and plugin-manager calls; bare names only.",
+   "gold": {
+    "order": [
+     "perform_mutation",
+     "clean_order_cancel",
+     "cancel_order",
+     "order_canceled_event",
+     "deallocate_stock_for_orders",
+     "call_order_events",
+     "deactivate_order_gift_cards"
+    ]
+   },
+   "method": "read the call sites at the pinned commit"
+  },
+  {
+   "id": "saleor-d1",
+   "repo": "saleor",
+   "type": "d",
+   "question": "A user filed this issue against Saleor. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: user query is case sensitive for the email field ---\n### What are you trying to achieve?\n\nMy backend needs to query users by email (with manager permissions). I started running into issues and then realised that the [`user`](https://docs.saleor.io/api-reference/users/queries/user) query is case-sensitive.\n\n### Steps to reproduce the problem\n\nTo reproduce this, sign up a user with an email containing uppercase letters. Then run a query like:\n```\nquery { user(email: \"...\") { email id } }\n```\nwhere `...` should be replaced by a all lowercase email. This returns with `user` set to `null`.\n\n### What did you expect to happen?\n\nI expected the lowercase email to match and return the user.\n\n### Logs\n\n_No response_\n\n### Environment\n\nSaleor version: dashboard v3.20.30, core v3.20.75\nOS and version: NA\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "saleor/graphql/account/resolvers.py"
+    ],
+    "functions": [
+     "def resolve_user(info, id=None, email=None, external_reference=None):"
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/saleor/saleor/issues/17468",
+    "pr": "https://github.com/saleor/saleor/pull/17874",
+    "fix": "b97d1d9c70647376e0950a945c20d1cfd2dc3617"
+   }
+  },
+  {
+   "id": "saleor-d2",
+   "repo": "saleor",
+   "type": "d",
+   "question": "A user filed this issue against Saleor. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: account can be reactivated using accountConfirm mutation ---\nSomeone having a valid token for `accountConfirm()` can re-activate their account when a staff user sets it to `is_active=False`. For example, when offboarding former employees, a staff user may set `is_active=False` but can then be switched back to `is_active=True` by running `accountConfirm()`.\n\nThe mutation should be changed so it no longer flips the `is_active` flag.\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "saleor/graphql/account/mutations/account/confirm_account.py"
+    ],
+    "functions": [
+     "class ConfirmAccount(BaseMutation):"
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/saleor/saleor/issues/19423",
+    "pr": "https://github.com/saleor/saleor/pull/19459",
+    "fix": "89801c0ba4d86fa4483c056c0e3db83a6b6de86a"
+   }
+  },
+  {
+   "id": "saleor-d3",
+   "repo": "saleor",
+   "type": "d",
+   "question": "A user filed this issue against Saleor. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: Internal Server Error during `productVariantBulkUpdate` ---\n### What are you trying to achieve?\n\nUpdate channelListing for variant\n\n### Steps to reproduce the problem\n\n1. Call `productVariantBulkUpdate` with channelListings update, for `create` attribute pass channelId that is **already set** for the productVariant\n  \n```graphql\nmutation productVariantBulkUpdate {\n  productVariantBulkUpdate(\n    product: \"UHJvZHVjdDoxNzA=\"\n    variants: [\n        {\n            id: \"UHJvZHVjdFZhcmlhbnQ6NDA4\",\n            channelListings: {\n                create: {\n                    channelId: \"Q2hhbm5lbDoy\",\n                    price: 100\n                }\n            }\n        }\n    ]\n  ) {\n    errors {\n      message\n      field\n      code\n    }\n  }\n}\n```\n\n\n### What did you expect to happen?\n\nOptional:\n1. Instead of rising error update channelListing that matches the channelId\n2. More descriptive error that I should use `update` instead of `create`\n\n\n\n### Logs\n\n```\n{\n  \"errors\": [\n    {\n      \"message\": \"Internal Server Error\",\n      \"locations\": [\n        {\n          \"line\": 2,\n          \"column\": 3\n        }\n      ],\n      \"path\": [\n        \"productVariantBulkUpdate\"\n      ],\n      \"extensions\": {\n        \"exception\": {\n          \"code\": \"IntegrityError\"\n        }\n      }\n    }\n  ],\n  \"data\": {\n    \"productVariantBulkUpdate\": null\n  },\n  \"extensions\": {\n    \"cost\": {\n      \"requestedQueryCost\": 0,\n      \"maximumAvailable\": 50000\n    }\n  }\n}\n```\n\n### Environment\n\ndashboard v3.21.1\ncore v3.21.5\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "saleor/graphql/product/bulk_mutations/product_variant_bulk_create.py",
+     "saleor/graphql/product/bulk_mutations/product_variant_bulk_update.py"
+    ],
+    "functions": [
+     "class ProductVariantBulkCreate(BaseMutation):",
+     "class ProductVariantBulkUpdate(BaseMutation):"
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/saleor/saleor/issues/17899",
+    "pr": "https://github.com/saleor/saleor/pull/19355",
+    "fix": "54b8326112fae64f344e710be700dd1965becd4f"
+   }
+  },
+  {
+   "id": "saleor-d4",
+   "repo": "saleor",
+   "type": "d",
+   "question": "A user filed this issue against Saleor. Find the source files (not tests) that a fix for it must change.\n\n--- issue: Bug: giftCardBulkCreate removes shared tags from previously created gift cards ---\n### What are you trying to achieve?\n\nCreate gift cards in successive batches using a shared campaign tag, while preserving that tag on previously issued cards.\n\nIn Saleor 3.21.16, `giftCardBulkCreate` replaces the existing card associations for each supplied tag with the newly created batch. Older gift cards silently lose the shared tag.\n\n### Steps to reproduce the problem\n\nUse a disposable Saleor 3.21.16 environment and an app/user with `MANAGE_GIFT_CARD`. The example uses synthetic tags and requires no customer accounts or orders.\n\n1. Run this mutation and save the returned gift-card ID as `firstCardId`:\n\n```graphql\nmutation CreateBatch {\n  giftCardBulkCreate(\n    input: {\n      count: 1\n      balance: { amount: 1, currency: \"USD\" }\n      isActive: false\n      tags: [\"shared-campaign-repro\"]\n    }\n  ) {\n    giftCards {\n      id\n      tags { name }\n    }\n    errors { field code message }\n  }\n}\n```\n\n2. Confirm the first card has `shared-campaign-repro`.\n3. Run the same mutation again, creating a second card with the same tag.\n4. Query the **first** card again:\n\n```graphql\nquery CheckFirstCard($firstCardId: ID!) {\n  giftCard(id: $firstCardId) {\n    id\n    tags { name }\n    events {\n      type\n      date\n      tags\n      oldTags\n    }\n  }\n}\n```\n\nThe first card has lost the shared tag. Only the second card retains it. With larger batches, the tag remains associated only with the most recently created batch.\n\n### What did you expect to happen?\n\nBoth cards should retain `shared-campaign-repro`. Creating new gift cards with an existing tag should not remove that tag from unrelated, previously created cards.\n\nThe removal from older cards also has no corresponding `TAGS_UPDATED` event in the histories we inspected. Existing event snapshots can therefore show the tag while the current `giftCard.tags` response omits it.\n\n### Logs\n\nThe version-matched implementation is in [`GiftCardBulkCreate.assign_gift_card_tags`, lines 162–173](https://github.com/saleor/saleor/blob/3.21.16/saleor/graphql/giftcard/bulk_mutations/gift_card_bulk_create.py#L162-L173):\n\n```python\nfor tag_instance in tags_instances.iterator():\n    tag_instance.gift_cards.set(instances)\n```\n\nThis invokes `set()` on the reverse many-to-many relation. It replaces the tag's entire set of associated cards instead of adding the newly created cards. The method does not emit tag-removal events for the older cards affected by this replacement.\n\nValidation performed:\n\n- Compared existing issuance records, current tag associations, and full event histories in an affected 3.21.16 installation. The shared campaign tag remained on exactly the final creation batch.\n- Reproduced the association loss locally by executing the actual `assign_gift_card_tags` method extracted from the 3.21.16 source against minimal equivalent Django many-to-many models with SQLite. After 16 batches of 25 synthetic cards, only the final 25 retained the shared tag.\n- This local reproduction isolates the assignment method; it is not a full Saleor GraphQL deployment test. The GraphQL steps above are the minimal API reproduction for maintainers.\n\nA likely fix is to append the new associations instead of replacing existing ones, with a regression test that creates two batches sharing a tag and then re-queries the first batch. The same test should cover a tag shared by more than one older card.\n\nAn application-side workaround is to omit `tags` from `giftCardBulkCreate` and attach them afterward using individual `giftCardUpdate(addTags)` calls. The single-card assignment path uses `instance.tags.add(...)` and preserves older associations. Reusing a tag in a later bulk-create request can still remove those repaired associations until the bulk path is corrected.\n\n### Environment\n\n- Affected Saleor version: **3.21.16**, confirmed through `shop { version }`.\n- Local isolated reproduction: Python 3.9, Django 4.2, SQLite, macOS.\n- Production OS/database internals were not inspected for this report.\n- Later Saleor releases have not been verified.\n--- end of issue ---",
+   "gold": {
+    "files": [
+     "saleor/graphql/giftcard/bulk_mutations/gift_card_bulk_create.py"
+    ],
+    "functions": [
+     "class GiftCardBulkCreate(BaseMutation):"
+    ]
+   },
+   "provenance": {
+    "issue": "https://github.com/saleor/saleor/issues/19768",
+    "pr": "https://github.com/saleor/saleor/pull/19794",
+    "fix": "ee70ea066a6cccbf108c929b33788254a0897847"
+   }
+  }
+ ]
+}
