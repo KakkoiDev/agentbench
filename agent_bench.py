@@ -284,9 +284,12 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     err = (tdir / 'pi.stderr').read_text(errors='replace')
     # 2026-11-24: DeepSeek's account ran out of credit mid-run (HTTP 402 at the first request) and 25 tasks scored 0 with no tool
     # call. A provider refusal on the first request (bad key, no credit, budget cap) is a harness error too.
-    first_err = re.search(r'"errorMessage":"(40[12]|429)\b', (tdir / 'pi.jsonl').read_text(errors='replace')[:200000])
+    # 2026-12-06: the MLX server ran out of GPU memory mid-run and then answered every request with HTTP 500; five agentic-v6
+    # tasks scored 0 in 15 s with no tool call. A server error before any tool call is the server's failure, not the model's.
+    first_err = re.search(r'"errorMessage":"(40[12]|429|5\d\d)\b', (tdir / 'pi.jsonl').read_text(errors='replace')[:200000])
     if first_err and '"tool_execution_start"' not in (tdir / 'pi.jsonl').read_text(errors='replace'):
-        sys.exit(f'the model provider refused the request (HTTP {first_err.group(1)}: no credit, bad key or budget cap); stopping the run')
+        sys.exit(f'the model server refused or failed the request (HTTP {first_err.group(1)}: no credit, bad key, budget cap or a '
+                 f'server error); stopping the run (no result written, so a rerun redoes the task)')
     if exit_code not in (0, None) and (tdir / 'pi.jsonl').stat().st_size == 0 and re.search(r'Failed to load extension|Unknown model|No API key|sandbox-exec: ', err):
         # a harness error, not the model's: stop the run rather than score it (and leave no result.json, so a rerun redoes it)
         sys.exit(f'pi could not start ({err.strip().splitlines()[0][:300]}); stopping the run')
