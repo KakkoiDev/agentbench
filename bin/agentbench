@@ -2,7 +2,8 @@
 """agentbench - bench local models on this Mac (smoke, harness auto-improve, full bench).
 
 USAGE
-  agentbench smoke   MODEL[,MODEL...]        Smoke test + quick screen. The default for every new model (~1 h a model).
+  agentbench smoke   MODEL[,MODEL...]        Smoke test + one short case of every bench (setup) + quick screen.
+                                             The default for every new model (~1.5-2.5 h a model).
   agentbench improve MODEL[,MODEL...]|auto   Harness auto-improve loop. ONLY when the owner asks (~4-8 h).
   agentbench full    MODEL[,MODEL...]|auto   Every bench, uncapped. ONLY when the owner asks (~14-24 h a model).
   agentbench queue                           The queue: what runs (and where it is at), what waits, time estimates.
@@ -23,6 +24,8 @@ BEHAVIOUR (read before running)
   - smoke/improve/full add an entry to the queue and return at once; one worker runs the entries in order, one at a
     time (--next puts the entry before the other waiting ones). Follow with `agentbench queue` (where it is at) or `agentbench log`. --fg runs it now in the foreground,
     outside the queue (it still waits for a running bench).
+  - Nothing longer starts on a model before its smoke has fully run (improve/full smoke it first; a model or bench
+    that fails its smoke is skipped, the rest go on). A failed job or entry never stops the line: the next one starts.
   - One GPU job at a time; mini (Minimaton's assistant) is paused only while a step runs, and answers waiting requests
     between steps.
   - Finished work is never redone: any command can be stopped (`agentbench stop`) and started again.
@@ -31,7 +34,7 @@ BEHAVIOUR (read before running)
 
 FILES
   Practice: docs/bench-practice.md. Loop details: docs/fast-harness-loop.md.
-  Results: results/smoke-setup.json, results/auto-harness/REPORT.md, run folders under results/.
+  Results: results/smoke-setup.json, results/bench-smoke.json, results/auto-harness/REPORT.md, run folders under results/.
   Logs: results/pipeline.out, results/fast-loop.out, results/auto-harness.out, results/resume-benches.out.
 
 EXAMPLES
@@ -83,6 +86,9 @@ def status():
         for m, r in smoke.items():
             print(f"  {'ok  ' if r.get('ok') else 'FAIL'} {m}: load {r.get('load_s')} s, window {r.get('window')}, "
                   f"peak {r.get('peak_gb', '?')} GB, harness {r.get('harness', '-')}" + (f", error {r['error'][:80]}" if r.get('error') else ''))
+    if (RES / 'bench-smoke.json').exists():
+        print('\nSETUP SMOKE (one case of every bench)', flush=True)
+        subprocess.run([PY, 'results/bench_smoke.py', 'report'], cwd=ROOT)
     print('\nSCREEN AND ROUNDS (agentic tasks solved)', flush=True)
     subprocess.run([PY, 'results/fast_loop.py', 'report'], cwd=ROOT)
     st = RES / 'auto-harness/state.json'

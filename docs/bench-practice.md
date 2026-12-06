@@ -7,7 +7,7 @@ LLM agents alike), three levels:
 
 | Level | When | Command | What it runs | Time |
 |---|---|---|---|---|
-| 1. Smoke | every new model, by default | `agentbench smoke MODEL` | the smoke test, then the quick screen | ~1 h a model |
+| 1. Smoke | every new model, by default | `agentbench smoke MODEL` | the smoke test, the setup smoke of every bench, then the quick screen | ~1.5-2.5 h a model |
 | 2. Improve | only when asked | `agentbench improve MODEL` or `auto` | the harness auto-improvement loop | ~4-8 h |
 | 3. Full | only when asked | `agentbench full MODEL` or `auto` | every bench, uncapped, best mode | ~14 h (MLX) to ~24 h (Ollama) a model |
 
@@ -29,6 +29,14 @@ baseline to its held-out check: nothing else starts in the middle of it.
 **Smoke test** (`resume_benches.smoke`, results in `results/smoke-setup.json`): the model is on disk, its window is right,
 its server loads (time), it answers a known question with thinking off, and 2 GSM8K items pass through pi and agentbox
 as the benches run them; the peak memory is recorded. A model that fails gets no benches until its setup is fixed.
+
+**Setup smoke** (`results/bench_smoke.py`, results in `results/bench-smoke.json`; the owner, 2026-12-06: "I want to have
+the smoke bench fully run on every new model before we start any other benches, so we know if something is missing and
+we can fix it"): every bench of the full bench that the screen does not run (family expert, calendar, mini en and lang,
+agentic-v5/v6, and for Ollama models vision, music-code, media, Penpot) runs one short case, 10 minutes at most. It checks
+the setup, not the model: a wrong answer still counts as set up; a crash or error (a server down, a missing setting,
+tool or port) does not. The calendar case adds an event through the calendar skill, the case that would have caught the
+skill-settings bug of 2026-12-04 before a night of benches. `agentbench status` lists what is broken.
 
 **Quick screen** (`fast_loop.py screen`): the same sample for every model, so models compare: 8 coding tasks (2 of each of
 agentic-v1..v4, 3 at a time, thinking time capped), mini's family standard and hard suites, 20 general-v1 items. The
@@ -56,6 +64,14 @@ calendar, mini en and lang), agentic-v1..v6, general-v1 complete, and for Ollama
 music-code benches. Shortest jobs first. These are the numbers a model is ranked on.
 
 ## Rules every level follows
+
+- Nothing longer starts on a model before its smoke has fully run: `improve` and `full` first run the smoke of any model
+  not smoked yet (and `full` the setup smoke of every bench); a model whose smoke fails is skipped, the others go on.
+- A bench whose setup smoke failed is skipped for that model in the full bench (the rest run) until it is fixed and
+  smoked again.
+- A failure never stops the line: a failed job is followed by the next; after a failed job the model is checked again
+  (the smoke test), and if it no longer answers, the rest of its jobs wait for the next run while the other models'
+  jobs go on. A failed queue entry is followed by the next entry.
 
 - One GPU job at a time; a runner waits for another to finish (`pipeline.py` checks for running bench runners).
 - mini is paused only while a step runs; between steps it answers waiting requests first (up to 30 minutes).

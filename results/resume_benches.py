@@ -249,11 +249,19 @@ def main(J=None, smoke_models=None, name=None):
             J = jobs()
         else:   # given jobs: only for models that passed their smoke, shortest first
             ok = smoke_ok()
-            J = sorted([j for j in J if j['model'] in ok], key=lambda j: minutes(j['desc']))
+            import bench_smoke   # a bench whose setup smoke failed for a model is skipped for it (the rest run)
+            skip = [j for j in J if j['model'] in ok and j['desc'] in bench_smoke.broken(j['model'])]
+            if skip:
+                RQ.log('skipped, setup smoke failed (results/bench-smoke.json):', [(j['model'], j['desc']) for j in skip])
+            J = sorted([j for j in J if j['model'] in ok and j not in skip], key=lambda j: minutes(j['desc']))
         RQ.log('queue:', len(J), 'jobs, shortest first')
+        down = set()   # models found broken mid-run: the rest of their jobs wait for the next run
         for i, j in enumerate(J):
             if (ROOT / j['run'] / 'DONE').exists():
                 j['state'] = 'done'
+                continue
+            if j['model'] in down:
+                j['state'] = 'skipped'
                 continue
             yield_to_mini()
             stop = None
@@ -282,6 +290,17 @@ def main(J=None, smoke_models=None, name=None):
                 if stop:
                     stop()
                 RQ.pause(False)
+            if j.get('state') == 'failed':   # 2026-12-06: a broken setup must not fail every job after it, all night
+                RQ.pause(True)
+                try:
+                    chk = smoke_one(j['model'])
+                finally:
+                    RQ.pause(False)
+                if not chk['ok']:
+                    down.add(j['model'])
+                    RQ.log('model check failed after', j['desc'], '- skipping the rest of', j['model'], 'this run:', json.dumps(chk)[:300])
+                else:
+                    RQ.log('model check ok after the failure: the next job starts')
         subprocess.run([PY, 'general_bench.py', 'report'], cwd=ROOT)
         RQ.log(f'ROUND_{ROUND}_DONE')
     finally:

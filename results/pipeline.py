@@ -80,6 +80,20 @@ def main():
         return rc
     models = models_of(a[1])
     R.RQ.log('pipeline', a[0], models)
+    if a[0] in ('improve', 'full'):   # 2026-12-06: no longer run starts on a model before its smoke has fully run
+        import bench_smoke
+        for m in models:
+            prepare(m)
+        R.smoke(models)
+        bad = [m for m in models if m not in R.smoke_ok()]
+        if bad:
+            R.RQ.log('smoke failed, skipped:', bad)
+        models = [m for m in models if m not in bad]
+        if a[0] == 'full':
+            bench_smoke.run(models)
+        if not models:
+            R.RQ.log('PIPELINE_DONE', a[0], 'no model passed its smoke')
+            return 1
     if a[0] == 'smoke':
         for m in models:
             if m not in R.PLANNED:
@@ -89,7 +103,10 @@ def main():
         R.smoke(models)
         ok = [m for m in models if m in R.smoke_ok()]
         R.RQ.log('smoke passed:', ok, 'failed:', [m for m in models if m not in ok])
-        if ok:
+        if ok:   # every bench's setup, one short case each, before any longer run (2026-12-06)
+            import bench_smoke
+            bench_smoke.run(ok)
+            R.RQ.log('bench smoke:', {m: sorted(bench_smoke.broken(m)) or 'all set up' for m in ok})
             subprocess.run([PY, 'results/fast_loop.py', 'screen', '--models', ','.join(ok)], cwd=ROOT)
     elif a[0] == 'improve':
         subprocess.run([PY, 'results/auto_harness.py', '--models', ','.join(models)], cwd=ROOT)

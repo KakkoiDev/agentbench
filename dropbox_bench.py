@@ -342,7 +342,7 @@ def run_mini(args):
     mini.CURRENT['tools'] = args.tools_model or ''  # mini's own router picks the model per request
     mini.prepare_home()
     local_engines.add_providers(mini.PI_HOME / 'models.json')  # mlxlm/, mtplx/, ds4/... next to ollama/
-    CASES = cases.MINI_LANG if args.cases == 'lang' else cases.MINI
+    CASES = [c for c in (cases.MINI_LANG if args.cases == 'lang' else cases.MINI) if not args.only or c['id'] in args.only.split(',')]
 
     def one(c):
         folder = state / 'root' / 'files' / c['id'] if c.get('workspace') else state / 'scratch' / c['id']
@@ -707,6 +707,7 @@ def main():
     m.add_argument('--cases', choices=['en', 'lang'], default='en', help='lang: the Japanese and French requests')
     m.add_argument('--concurrency', type=int, default=1, help='requests in flight at once')
     m.add_argument('--tag', default='', help='results go to mini-TAG instead of mini')
+    m.add_argument('--only', help='comma-separated case ids')
     f = sub.add_parser('family', help='multi-step jobs in a made-up family folder')
     f.add_argument('--model', default='ollama/gemma4:e4b-mlx')
     f.add_argument('--tools-model')

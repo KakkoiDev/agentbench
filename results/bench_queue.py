@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / 'results'
 QUEUE = RES / 'queue.json'
 PY = str(ROOT / '.venv/bin/python')
-MINUTES = {'smoke': 60, 'improve': 360, 'script': 30}   # per model; full is counted from its jobs
+MINUTES = {'smoke': 120, 'improve': 360, 'script': 30}   # per model; full is counted from its jobs
 
 
 @contextmanager
@@ -134,7 +134,7 @@ def where():
     for f in ('fast-loop.out', 'resume-benches.out', 'auto-harness.out', 'pipeline.out'):
         p = RES / f
         if p.exists():
-            starts = [l for l in p.read_text(errors='replace').splitlines() if re.match(r'\d{4}-\d\d-\d\d \S+ (start|attempt|improver|smoke start|smoke: |waiting for the download|building|pipeline )', l)]
+            starts = [l for l in p.read_text(errors='replace').splitlines() if re.match(r'\d{4}-\d\d-\d\d \S+ (start|attempt|improver|smoke start|bench smoke start|smoke: |waiting for the download|building|pipeline )', l)]
             if starts:
                 lines.append((starts[-1][:19], f, starts[-1][20:160]))
     lines.sort()

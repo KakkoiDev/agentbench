@@ -59,9 +59,9 @@ def available_mib():
 
 def run(args):
     bench = BENCHES / args.bench
-    tasks = json.loads((bench / 'tasks.json').read_text())['tasks']
+    tasks = [t for t in json.loads((bench / 'tasks.json').read_text())['tasks'] if not args.only or t['id'] in args.only.split(',')]
     slug = args.model.replace(':', '-').replace('.', '-').replace('/', '-')
-    out = ROOT / 'results' / f'{args.bench}-{slug}-think-{args.think}'
+    out = ROOT / 'results' / (f'{args.bench}-{slug}-think-{args.think}' + (f'-{args.tag}' if args.tag else ''))
     out.mkdir(parents=True, exist_ok=True)
     remote = args.model.startswith('deepseek/')   # DeepSeek's hosted model through benches/deepseek_proxy.py (OpenAI format)
     caps = ['vision', 'thinking'] if remote else api('show', {'model': args.model}).get('capabilities', [])
@@ -172,6 +172,8 @@ def main():
     r.add_argument('--think', choices=['off', 'on'], default='off')
     r.add_argument('--timeout', type=int, default=600)
     r.add_argument('--unload', action='store_true')
+    r.add_argument('--only', default='', help='comma-separated item ids (the setup smoke runs one)')
+    r.add_argument('--tag', default='', help='results go to <bench>-<model>-think-<x>-TAG')
     p = sub.add_parser('report')
     p.add_argument('--runs', required=True, help='comma-separated <model-slug>-think-<off|on>')
     p.add_argument('--out', required=True)
