@@ -30,21 +30,35 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
 3. **Memory at long prompts** (`benches/general/kv_check.py`):
    - plain server: 12 GB idle, **24 GB at a 16k prompt, 26 GB at 96k**. Most of it is MLX's buffer cache and prefill
      scratch, not the KV cache.
-   - quantized KV cache (`--kv-bits 8|4`, TurboQuant 3.5): **does not run** on Inkling 2 in mlx-vlm 0.8.2 (the model's
-     attention reads `k.shape`, the quantized cache returns tuples: HTTP 500). Worth at most ~1-1.5 GB at 96k (4 global
-     layers x 8 KV heads x 128 x 2 x 2 bytes ~ 16 KB/token). Parked; a patch would dequantize on fetch.
+   - quantized KV cache (`--kv-bits 8|4`, TurboQuant 3.5): did not run on Inkling 2 in mlx-vlm 0.8.2 (the model's
+     attention reads `k.shape`, the quantized cache returns tuples: HTTP 500). Fixed by `variants/kvq_inkling.py` (cache
+     kept quantized, prefix dequantized per layer). Worth ~1-1.5 GB at 96k (4 global layers x 8 KV heads x 128 x 2 x 2
+     bytes ~ 16 KB/token); owner: "still a win". RESULT PENDING (queue #28).
+   - **prefix cache refused long prompts**: with APC on (default since 2026-12-06), mlx-vlm reserved 2x an estimate of
+     the request's cache as if every layer kept the whole prompt, and refused prompts from ~40k tokens ("cannot fit the
+     APC prefill memory budget even alone", HTTP 500). `variants/apc_reserve.py` caps the reserve at 4 GB; every Inkling
+     MLX server gets it (`local_engines.mlxvlm_variants`). The earlier full-bench runs predate APC-on (no such errors).
    - buffer-cache cap (`variants/cache_limit.py`, 2 GB) and a smaller prefill step (`--prefill-step-size 512`):
      RESULT PENDING (queue #18).
 4. **Speculative decoding** (`benches/general/spec_check.py`): the bundled DSpark drafter, `--draft-model <same folder>
    --draft-kind dflash --draft-block-size 4|5|8`. Others report a gain on code at short prompts and little or a loss at
-   long thinking prompts (acceptance ~2.3/7 at 33k tokens, temperature 1). Plain build: 30.5 tok/s writing new code
-   (t=1), 29.2 (t=0). RESULT PENDING (queue #15).
-   Next if it helps: `intuit/Inkling-2-Mini-dspark` (0.64 GB, retrained drafter, accept 4.36 vs 3.81 on H200), needs OK.
+   long thinking prompts (acceptance ~2.3/7 at 33k tokens, temperature 1). Result (results/spec-check.json), tok/s:
+
+   | | write t=1 | write t=0 | edit 16k t=1 | edit t=0 | think t=1 | think t=0 | real task |
+   |---|---|---|---|---|---|---|---|
+   | no drafter | 30.5 | 29.2 | 25.9 | 20.0 | 30.2 | 27.7 | 42 s |
+   | block 4 | 26.9 | 35.0 | 36.8 | 24.6 | 30.5 | 32.7 | 30 s |
+   | **block 5** | 32.9 | 35.1 | 39.1 | 23.1 | 31.4 | 34.8 | 31 s |
+   | block 8 | 33.3 | 25.2 | 31.7 | 18.5 | 33.5 | 26.7 | 54 s |
+
+   Block 5 wins overall (+8% writing, +51% on a long-prompt rewrite, real task 42 -> 31 s, all solved).
+   Next: `intuit/Inkling-2-Mini-dspark` (downloaded; retrained drafter, accept 4.36 vs 3.81 on H200) at blocks 4/5 (queue #21).
    Prompt-lookup (n-gram) drafting does not exist in mlx-vlm; it would suit code edits (much copied text).
 5. **GPU features**: M6 neural accelerators. MLX #4781 (small-row quantized matmul, helps drafter verification) is in
    0.32.5, which we run. #4802 (int8 path for affine quantized matmul, 1.34-1.52x on 8-bit matmuls) is merged but not
    released, and does not cover the MoE expert kernel (`gather_qmm`): for this model only the 8-bit attention/head
-   matmuls in prefill gain, est. <10-15%. Try when MLX releases it (or build MLX main).
+   matmuls in prefill gain, est. <10-15%. Owner: "can't we do it now?": MLX main built from source into a venv clone
+   (Xcode 27.2 + its Metal toolchain), compared with 0.32.5: `benches/general/mlx_main.py` (queue #25).
 6. **Better 3-bit weights** (quality: the v5 gap 5/15 vs 7/15):
    - Quality check first: `VisualInference/Inkling-2-Mini-MLX-4bit` (16.5 GB download) on the same benches tells whether
      the gap is the 3-bit rounding at all.
@@ -58,7 +72,7 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
    and the repo-explore bench (with/without graph).
 8. **Benches, easiest to hardest** once 1-7 settle: smoke (queue #17), then the full set on this model only.
 
-## Downloads that need the owner's OK
+## Downloads (owner 2026-12-07: "download all")
 
 | What | Size | Why |
 |---|---|---|
@@ -69,5 +83,7 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
 
 ## Log
 
+- 2026-12-07: drafter block 5 adopted candidate; KV-quant fix; APC long-prompt fix; MLX main build; all four downloads;
+  own q3mix GPTQ build pipeline (layers 20-23 4-bit, calibrated on code) being written.
 - 2026-12-06: full bench stopped (owner); MLX 3-bit chosen; KV check (quantized KV fails; memory is MLX's cache); spec
   check, memory check, smoke, build-mode bench queued.
