@@ -15,6 +15,13 @@ LOGS = ROOT / 'results' / 'engine-logs'
 E = ROOT / 'engines'
 OFFLINE = {'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1'}
 
+def mlxvlm_variants(m):
+    """The changes applied as an mlx-vlm model loads: fixes every Inkling build gets, then the model's own variants.
+    2026-12-07: variants/apc_reserve.py (the prefix cache refused prompts from ~40k tokens on Inkling 2)."""
+    fixes = ['benches/general/variants/apc_reserve.py'] if 'inkling' in Path(m['path']).name and os.environ.get('MLXVLM_APC', '1') == '1' else []
+    return fixes + list(m.get('variants', []))
+
+
 ENGINES = {   # engine -> port, the command that serves one model, and its environment and working folder
     # mlx-lm resolves a request's "model" as a path or a Hub repo: run it from models/mlx and name the model by its folder
     'mlxlm': dict(port=8091, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(ROOT / '.venv/bin/python'), '-m', 'mlx_lm', 'server', '--model',
@@ -52,8 +59,8 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     # A model with 'variants' runs through benches/general/serve_variant.py: the change is applied as the model loads.
     # 'python': another venv (2026-12-07: .venv-mlxmain, MLX built from main for the M6 int8 path, benches/general/mlx_main.py)
     'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [m.get('python') or str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python')]
-                   + ([str(ROOT / 'benches/general/serve_variant.py'), *[x for v in m['variants'] for x in ('--variant', str(ROOT / v))], '--']
-                      if m.get('variants') else ['-m', 'mlx_vlm.server'])
+                   + ([str(ROOT / 'benches/general/serve_variant.py'), *[x for v in mlxvlm_variants(m) for x in ('--variant', str(ROOT / v))], '--']
+                      if mlxvlm_variants(m) else ['-m', 'mlx_vlm.server'])
                    + ['--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
                       '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))] + m.get('args', []),
                    # prefix caching (2026-12-05): off by default in mlx-vlm, so every agent turn re-read the whole conversation
