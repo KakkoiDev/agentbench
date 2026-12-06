@@ -4,6 +4,9 @@ Owner, 2026-12-06: "Use mlx ... Let's just optimize inkling 3bit mlx as much as 
 reuse it on other models too." The 3-bit matters because it saves ~7-11 GB against the 4-bit and makes the model usable on
 smaller Macs. Then: max out every bench, from easiest to hardest.
 
+Order (owner, 2026-12-07): max out the 3-bit MLX first, then run the same checklist on the 4-bit MLX
+(VisualInference/Inkling-2-Mini-MLX-4bit, downloaded: models/mlx/inkling-2-mini-mlx-4bit).
+
 ## The model
 
 | | MLX 3-bit (this) | Ollama 3-bit (iq3) | 4-bit (nvfp4, Ollama MLX runner) |
