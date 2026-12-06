@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = 'mlxvlm/inkling-2-mini-mlx-3bit'
 VARIANTS = sys.argv[1:] or [BASE, BASE + '-kv8', BASE + '-kv4', BASE + '-kvtq35']
-SIZES = [16_000, 48_000, 96_000]   # prompt tokens (about 3.6 characters a token for this code)
+SIZES = [16_000, 48_000, 96_000]   # prompt tokens (about 2.7 characters a token for this code: measured 2026-12-06)
 DEPTHS = [0.1, 0.5, 0.9]
 OUT = ROOT / 'results/kv-check.json'
 sys.path.insert(0, str(ROOT / 'benches'))
@@ -42,7 +42,7 @@ def needle(k):
 
 
 def prompt(size, depth, k):
-    hay = corpus(int(size * 3.6))
+    hay = corpus(int(size * 2.7))
     cut = hay.rfind('\n', 0, int(len(hay) * depth)) + 1
     return hay[:cut] + needle(k) + '\n' + hay[cut:] + f'\n\nIn the code above, what is the value of DEPLOY_CODENAME_{k}? Answer with the value only.'
 
@@ -116,7 +116,7 @@ def measure(model):
             print(model, size, res['sizes'][size]['recall'], '/', len(rows), 'peak', res['sizes'][size]['peak_gb'], 'GB', flush=True)
         # writing speed at 16k: a long answer after a long prompt
         start = log.stat().st_size
-        answer, usage, wall = chat(model, corpus(int(16_000 * 3.6)) + '\n\nExplain, in detail, what each file above does.', 400)
+        answer, usage, wall = chat(model, corpus(int(16_000 * 2.7)) + '\n\nExplain, in detail, what each file above does.', 400)
         pre = sum(p['seconds'] for p in prefill_s(log, start))
         res['decode_tok_s'] = round((usage.get('completion_tokens') or 0) / max(0.1, wall - pre), 1)
     finally:

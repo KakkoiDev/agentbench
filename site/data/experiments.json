@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-11-03",
+ "generated": "2026-12-03",
  "scoreboard": {
   "target_tok_s": 5.0,
   "best_exact": {
@@ -1512,7 +1512,7 @@
    "usable": true,
    "everyday": true,
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/published-results/glm-bench-v1/review.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/published-results/glm-bench-v1/review.md"
    ],
    "metrics": {
     "measured": true,
@@ -1699,8 +1699,8 @@
    "tradeoffs": "Answers are short; ask for detail when needed. Generation speed (tok/s) is unchanged: the gain is fewer tokens.",
    "verdict": "improves",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/published-results/glm-bench-v1/report.md",
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/published-results/glm-bench-v1/review.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/published-results/glm-bench-v1/report.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/published-results/glm-bench-v1/review.md"
    ],
    "metrics": {
     "measured": false
@@ -2302,7 +2302,7 @@
    "tradeoffs": "Config files only; nothing measured.",
    "verdict": "confirmed",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b",
     "https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/config.json",
     "https://huggingface.co/Qwen/Qwen3.6-35B-A3B/blob/main/config.json"
@@ -2328,7 +2328,7 @@
    "tradeoffs": "",
    "verdict": "measured",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2365,7 +2365,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2387,7 +2387,7 @@
    "tradeoffs": "Full residency must be verified; skip unsafe capacities on this 32 GB machine. CPU results must not be presented as Metal.",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2409,7 +2409,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2431,7 +2431,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2453,7 +2453,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/13-small-models.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/13-small-models.md",
     "https://artificialanalysis.ai/models/comparisons/qwen3-8-27b-vs-qwen3-6-35b-a3b"
    ],
    "metrics": {
@@ -2495,7 +2495,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2544,7 +2544,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2592,7 +2592,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2644,7 +2644,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md",
     "https://github.com/JustVugg/colibri/blob/main/docs/env-vars.md"
    ],
    "plan": {
@@ -2694,7 +2694,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2744,7 +2744,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "code",
@@ -2791,7 +2791,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2838,7 +2838,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2886,7 +2886,7 @@
    "conclusion": "",
    "tradeoffs": "",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -2934,7 +2934,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "metrics": {
     "measured": false
@@ -2955,7 +2955,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "metrics": {
     "measured": false
@@ -2976,7 +2976,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "metrics": {
     "measured": false
@@ -2997,7 +2997,7 @@
    "tradeoffs": "",
    "verdict": "not run",
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/19-next-speed-experiments.md"
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/19-next-speed-experiments.md"
    ],
    "plan": {
     "prompt": "sky",
@@ -3065,10 +3065,10 @@
     "compare_with": "gemma4-e4b-ollama and qwen38-27b-ollama (quality and single-request speed), and Ollama with OLLAMA_NUM_PARALLEL for the same N if time allows"
    },
    "sources": [
-    "https://github.com/KakkoiDev/colibri-poc/blob/main/docs/09-two-track-experiments.md",
+    "https://github.com/KakkoiDev/agentbench/blob/main/docs/09-two-track-experiments.md",
     "https://huggingface.co/allenai/OLMoE-1B-7B-0125",
     "https://github.com/ml-explore/mlx-lm",
-    "https://github.com/KakkoiDev/colibri-poc/tree/main/published-results/olmoe-concurrency-20261022"
+    "https://github.com/KakkoiDev/agentbench/tree/main/published-results/olmoe-concurrency-20261022"
    ],
    "metrics": {
     "measured": true,
@@ -3467,6 +3467,178 @@
    "verdict": "not run",
    "sources": [
     "https://github.com/beamivalice/sushi/releases"
+   ],
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "baseline-e479104a",
+   "title": "Baseline Colibri v2.2.0 (e479104a)",
+   "category": "build",
+   "change": "Colibri v2.2.0 (e479104a), best exact settings, PIN_GB=0",
+   "hypothesis": "v2.2.0 (2026-11-21) is 990 commits past v2.1.0, mostly CUDA/Vulkan. For our Metal GLM path it changes colibri.c (+259 lines: autopin floor, load checks, env registry), backend_metal.mm (+86, mostly Inkling/qwen36), and macOS available-memory accounting (#2785: free + file-backed + purgeable), which feeds the RAM guard. No rANS loader, no GLM Metal kernel work. Expect no speed change; check for regressions and whether the guard behaves differently at --ram 18.",
+   "ref": "r2-p0-sky-exact",
+   "runs": [],
+   "lossy": false,
+   "date": "2026-12-01",
+   "conclusion": "Planned: machine busy at scan time (another benchmark held .bench.lock, 3.2 GB free). Runs with `glm_lab.py run-planned baseline-e479104a` or `make glm-quiet` (builds the clone under engines/ first).",
+   "tradeoffs": "",
+   "verdict": "not run",
+   "sources": [
+    "https://github.com/JustVugg/colibri/releases/tag/v2.2.0",
+    "https://github.com/JustVugg/colibri/blob/main/CHANGELOG.md"
+   ],
+   "plan": {
+    "prompt": "sky",
+    "ngen": 24,
+    "env": {
+     "PIN_GB": "0"
+    },
+    "ref": "r2-p0-sky-exact",
+    "coli_dir": "engines/colibri-e479104a",
+    "build": {
+     "ref": "e479104a"
+    }
+   },
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "everyday-skip030-e479104a",
+   "title": "Everyday skip 0.3 on Colibri v2.2.0",
+   "category": "build",
+   "change": "Colibri v2.2.0 (e479104a), PIN_GB=0 DEGRADE_ZERO=1 DEGRADE_TAU=0.30",
+   "hypothesis": "The owner's everyday setting. v2.1.0 gave 0.98-1.01 tok/s vs 0.92 on v2.0.0 (+8%, under the noise bar). Check v2.2.0 keeps or extends that before recommending an upgrade.",
+   "ref": "r2-k-sky-skip030-t12",
+   "runs": [],
+   "lossy": true,
+   "date": "2026-12-01",
+   "conclusion": "Planned: machine busy at scan time. Runs after baseline-e479104a.",
+   "tradeoffs": "Changes output (lossy).",
+   "verdict": "not run",
+   "sources": [
+    "https://github.com/JustVugg/colibri/releases/tag/v2.2.0",
+    "https://github.com/JustVugg/colibri/blob/main/CHANGELOG.md"
+   ],
+   "plan": {
+    "prompt": "sky",
+    "ngen": 48,
+    "env": {
+     "PIN_GB": "0",
+     "DEGRADE_ZERO": "1",
+     "DEGRADE_TAU": "0.30"
+    },
+    "ref": "r2-k-sky-skip030-t12",
+    "coli_dir": "engines/colibri-e479104a",
+    "build": {
+     "ref": "e479104a"
+    }
+   },
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "stack-skip050-e479104a",
+   "title": "Skip < 0.5 stack on Colibri v2.2.0",
+   "category": "build",
+   "change": "Colibri v2.2.0 (e479104a), PIN_GB=0 DEGRADE_ZERO=1 DEGRADE_TAU=0.50",
+   "hypothesis": "Best usable lossy setting (1.91 tok/s on v2.0.0 and v2.1.0). Lossy runs are compute-bound, so any CPU-side change in v2.2.0 shows here first.",
+   "ref": "r2-k-sky-skip050-t12",
+   "runs": [],
+   "lossy": true,
+   "date": "2026-12-01",
+   "conclusion": "Planned: machine busy at scan time. Runs after baseline-e479104a.",
+   "tradeoffs": "Changes output (lossy).",
+   "verdict": "not run",
+   "sources": [
+    "https://github.com/JustVugg/colibri/releases/tag/v2.2.0",
+    "https://github.com/JustVugg/colibri/blob/main/CHANGELOG.md"
+   ],
+   "plan": {
+    "prompt": "sky",
+    "ngen": 48,
+    "env": {
+     "PIN_GB": "0",
+     "DEGRADE_ZERO": "1",
+     "DEGRADE_TAU": "0.50"
+    },
+    "ref": "r2-k-sky-skip050-t12",
+    "coli_dir": "engines/colibri-e479104a",
+    "build": {
+     "ref": "e479104a"
+    }
+   },
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "lossy-draft-verify",
+   "title": "Skip mode as drafter, exact mode as verifier (self-speculation)",
+   "category": "lossy-routing",
+   "change": "Step 1 (measurement, clone patch): log the routed expert set per layer per token on the sky prompt (exact, 48 tokens) and compute the union over windows of k=2,3,4 tokens vs k x 8. Step 2 (engine patch in a clone): draft k tokens with DEGRADE_ZERO=1 DEGRADE_TAU=0.5, verify them in one exact forward pass, accept the longest matching prefix.",
+   "hypothesis": "CCAMoE (arXiv 2611.28550) drafts with cached experts only. Our skip < 0.5 mode reads ~16% of missed experts and runs at 1.9 tok/s; exact verify of k tokens reads the union of their experts. If consecutive tokens share experts (union << k x 8) and acceptance is high, exact output could get faster than 0.44 tok/s while staying identical. If the union is near k x 8, it cannot help on an SSD-bound run: step 1 decides.",
+   "ref": "r2-p0-sky-exact",
+   "runs": [],
+   "lossy": false,
+   "date": "2026-12-01",
+   "conclusion": "Planned: needs an engine patch in a clone under engines/ (step 1 is a logging patch, about an hour of work, then one run). Not run in the scheduled scan: code change beyond settings, and the machine was busy.",
+   "tradeoffs": "Output identical if verification is exact; extra code to maintain outside upstream.",
+   "verdict": "not run",
+   "sources": [
+    "https://arxiv.org/abs/2611.28550",
+    "https://arxiv.org/abs/2611.15842"
+   ],
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "bitplane-experts",
+   "title": "Bitplane experts: read low-weight experts at fewer bits instead of skipping them",
+   "category": "model-format",
+   "change": "Repack int4 experts as bitplanes (2 high planes + 2 low planes stored apart per expert) in a test container; engine patch in a clone reads only the high planes for experts whose routing weight is below tau, all planes otherwise. Compare with DEGRADE_TAU at equal bytes per token.",
+   "hypothesis": "PagedMoE (arXiv 2611.03173) reports a ~2.5-bit average close to int4 on GLM-5.2 by choosing precision per expert per token. Reading low-weight experts at 2 bits instead of dropping them should give skip-0.5-like byte savings with better quality, and at a lower tau a speed gain over exact without big quality loss.",
+   "ref": "r2-k-sky-skip050-t12",
+   "runs": [],
+   "lossy": true,
+   "date": "2026-12-01",
+   "conclusion": "Planned: needs a full-text read of PagedMoE for the layout, a repack tool (~419 GB rewrite or a subset of layers), and Metal kernels for 2-bit planes. Owner decision: disk space and effort; quality bench required.",
+   "tradeoffs": "Lossy; a second copy of the model on disk while testing.",
+   "verdict": "not run",
+   "sources": [
+    "https://arxiv.org/abs/2611.03173",
+    "https://arxiv.org/abs/2611.01704",
+    "https://arxiv.org/abs/2611.37751"
+   ],
+   "metrics": {
+    "measured": false
+   },
+   "effects": []
+  },
+  {
+   "id": "e8-iq3-glm52",
+   "title": "GLM-5.2 Colibri E8/IQ3 container (3.06 bpw, -33% bytes)",
+   "category": "model-format",
+   "change": "Download mastouri/GLM-5.2-colibri-E8-IQ3-with-int8-mtp (~289 GB) to ~/colibri-models/glm-5.2-e8iq3; run the best exact settings, then the skip 0.3 and 0.5 stacks; check `[PROF]` that E8/IQ3 blocks run on Metal, not the CPU.",
+   "hypothesis": "33% fewer expert bytes than int4 should give up to ~1.4x on SSD-bound exact runs if E8/IQ3 decode stays on the GPU. The card reports 22-33% faster disk-streaming with no measurable loss. It is GLM-5.2, not 5.3: needs its own references and the quality bench.",
+   "ref": null,
+   "runs": [],
+   "lossy": true,
+   "date": "2026-12-01",
+   "conclusion": "Planned: needs a ~289 GB download (owner OK) and free disk space. First check whether Colibri's Metal backend has E8/IQ3 kernels (unverified); if it falls back to the CPU it will likely be slower, like the GGUF path.",
+   "tradeoffs": "Different model version (GLM-5.2); lossy vs int4; disk space.",
+   "verdict": "not run",
+   "sources": [
+    "https://huggingface.co/mastouri/GLM-5.2-colibri-E8-IQ3-with-int8-mtp"
    ],
    "metrics": {
     "measured": false
