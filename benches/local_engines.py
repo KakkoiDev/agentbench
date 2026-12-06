@@ -99,6 +99,13 @@ MODELS = {
                                                  args=['--prefill-step-size', '512']),
     'mlxvlm/inkling-2-mini-mlx-3bit-lean': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-lean'), reasoning=True, ctx=131072,
                                                 variants=['benches/general/variants/cache_limit.py'], args=['--prefill-step-size', '512']),
+    # 2026-12-07: the retrained DSpark drafter (intuit/Inkling-2-Mini-dspark, same format; accept 4.36 vs 3.81 reported).
+    # Bundled drafter results (results/spec-check.json): block 5 best (writing 30.5 -> 32.9 tok/s, a long-prompt rewrite
+    # 25.9 -> 39.1, the real task 42 -> 31 s).
+    'mlxvlm/inkling-2-mini-mlx-3bit-idspark4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-idspark4'), reasoning=True, ctx=131072,
+                                                    args=['--draft-model', str(M / 'drafters/inkling-2-mini-dspark-intuit'), '--draft-kind', 'dflash', '--draft-block-size', '4']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-idspark5': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-idspark5'), reasoning=True, ctx=131072,
+                                                    args=['--draft-model', str(M / 'drafters/inkling-2-mini-dspark-intuit'), '--draft-kind', 'dflash', '--draft-block-size', '5']),
     # 2026-12-07: the same model on MLX built from main (int8 NAX path for 8-bit quantized matmuls on the M6, #4802; the
     # 3-bit expert kernel is not covered), in a clone of the venv: benches/general/mlx_main.py
     'mlxvlm/inkling-2-mini-mlx-3bit-mlxmain': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-mlxmain'), reasoning=True, ctx=131072,
