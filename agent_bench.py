@@ -143,7 +143,7 @@ def summarize(events_path):
 def diff(task, workspace):
     out = []
     names = set(task['files']) | {str(p.relative_to(workspace)) for p in Path(workspace).rglob('*')
-                                  if p.is_file() and '__pycache__' not in p.parts}
+                                  if p.is_file() and '__pycache__' not in p.parts and '.agentbox' not in p.parts}   # .agentbox: agentbox build's own files
     for rel in sorted(names):
         given, p = task['files'].get(rel, ''), Path(workspace, rel)
         if isinstance(given, bytes) or (p.exists() and b'\0' in p.read_bytes()[:8192]):   # 2026-12-01: media-v2 PNG inputs crashed this
@@ -256,6 +256,11 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
            '-D', f'HOME={Path.home()}', '-D', f'REPO={ROOT}', 'pi', '-p', '--model', model, '--thinking', args.thinking, '--offline',
            '--no-session', '--no-approve', '--no-context-files', '--no-extensions', '--no-skills',
            '--no-prompt-templates', *[x for e in exts for x in ('-e', e)], *(['--append-system-prompt', '\n\n'.join(x for x in (TERSE if args.terse else None, getattr(args, 'harness_prompt', None)) if x)] if args.terse or getattr(args, 'harness_prompt', None) else []), '--mode', 'json', (instruction or task['instruction']) + SUFFIX]
+    if args.harness == 'agentbox-build':   # the build driver (copied with agentbox's package) runs pi once per step, in the same sandbox
+        comp = next(e for e in exts if e.endswith('codex-compaction/index.ts'))
+        i = cmd.index('pi')
+        cmd = [*cmd[:i], 'node', str(Path(comp).parents[2] / 'lib' / 'build-main.mjs'), '--', *cmd[i:-3]]   # without --mode json PROMPT
+        extra_env = {**(extra_env or {}), 'AGENTBOX_BUILD_REQUEST': (instruction or task['instruction']) + SUFFIX}
     # 2026-11-30: a bench's tools may need settings from outside the sandbox (penpot-v1: Penpot's MCP address and key): ENV in tasks.py
     env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **{k: v.replace('{tmp}', str(run_tmp(key))) for k, v in getattr(T, 'ENV', {}).items()}, **(extra_env or {}))   # {tmp}: the run's own temp folder (aider-polyglot's Go caches)
     if exts:  # the extensions' own logs of what they did, kept with the run (written where the sandbox allows)
@@ -440,11 +445,13 @@ def run(args):
             sys.exit(msg)
         print('WARNING: ' + msg, flush=True)
     harness = None
-    if args.harness == 'agentbox':   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
+    if args.harness in ('agentbox', 'agentbox-build'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
         cmd = ['agentbox', 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
         harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
+        if args.harness == 'agentbox-build':   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)
+            args.extension = ','.join([args.extension, harness['build']['compaction']])
     # benches/prompt-log last, after every rule-adding extension: it writes the final system prompt per task
     args.extension = ','.join([e for e in args.extension.split(',') if e] + [str(ROOT / 'benches' / 'prompt-log' / 'index.ts')])
     meta = out_dir / 'meta.json'
@@ -582,7 +589,7 @@ def main():
     r.add_argument('--escalate-model', default='', help='another pi model (e.g. ollama/qwen3.8:27b-mlx) for one more run when visible tests still fail')
     r.add_argument('--pair', action='store_true', help='two runs at once, then each sees the other\'s changes and test result and revises its own (2 rounds)')
     r.add_argument('--mode', choices=['timed', 'best'], default='timed', help='best: each model\'s best possible result: --timeout is a safety cap (give hours), never shorter than a task\'s own limit')
-    r.add_argument('--harness', choices=['bare', 'agentbox'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
+    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
     r.add_argument('--check', action='store_true', help='dry run: the tasks, a time estimate from earlier runs and the doctor\'s findings; no model call (2026-11-30)')
     r.add_argument('--skip-doctor', action='store_true', help='run even when bench_ops.doctor finds a blocker')
     r.add_argument('--extension', default='', help='pi extensions to load for the run, comma-separated, e.g. ~/Code/pi-core/local-model-guard/index.ts')
