@@ -52,7 +52,8 @@ def pi_home(ollama_url=''):
         cfg = json.loads((home / 'models.json').read_text())
         cfg['providers']['ollama']['baseUrl'] = ollama_url.rstrip('/') + '/v1'
         write_atomic(home / 'models.json', json.dumps(cfg, indent=2))
-    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header'}))
+    # pi gives up on a model after 5 min without a byte; a long prompt read on this Mac can take longer (2026-12-04)
+    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header', 'httpIdleTimeoutMs': 1800000}))
     sync_context_windows(home / 'models.json', ollama_url or 'http://127.0.0.1:11434')
     return home
 
@@ -172,10 +173,20 @@ def run_sandbox(home, model, key, base=None):
     # 2026-11-25: /tmp is shared with every other run and with this Mac's other tools (DeepSeek's react rerun found and read
     # an earlier run's /tmp/react.py; Claude sessions keep their scratch there). Each run gets its own temp folder (TMPDIR)
     # and the rest of /tmp and /var/folders is closed, for reading and writing.
+    # 2026-12-06: closing all of /tmp failed ~30 full-bench tasks' own checks (`cat > /tmp/check.py`, `cd /tmp && mkdir t`:
+    # "Operation not permitted"), which a person's Mac never does. Now /tmp is open, except what was in it when the run
+    # started (earlier runs' files, other tools' folders): those stay closed, and what the run leaves there is moved into
+    # its task folder afterwards (tmp_sweep).
     tmp = run_tmp(key)
+    TMP_BEFORE[key] = (time.time(), set(os.listdir('/private/tmp')))
+    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    closed = '\n'.join(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))'
+                       for n in sorted(TMP_BEFORE[key][1]))
     text += f'''
-(deny file-read* file-write* (subpath "/private/tmp") (subpath "/private/var/folders"))
-(allow file-read-metadata (literal "/private/tmp") (literal "/tmp") (literal "/private/var/folders"))
+(deny file-read* file-write* (subpath "/private/var/folders"))
+(allow file-read-metadata (literal "/private/var/folders"))
+(allow file-read* file-write* (subpath "/private/tmp") (literal "/tmp"))
+{closed}
 (allow file-read* file-write* (subpath "{tmp}"))
 (allow file-read* file-write* (subpath "{os.path.realpath(subprocess.run(['getconf', 'DARWIN_USER_CACHE_DIR'], capture_output=True, text=True).stdout.strip()).rstrip('/')}"))
 '''   # node will not start without the per-user cache folder
@@ -196,6 +207,32 @@ def run_conditions(args, harness):
     return dict(mode=args.mode, time_limit_s=args.timeout, thinking_asked=args.thinking,
                 harness=(f"agentbox {harness['version']} ({', '.join(e['part'] for e in harness['extensions'])})" if harness
                          else 'bare pi' + (' + ' + args.extension if args.extension else '')))
+
+
+TMP_BEFORE = {}   # key -> (start time, names in /private/tmp when the run started)
+
+
+def tmp_sweep(key, tdir):
+    """Move what this run left in /tmp into its task folder (tmp-files/), so the next run cannot read it. Only entries that
+    are new since the run started and that pi's own log names (other programs' new files are never touched), and only when
+    no other agent_bench runs at the same time (its new files would look the same)."""
+    start, before = TMP_BEFORE.pop(key, (None, None))
+    if start is None:
+        return
+    others = [l for l in subprocess.run(['pgrep', '-f', 'agent_bench.py run'], capture_output=True, text=True).stdout.split()
+              if int(l) != os.getpid()]
+    if others:
+        return
+    log = (tdir / 'pi.jsonl').read_text(errors='replace') if (tdir / 'pi.jsonl').exists() else ''
+    for n in set(os.listdir('/private/tmp')) - before:
+        f = Path('/private/tmp') / n
+        try:
+            if (('/tmp/' + n) in log or (len(n) >= 3 and n in log)) and f.lstat().st_ctime >= start - 1 and not f.is_symlink() and (f.is_file() or f.is_dir()) \
+                    and f.lstat().st_uid == os.getuid():
+                (tdir / 'tmp-files').mkdir(exist_ok=True)
+                shutil.move(str(f), str(tdir / 'tmp-files' / n))
+        except OSError:
+            pass
 
 
 def run_tmp(key):
@@ -254,6 +291,7 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
         # a harness error, not the model's: stop the run rather than score it (and leave no result.json, so a rerun redoes it)
         sys.exit(f'pi could not start ({err.strip().splitlines()[0][:300]}); stopping the run')
     wall = time.time() - t0
+    tmp_sweep(key, tdir)
     vis_ok, vis_out = T.run_visible(ws)
     passed, total, hid_out = T.run_hidden(task, ws)
     (tdir / 'visible.txt').write_text(vis_out)

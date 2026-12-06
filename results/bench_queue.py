@@ -35,10 +35,13 @@ def estimate(e):
     models = e['models'].split(',')
     if e['what'] == 'script':
         return MINUTES['script']
-    if e['what'] == 'full' and e['models'] != 'auto':
+    if e['what'] == 'full':
         sys.path.insert(0, str(RES))
         import resume_benches as R
-        return sum(R.minutes(j['desc']) for m in models for j in R.full_jobs(m))
+        if e['models'] == 'auto':   # the models pipeline.py picks for auto
+            import pipeline
+            models = pipeline.models_of('auto')
+        return sum(R.minutes(j['desc']) for m in models for j in R.full_jobs(m) if not (ROOT / j['run'] / 'DONE').exists())   # finished jobs are skipped
     return MINUTES.get(e['what'], 600) * (2 if e['models'] == 'auto' else len(models))
 
 
@@ -164,7 +167,7 @@ def listing():
     t = 0
     for e in run:
         el = (time.time() - e.get('started_t', time.time())) / 60
-        left = max(0, e.get('estimate_min', estimate(e)) - el)
+        left = estimate(e) if e['what'] == 'full' else max(0, e.get('estimate_min', estimate(e)) - el)   # full: the jobs not done yet
         t = left
         print(f"RUNNING #{e['id']} {e['what']} {e['models']}: {el:.0f} min so far, ~{left:.0f} min left")
         for l in where():

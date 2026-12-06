@@ -56,9 +56,8 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
                    + ['--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
                       '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))] + m.get('args', []),
                    # prefix caching (2026-12-05): off by default in mlx-vlm, so every agent turn re-read the whole conversation
-                   # (cached_tokens=0; Ollama reused ~17k tokens a task). MLXVLM_APC=1 turns it on (in memory, no disk tier)
-                   # until benches/general/apc_check.py has shown it faster with the same answers; then it becomes the default.
-                   env=dict(OFFLINE, **({'APC_ENABLED': '1', 'APC_DISK_ENABLED': '0'} if os.environ.get('MLXVLM_APC') == '1' else {}))),
+                   # (cached_tokens=0; Ollama reused ~17k tokens a task). on by default since 2026-12-06 (results/apc-check.json: same answers, prefill 79.5 s -> 17.7 s), in memory, no disk tier; MLXVLM_APC=0 turns it off
+                   env=dict(OFFLINE, **({'APC_ENABLED': '1', 'APC_DISK_ENABLED': '0'} if os.environ.get('MLXVLM_APC', '1') == '1' else {}))),
     # Inkling 2 Mini with its experts streamed from the SSD (benches/expert-stream/serve.py, the mlx-lm Inkling 2 port's venv).
     'stream': dict(port=8097, cmd=lambda m: [str(Path.home() / 'Code/mlx-lm-inkling2/.venv/bin/python'),
                                              str(ROOT / 'benches/expert-stream/serve.py'), '--port', '8097',

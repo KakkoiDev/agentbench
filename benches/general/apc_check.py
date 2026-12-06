@@ -23,9 +23,7 @@ TURNS = ['Summarize what this script does in two sentences.', 'Which function de
 
 
 def serve(apc):
-    os.environ.pop('MLXVLM_APC', None)
-    if apc:
-        os.environ['MLXVLM_APC'] = '1'
+    os.environ['MLXVLM_APC'] = '1' if apc else '0'   # on is the default since 2026-12-06: off must be asked for
     for k in [k for k in sys.modules if k == 'local_engines']:
         del sys.modules[k]
     sys.path.insert(0, str(ROOT / 'benches'))

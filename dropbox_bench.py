@@ -305,6 +305,9 @@ def keep_case(d, case_id, mini, job, folder):
         (out / 'prompt.txt').write_text(f"could not rebuild the prompt: {e}\n")
 
 
+EMPTY = 'empty reply: nothing reached the person'
+
+
 def grade(check, reply, folder, silent_token):
     reply = plain(reply)
     silent = reply.strip().strip('`').strip() == silent_token or reply.strip().endswith(silent_token)
@@ -313,6 +316,8 @@ def grade(check, reply, folder, silent_token):
         why.append('answered but should stay silent')
     if check.get('silent') is False and silent:
         why.append('stayed silent but should answer')
+    if not check.get('silent') and not reply.strip():
+        why.append(EMPTY)   # nothing reached the person (2026-12-06: a reply-less case could pass on its files alone)
     if not silent:
         for rx in check.get('has', []):
             if not re.search(rx, reply, re.I):
@@ -413,8 +418,12 @@ def run_family(args):
             if err:  # what it did before the error still counts, so a timeout keeps its finished steps
                 steps = steps if any(ok for _, ok in steps) else [(st, False) for st, _ in steps]
             why = (['error: ' + err] if err else []) + [st for st, ok in steps if not ok]
+            if not err and not reply.strip():
+                why.append(EMPTY)   # the finished steps still count as points; the job is not done for the person
         else:
             why = ['error: ' + err] if err else task['check'](folder, reply)
+            if not err and not reply.strip():
+                why = [EMPTY, *why]
             changed = family.untouched(folder, task)
             if changed:
                 why.append('changed files it should not: ' + ', '.join(changed[:5]))
@@ -574,6 +583,8 @@ def run_calendar(args):
                 why.append('answered but should stay silent')
             if not c.get('silent') and silent:
                 why.append('stayed silent but should answer')
+            if not c.get('silent') and not reply.strip():
+                why.append(EMPTY)
             try:
                 why += c['check'](cal, reply)
             except Exception as e:
