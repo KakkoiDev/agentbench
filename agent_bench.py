@@ -141,6 +141,8 @@ def summarize(events_path):
 
 
 def diff(task, workspace):
+    if hasattr(T, 'diff'):   # 2026-12-06: repo-explore's workspace is a whole repository; its bench says what changed
+        return T.diff(task, workspace)
     out = []
     names = set(task['files']) | {str(p.relative_to(workspace)) for p in Path(workspace).rglob('*')
                                   if p.is_file() and '__pycache__' not in p.parts and '.agentbox' not in p.parts}   # .agentbox: agentbox build's own files
@@ -445,13 +447,15 @@ def run(args):
             sys.exit(msg)
         print('WARNING: ' + msg, flush=True)
     harness = None
-    if args.harness in ('agentbox', 'agentbox-build'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
+    if args.harness in ('agentbox', 'agentbox-build', 'agentbox-graph'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
         cmd = ['agentbox', 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
         harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
         if args.harness == 'agentbox-build':   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)
             args.extension = ','.join([args.extension, harness['build']['compaction']])
+        if args.harness == 'agentbox-graph':   # 2026-12-06: the same, plus the code-graph tools (graphify: code_explain/query/path)
+            args.extension = ','.join([args.extension, harness['tools']['repo-graph']])
     # benches/prompt-log last, after every rule-adding extension: it writes the final system prompt per task
     args.extension = ','.join([e for e in args.extension.split(',') if e] + [str(ROOT / 'benches' / 'prompt-log' / 'index.ts')])
     meta = out_dir / 'meta.json'
@@ -589,7 +593,7 @@ def main():
     r.add_argument('--escalate-model', default='', help='another pi model (e.g. ollama/qwen3.8:27b-mlx) for one more run when visible tests still fail')
     r.add_argument('--pair', action='store_true', help='two runs at once, then each sees the other\'s changes and test result and revises its own (2 rounds)')
     r.add_argument('--mode', choices=['timed', 'best'], default='timed', help='best: each model\'s best possible result: --timeout is a safety cap (give hours), never shorter than a task\'s own limit')
-    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
+    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build', 'agentbox-graph'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
     r.add_argument('--check', action='store_true', help='dry run: the tasks, a time estimate from earlier runs and the doctor\'s findings; no model call (2026-11-30)')
     r.add_argument('--skip-doctor', action='store_true', help='run even when bench_ops.doctor finds a blocker')
     r.add_argument('--extension', default='', help='pi extensions to load for the run, comma-separated, e.g. ~/Code/pi-core/local-model-guard/index.ts')
