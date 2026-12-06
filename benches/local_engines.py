@@ -86,6 +86,14 @@ MODELS = {
                                                args=['--kv-bits', '4', '--kv-quant-scheme', 'uniform']),
     'mlxvlm/inkling-2-mini-mlx-3bit-kvtq35': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kvtq35'), reasoning=True, ctx=131072,
                                                   args=['--kv-bits', '3.5', '--kv-quant-scheme', 'turboquant']),
+    # 2026-12-06: speculative decoding with the DSpark drafter bundled in the same folder (mtp.safetensors, 0.64 GB; mlx-vlm
+    # drafters/inkling2_dspark, run as dflash), N tokens drafted a round; benches/general/spec_check.py
+    'mlxvlm/inkling-2-mini-mlx-3bit-dspark4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark4'), reasoning=True, ctx=131072,
+                                                   args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '4']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-dspark5': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark5'), reasoning=True, ctx=131072,
+                                                   args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '5']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-dspark8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark8'), reasoning=True, ctx=131072,
+                                                   args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '8']),
     'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
                                                  variants=['benches/general/variants/steer.py']),
     # 2026-12-04: Qwen4 35B-A3B (mlx-community 4-bit, text only) with its 11.5 GB n-gram table read from disk (mlx-vlm's
