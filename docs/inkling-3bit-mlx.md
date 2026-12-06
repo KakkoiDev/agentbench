@@ -41,8 +41,17 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
      the request's cache as if every layer kept the whole prompt, and refused prompts from ~40k tokens ("cannot fit the
      APC prefill memory budget even alone", HTTP 500). `variants/apc_reserve.py` caps the reserve at 4 GB; every Inkling
      MLX server gets it (`local_engines.mlxvlm_variants`). The earlier full-bench runs predate APC-on (no such errors).
-   - buffer-cache cap (`variants/cache_limit.py`, 2 GB) and a smaller prefill step (`--prefill-step-size 512`):
-     RESULT PENDING (queue #18).
+   - **smaller prefill step: adopted 2026-12-07** (results/kv-check.json). With the prefix cache on, the default step
+     (2048) ran the GPU out of memory from 16k-token prompts (Metal OutOfMemory, HTTP 500): 1/9 recalled.
+     `--prefill-step-size 512` (now the default for every Inkling MLX server, `local_engines.mlxvlm_args`):
+
+     | | recall 16k / 48k / 96k | peak GB 16k / 48k / 96k | prompt reading 16k / 48k / 96k | writing | real task |
+     |---|---|---|---|---|---|
+     | step 2048 (old default) | 1/3, 0/3, 0/3 (OOM) | 24, 25, 25 | 35 s, -, - | 25.4 tok/s | solved, 67 s |
+     | **step 512** | 3/3, 3/3, 3/3 | 17, 22, 24 | 33 s, 121 s, 308 s | 26.2 tok/s | solved, 46 s |
+     | step 512 + 2 GB buffer cap | 3/3, 3/3, 3/3 | 18, 22, 24 | 33 s, 124 s, 322 s | 26.4 tok/s | solved, 44 s |
+
+     The buffer-cache cap adds nothing on top (and its own run without the smaller step failed to load): not adopted.
 4. **Speculative decoding** (`benches/general/spec_check.py`): the bundled DSpark drafter, `--draft-model <same folder>
    --draft-kind dflash --draft-block-size 4|5|8`. Others report a gain on code at short prompts and little or a loss at
    long thinking prompts (acceptance ~2.3/7 at 33k tokens, temperature 1). Result (results/spec-check.json), tok/s:
@@ -93,6 +102,8 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
 
 ## Log
 
+- 2026-12-07: prefill step 512 adopted for all Inkling MLX servers (fixes long-prompt GPU out-of-memory with the
+  prefix cache on); downloads all complete (4-bit, native, RCO, intuit drafter).
 - 2026-12-07: drafter block 5 adopted candidate; KV-quant fix; APC long-prompt fix; MLX main build; all four downloads;
   own q3mix GPTQ build pipeline (layers 20-23 4-bit, calibrated on code) being written.
 - 2026-12-06: full bench stopped (owner); MLX 3-bit chosen; KV check (quantized KV fails; memory is MLX's cache); spec

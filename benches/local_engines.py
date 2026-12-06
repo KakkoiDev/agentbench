@@ -22,6 +22,17 @@ def mlxvlm_variants(m):
     return fixes + list(m.get('variants', []))
 
 
+def mlxvlm_args(m):
+    """The model's server flags, with the defaults every Inkling build gets. 2026-12-07 (results/kv-check.json): with the
+    prefix cache on, mlx-vlm's default prefill step (2048) ran out of GPU memory from 16k-token prompts (Metal
+    kIOGPUCommandBufferCallbackErrorOutOfMemory, HTTP 500; 1/9 recalled); --prefill-step-size 512: 9/9 at 16k/48k/96k,
+    peak 17/22/24 GB, same prompt-reading speed, decode 25.4 -> 26.2 tok/s."""
+    args = list(m.get('args', []))
+    if 'inkling' in Path(m['path']).name and '--prefill-step-size' not in args:
+        args += ['--prefill-step-size', '512']
+    return args
+
+
 ENGINES = {   # engine -> port, the command that serves one model, and its environment and working folder
     # mlx-lm resolves a request's "model" as a path or a Hub repo: run it from models/mlx and name the model by its folder
     'mlxlm': dict(port=8091, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(ROOT / '.venv/bin/python'), '-m', 'mlx_lm', 'server', '--model',
@@ -62,7 +73,7 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
                    + ([str(ROOT / 'benches/general/serve_variant.py'), *[x for v in mlxvlm_variants(m) for x in ('--variant', str(ROOT / v))], '--']
                       if mlxvlm_variants(m) else ['-m', 'mlx_vlm.server'])
                    + ['--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
-                      '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))] + m.get('args', []),
+                      '--max-tokens', str(m.get('ctx', 131072)), '--max-kv-size', str(m.get('ctx', 131072))] + mlxvlm_args(m),
                    # prefix caching (2026-12-05): off by default in mlx-vlm, so every agent turn re-read the whole conversation
                    # (cached_tokens=0; Ollama reused ~17k tokens a task). on by default since 2026-12-06 (results/apc-check.json: same answers, prefill 79.5 s -> 17.7 s), in memory, no disk tier; MLXVLM_APC=0 turns it off
                    env=dict(OFFLINE, **({'APC_ENABLED': '1', 'APC_DISK_ENABLED': '0'} if os.environ.get('MLXVLM_APC', '1') == '1' else {}))),
