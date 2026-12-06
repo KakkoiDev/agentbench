@@ -306,6 +306,11 @@ def stop_stray_engines():
                 log('stopping a leftover engine server:', pid, cmd.strip()[:120])
                 try:
                     os.kill(int(pid), signal.SIGTERM)
+                    for _ in range(40):   # a server busy reading a prompt can take a while (2026-12-07: one stayed up)
+                        time.sleep(0.5)
+                        os.kill(int(pid), 0)
+                    log('it did not stop in 20 s: killing it', pid)
+                    os.kill(int(pid), signal.SIGKILL)
                 except ProcessLookupError:
                     pass
 
