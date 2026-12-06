@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = 'mlxvlm/inkling-2-mini-mlx-3bit'
-VARIANTS = sys.argv[1:] or [BASE, BASE + '-cap2g', BASE + '-pf512', BASE + '-lean']   # -kv8/-kv4/-kvtq35 do not run on Inkling 2 (local_engines)
+VARIANTS = sys.argv[1:] or [BASE, BASE + '-cap2g', BASE + '-pf512', BASE + '-lean', BASE + '-kv8', BASE + '-kv4', BASE + '-kvtq35']
 SIZES = [16_000, 48_000, 96_000]   # prompt tokens (about 2.7 characters a token for this code: measured 2026-12-06)
 DEPTHS = [0.1, 0.5, 0.9]
 OUT = ROOT / 'results/kv-check.json'

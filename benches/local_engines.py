@@ -50,7 +50,8 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     # (VisualInference/Inkling-2-Mini-MLX-3bit). Run from models/mlx and name the model by its folder, as mlx-lm. Its default
     # output cap is 2048 tokens when a request names none (pi names none), so 131072 like the Ollama builds' window (2026-12-04).
     # A model with 'variants' runs through benches/general/serve_variant.py: the change is applied as the model loads.
-    'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python')]
+    # 'python': another venv (2026-12-07: .venv-mlxmain, MLX built from main for the M6 int8 path, benches/general/mlx_main.py)
+    'mlxvlm': dict(port=8098, cwd=ROOT / 'models/mlx', cmd=lambda m: [m.get('python') or str(Path.home() / 'Code/mlx-vlm-inkling/.venv/bin/python')]
                    + ([str(ROOT / 'benches/general/serve_variant.py'), *[x for v in m['variants'] for x in ('--variant', str(ROOT / v))], '--']
                       if m.get('variants') else ['-m', 'mlx_vlm.server'])
                    + ['--model', Path(m['path']).name, '--host', '127.0.0.1', '--port', '8098',
@@ -78,14 +79,17 @@ MODELS = {
     'mlxvlm/inkling-2-mini-mlx-3bit-nowait': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-nowait'), reasoning=True, ctx=131072,
                                                   variants=['benches/general/variants/nowait.py']),
     # 2026-12-06 (owner: "smoke smaller kv cache"): the same weights with a quantized KV cache (mlx-vlm --kv-bits).
-    # DOES NOT RUN for Inkling 2 in mlx-vlm 0.8.2: its attention reads k.shape and the quantized cache returns tuples
-    # (500 on every request; results/kv-check.json). Worth at most ~1-1.5 GB at 96k: only 4 of 24 layers keep a full
-    # cache (the rest a 1024-token window). Memory is in MLX's buffer cache instead: -cap2g, -pf512 below.
+    # Inkling 2's attention reads k.shape, and mlx-vlm 0.8.2's quantized caches return packed tuples (500 on every request,
+    # results/kv-check-kvquant-failed.json): variants/kvq_inkling.py makes them return the dequantized prefix (kept
+    # quantized). Worth ~1-1.5 GB at 96k (4 of 24 layers keep a full cache); owner 2026-12-07: "still a win".
     'mlxvlm/inkling-2-mini-mlx-3bit-kv8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv8'), reasoning=True, ctx=131072,
+                                               variants=['benches/general/variants/kvq_inkling.py'],
                                                args=['--kv-bits', '8', '--kv-quant-scheme', 'uniform']),
     'mlxvlm/inkling-2-mini-mlx-3bit-kv4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv4'), reasoning=True, ctx=131072,
+                                               variants=['benches/general/variants/kvq_inkling.py'],
                                                args=['--kv-bits', '4', '--kv-quant-scheme', 'uniform']),
     'mlxvlm/inkling-2-mini-mlx-3bit-kvtq35': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kvtq35'), reasoning=True, ctx=131072,
+                                               variants=['benches/general/variants/kvq_inkling.py'],
                                                   args=['--kv-bits', '3.5', '--kv-quant-scheme', 'turboquant']),
     # 2026-12-06: memory. -cap2g: MLX's buffer cache capped at 2 GB (benches/general/variants/cache_limit.py); -pf512:
     # prompts read 512 tokens at a time (default 2048: less scratch, maybe slower); -lean: both. benches/general/kv_check.py
@@ -95,6 +99,10 @@ MODELS = {
                                                  args=['--prefill-step-size', '512']),
     'mlxvlm/inkling-2-mini-mlx-3bit-lean': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-lean'), reasoning=True, ctx=131072,
                                                 variants=['benches/general/variants/cache_limit.py'], args=['--prefill-step-size', '512']),
+    # 2026-12-07: the same model on MLX built from main (int8 NAX path for 8-bit quantized matmuls on the M6, #4802; the
+    # 3-bit expert kernel is not covered), in a clone of the venv: benches/general/mlx_main.py
+    'mlxvlm/inkling-2-mini-mlx-3bit-mlxmain': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-mlxmain'), reasoning=True, ctx=131072,
+                                                   python=str(Path.home() / 'Code/mlx-vlm-inkling/.venv-mlxmain/bin/python')),
     # 2026-12-06: speculative decoding with the DSpark drafter bundled in the same folder (mtp.safetensors, 0.64 GB; mlx-vlm
     # drafters/inkling2_dspark, run as dflash), N tokens drafted a round; benches/general/spec_check.py
     'mlxvlm/inkling-2-mini-mlx-3bit-dspark4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark4'), reasoning=True, ctx=131072,
