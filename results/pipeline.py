@@ -71,9 +71,11 @@ def main():
     if a[0] == 'script':   # a one-off GPU script (a check, a measurement): mini paused while it runs
         R.yield_to_mini()
         R.RQ.pause(True)
+        R.RQ.stop_stray_engines()   # a server left by a stopped script would hold the port (2026-12-06)
         try:
             rc = subprocess.run([PY, *a[1].split()], cwd=ROOT).returncode
         finally:
+            R.RQ.stop_stray_engines()
             R.RQ.stop_models()
             R.RQ.pause(False)
         R.RQ.log('PIPELINE_DONE script', a[1], 'rc', rc)

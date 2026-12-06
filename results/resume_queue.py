@@ -299,7 +299,10 @@ def stop_stray_engines():
         out = subprocess.run(['lsof', '-ti', f"tcp:{e['port']}", '-sTCP:LISTEN'], capture_output=True, text=True).stdout.split()
         for pid in out:
             cmd = subprocess.run(['ps', '-p', pid, '-o', 'command='], capture_output=True, text=True).stdout
-            if str(ROOT) in cmd:
+            # ours: run from this repository, or (mlx-vlm, from its own venv) with its working folder in it (2026-12-06:
+            # a stopped kv_check left its mlx-vlm server on 8098 and the next script found the port taken)
+            cwd = subprocess.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'], capture_output=True, text=True).stdout
+            if str(ROOT) in cmd or f'n{ROOT}' in cwd:
                 log('stopping a leftover engine server:', pid, cmd.strip()[:120])
                 try:
                     os.kill(int(pid), signal.SIGTERM)
