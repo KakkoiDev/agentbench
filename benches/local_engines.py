@@ -77,15 +77,24 @@ MODELS = {
     # strength comes from the environment the queue sets (NOWAIT_BIAS, STEER_ALPHA)
     'mlxvlm/inkling-2-mini-mlx-3bit-nowait': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-nowait'), reasoning=True, ctx=131072,
                                                   variants=['benches/general/variants/nowait.py']),
-    # 2026-12-06 (owner: "smoke smaller kv cache"): the same weights with a quantized KV cache (mlx-vlm --kv-bits), for
-    # benches/general/kv_check.py: memory at long windows vs. answers and speed. uniform = MLX affine groups;
-    # turboquant 3.5 = 3-bit keys, 4-bit values.
+    # 2026-12-06 (owner: "smoke smaller kv cache"): the same weights with a quantized KV cache (mlx-vlm --kv-bits).
+    # DOES NOT RUN for Inkling 2 in mlx-vlm 0.8.2: its attention reads k.shape and the quantized cache returns tuples
+    # (500 on every request; results/kv-check.json). Worth at most ~1-1.5 GB at 96k: only 4 of 24 layers keep a full
+    # cache (the rest a 1024-token window). Memory is in MLX's buffer cache instead: -cap2g, -pf512 below.
     'mlxvlm/inkling-2-mini-mlx-3bit-kv8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv8'), reasoning=True, ctx=131072,
                                                args=['--kv-bits', '8', '--kv-quant-scheme', 'uniform']),
     'mlxvlm/inkling-2-mini-mlx-3bit-kv4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv4'), reasoning=True, ctx=131072,
                                                args=['--kv-bits', '4', '--kv-quant-scheme', 'uniform']),
     'mlxvlm/inkling-2-mini-mlx-3bit-kvtq35': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kvtq35'), reasoning=True, ctx=131072,
                                                   args=['--kv-bits', '3.5', '--kv-quant-scheme', 'turboquant']),
+    # 2026-12-06: memory. -cap2g: MLX's buffer cache capped at 2 GB (benches/general/variants/cache_limit.py); -pf512:
+    # prompts read 512 tokens at a time (default 2048: less scratch, maybe slower); -lean: both. benches/general/kv_check.py
+    'mlxvlm/inkling-2-mini-mlx-3bit-cap2g': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-cap2g'), reasoning=True, ctx=131072,
+                                                 variants=['benches/general/variants/cache_limit.py']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-pf512': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-pf512'), reasoning=True, ctx=131072,
+                                                 args=['--prefill-step-size', '512']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-lean': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-lean'), reasoning=True, ctx=131072,
+                                                variants=['benches/general/variants/cache_limit.py'], args=['--prefill-step-size', '512']),
     # 2026-12-06: speculative decoding with the DSpark drafter bundled in the same folder (mtp.safetensors, 0.64 GB; mlx-vlm
     # drafters/inkling2_dspark, run as dflash), N tokens drafted a round; benches/general/spec_check.py
     'mlxvlm/inkling-2-mini-mlx-3bit-dspark4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark4'), reasoning=True, ctx=131072,

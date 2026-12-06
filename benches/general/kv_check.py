@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""A smaller KV cache for the MLX 3-bit Inkling: how much memory it saves at long windows, and what it costs (2026-12-06,
-owner: "smoke smaller kv cache"; part of making the 3-bit MLX build as good as it can be, docs/inkling-3bit-mlx.md).
+"""Memory of the MLX 3-bit Inkling at long prompts, and what lowering it costs (2026-12-06, owner: "smoke smaller kv
+cache"; docs/inkling-3bit-mlx.md). First run: a quantized KV cache (-kv8/-kv4/-kvtq35) fails on Inkling 2 in mlx-vlm 0.8.2
+and could save ~1-1.5 GB at most, while the plain server held 24 GB at 16k with 12 GB of weights: MLX's buffer cache.
 
-Serves each variant in turn (benches/local_engines.py: -kv8, -kv4 uniform affine; -kvtq35 TurboQuant 3.5 bits; the plain
-build as the reference; mlx-vlm quantizes the cache after the first 5000 tokens) and measures, temperature 0:
+Serves each variant in turn (benches/local_engines.py: -cap2g buffer cache capped at 2 GB, -pf512 prompts read 512
+tokens at a time, -lean both; the plain build as the reference) and measures, temperature 0:
 
   - recall at 16k, 48k and 96k tokens: a fact hidden at three depths of real code, asked for at the end (3 per size)
   - prompt reading (s, from the server's log), writing speed (tok/s on a 400-token answer at 16k), and the server's
@@ -18,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = 'mlxvlm/inkling-2-mini-mlx-3bit'
-VARIANTS = sys.argv[1:] or [BASE, BASE + '-kv8', BASE + '-kv4', BASE + '-kvtq35']
+VARIANTS = sys.argv[1:] or [BASE, BASE + '-cap2g', BASE + '-pf512', BASE + '-lean']   # -kv8/-kv4/-kvtq35 do not run on Inkling 2 (local_engines)
 SIZES = [16_000, 48_000, 96_000]   # prompt tokens (about 2.7 characters a token for this code: measured 2026-12-06)
 DEPTHS = [0.1, 0.5, 0.9]
 OUT = ROOT / 'results/kv-check.json'
@@ -54,7 +55,8 @@ def chat(model, content, max_tokens):
     t = time.time()
     with urllib.request.urlopen(req, timeout=1800) as r:
         out = json.load(r)
-    return out['choices'][0]['message'].get('content') or '', out.get('usage') or {}, time.time() - t
+    msg = out['choices'][0]['message']   # the answer, or what it said while thinking if the cap came first
+    return (msg.get('content') or '') + '\n' + (msg.get('reasoning_content') or msg.get('reasoning') or ''), out.get('usage') or {}, time.time() - t
 
 
 def server_pid():
@@ -105,7 +107,7 @@ def measure(model):
                 start = log.stat().st_size
                 peak = Peak(pid)
                 try:
-                    answer, usage, wall = chat(model, prompt(size, depth, k), 40)
+                    answer, usage, wall = chat(model, prompt(size, depth, k), 300)
                 except Exception as e:   # out of memory or a dead server: record it, go on
                     rows.append(dict(depth=depth, error=str(e)[:300], peak_gb=peak.stop()))
                     continue
