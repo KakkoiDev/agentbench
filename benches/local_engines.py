@@ -77,6 +77,15 @@ MODELS = {
     # strength comes from the environment the queue sets (NOWAIT_BIAS, STEER_ALPHA)
     'mlxvlm/inkling-2-mini-mlx-3bit-nowait': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-nowait'), reasoning=True, ctx=131072,
                                                   variants=['benches/general/variants/nowait.py']),
+    # 2026-12-06 (owner: "smoke smaller kv cache"): the same weights with a quantized KV cache (mlx-vlm --kv-bits), for
+    # benches/general/kv_check.py: memory at long windows vs. answers and speed. uniform = MLX affine groups;
+    # turboquant 3.5 = 3-bit keys, 4-bit values.
+    'mlxvlm/inkling-2-mini-mlx-3bit-kv8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv8'), reasoning=True, ctx=131072,
+                                               args=['--kv-bits', '8', '--kv-quant-scheme', 'uniform']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-kv4': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kv4'), reasoning=True, ctx=131072,
+                                               args=['--kv-bits', '4', '--kv-quant-scheme', 'uniform']),
+    'mlxvlm/inkling-2-mini-mlx-3bit-kvtq35': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-kvtq35'), reasoning=True, ctx=131072,
+                                                  args=['--kv-bits', '3.5', '--kv-quant-scheme', 'turboquant']),
     'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
                                                  variants=['benches/general/variants/steer.py']),
     # 2026-12-04: Qwen4 35B-A3B (mlx-community 4-bit, text only) with its 11.5 GB n-gram table read from disk (mlx-vlm's

@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / '.venv/bin/python')
-MODEL = sys.argv[1] if len(sys.argv) > 1 else 'inkling-2-mini:26b-a5b-nvfp4'
+MODEL = sys.argv[1] if len(sys.argv) > 1 else 'mlxvlm/inkling-2-mini-mlx-3bit'   # 2026-12-06: the 3-bit MLX build only (owner)
 SLUG = MODEL.replace(':', '-').replace('/', '-')
 # agentbox's development copy (branch auto-harness), where `build` lives
 os.environ['PATH'] = f"{ROOT / 'results/auto-harness/bin'}:{os.environ['PATH']}"
@@ -19,12 +19,25 @@ os.environ['PATH'] = f"{ROOT / 'results/auto-harness/bin'}:{os.environ['PATH']}"
 
 def run(bench, name, extra):
     cmd = [PY, 'results/quiet_run.py', MODEL, '--', PY, 'agent_bench.py', 'run', '--bench', bench, '--name', name,
-           '--model', f'ollama/{MODEL}', '--thinking', 'high', '--mode', 'best', '--harness', 'agentbox-build', *extra]
+           '--model', MODEL if MODEL.split('/')[0] in ('mlxvlm', 'mlxlm') else f'ollama/{MODEL}', '--thinking', 'high', '--mode', 'best', '--harness', 'agentbox-build', *extra]
     print(' '.join(cmd), flush=True)
     return subprocess.run(cmd, cwd=ROOT).returncode
 
 
 def main():
+    stop = None
+    if MODEL.split('/')[0] in ('mlxvlm', 'mlxlm'):   # an MLX model: its server runs for the whole script (Ollama loads by itself)
+        sys.path.insert(0, str(ROOT / 'benches'))
+        import local_engines
+        stop = local_engines.serve(MODEL)
+    try:
+        steps()
+    finally:
+        if stop:
+            stop()
+
+
+def steps():
     smoke = f'{SLUG}-build-smoke'
     rc = run('agentic-v1', smoke, ['--only', 'bugfix-inventory', '--timeout', '1200'])
     out = ROOT / 'results' / f'agentic-v1-{smoke}' / 'bugfix-inventory'
