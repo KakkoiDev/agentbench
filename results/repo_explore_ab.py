@@ -8,7 +8,7 @@ Smoke first (one easy task per arm, 15 min); if either arm cannot produce answer
 
     queue: results/bench_queue.py add script results/repo_explore_ab.py [MODEL]
 """
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +16,8 @@ PY = str(ROOT / '.venv/bin/python')
 MODEL = sys.argv[1] if len(sys.argv) > 1 else 'mlxvlm/inkling-2-mini-mlx-3bit'
 SLUG = MODEL.replace(':', '-').replace('/', '-')
 ARMS = {'nograph': 'agentbox', 'graph': 'agentbox-graph'}
+# agentbox's development copy (branch auto-harness), which has the repo-graph part (the installed one did not: KeyError 'tools')
+os.environ['PATH'] = f"{ROOT / 'results/auto-harness/bin'}:{os.environ['PATH']}"
 
 
 def run(name, harness, extra):
