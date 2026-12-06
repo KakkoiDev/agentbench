@@ -73,6 +73,11 @@ MODELS = {
     # 2026-12-04: the 3-bit Inkling on MLX (13.5 GB; experts 3-bit GPTQ-style, attention/embeddings/vision 8-bit), to compare
     # with the Ollama builds (IQ3_S GGUF reads prompts ~5x slower than MLX on the M6). Window 131072 like them.
     'mlxvlm/inkling-2-mini-mlx-3bit': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit'), reasoning=True, ctx=131072),
+    # 2026-12-07 (owner: "download all"): other builds of the same model, to compare with the 3-bit on memory, speed and
+    # the hard benches (is agentic-v5's 5/15 vs the 4-bit's 7/15 the 3-bit rounding?). VisualInference's 4-bit (GPTQ
+    # experts 4-bit, 16.5 GB) and hermitdave's RCO 3.5 bits per weight (13.4 GB, KL 0.052 vs the original).
+    'mlxvlm/inkling-2-mini-mlx-4bit': dict(path=str(M / 'mlx/inkling-2-mini-mlx-4bit'), reasoning=True, ctx=131072),
+    'mlxvlm/inkling-2-mini-mlx-rco-3.5bpw': dict(path=str(M / 'mlx/inkling-2-mini-mlx-rco-3.5bpw'), reasoning=True, ctx=131072),
     # its changed versions (benches/general/variants), each a model id of its own so runs and results stay apart (a link to the
     # same weights: mlx-vlm takes a request's model id as the folder to load); the
     # strength comes from the environment the queue sets (NOWAIT_BIAS, STEER_ALPHA)
