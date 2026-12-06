@@ -85,6 +85,9 @@ MODELS = {
     # experts 4-bit, 16.5 GB) and hermitdave's RCO 3.5 bits per weight (13.4 GB, KL 0.052 vs the original).
     'mlxvlm/inkling-2-mini-mlx-4bit': dict(path=str(M / 'mlx/inkling-2-mini-mlx-4bit'), reasoning=True, ctx=131072),
     'mlxvlm/inkling-2-mini-mlx-rco-3.5bpw': dict(path=str(M / 'mlx/inkling-2-mini-mlx-rco-3.5bpw'), reasoning=True, ctx=131072),
+    # 2026-12-07: our own build with VisualInference's scripts (benches/general/build_q3mix.py): experts GPTQ 3-bit g64
+    # except layers 20-23 at 4-bit (the original's MXFP8 experts), dense parts 8-bit, own coding calibration; ~14.0 GB.
+    'mlxvlm/inkling-2-mini-mlx-q3mix': dict(path=str(M / 'mlx/inkling-2-mini-mlx-q3mix'), reasoning=True, ctx=131072),
     # its changed versions (benches/general/variants), each a model id of its own so runs and results stay apart (a link to the
     # same weights: mlx-vlm takes a request's model id as the folder to load); the
     # strength comes from the environment the queue sets (NOWAIT_BIAS, STEER_ALPHA)

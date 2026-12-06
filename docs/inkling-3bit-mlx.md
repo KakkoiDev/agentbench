@@ -65,6 +65,13 @@ Architecture facts that decide what helps: 24 layers, only 4 (5, 11, 17, 23) kee
    - Our own build with VisualInference's scripts (in the model folder: `extras/scripts` gptq.py, build_variant.py,
      recipes.py): experts 3-bit GPTQ except layers 20-23 at 4-bit (the original's highest-precision experts), ~14.0 GB.
      Needs the native checkpoint (20.2 GB download) and ~22 GB peak with the GPU free.
+     Pipeline written 2026-12-07: `benches/general/build_q3mix.py` (queue: `results/bench_queue.py add script
+     benches/general/build_q3mix.py`), resumable steps in models/build/q3mix: our own calibration (~58k tokens of
+     coding chats from agentbox, Minimaton plan-status Go, pi's docs and Python stdlib, framed with the chat template;
+     a 13k-token held-out split), Hessian capture one layer per pass (native 20.2 GB + 3.4 GB of Hessians a layer:
+     two layers would pass 26 GB), GPTQ per layer, build_variant -> models/mlx/inkling-2-mini-mlx-q3mix (registered
+     as `mlxvlm/inkling-2-mini-mlx-q3mix`), then held-out NLL of q3mix, the published 3-bit and the native ->
+     results/q3mix-build.json. Waits for the native download (fails clearly until it is complete).
    - Off the shelf: `hermitdave/Inkling-2-Mini-MLX-RCO-3.5bpw` (13.4 GB, KL 0.052, top-1 89%).
    - Not useful here: mlx-vlm's AWQ and mixed_3_4 recipes skip MoE experts / use plain rounding; mlx-lm DWQ lacks Inkling 2.
 7. **Harness** (agentbox): keep-going, thinking budget, ship-then-improve (0.3.1); build mode (explore -> plan -> red ->
