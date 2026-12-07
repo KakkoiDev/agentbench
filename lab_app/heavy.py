@@ -21,6 +21,20 @@ RUNNER = Path(__file__).resolve().parent / 'heavy_runner.py'
 PY = ROOT / '.venv' / 'bin' / 'python'
 
 HEAVY = [
+    # 2026-12-07: Flint 1.1 is the star model. Approved by the owner, to start from this screen when the connection allows
+    # (a download in the background dropped them from a meeting); test them only after the current build is fully tuned.
+    dict(id='flint11-i1-iq3m', name='Flint 1.1, imatrix IQ3_M (17.5 GB)', engine='Ollama / llama.cpp',
+         repo='mradermacher/flint-v1.1-i1-GGUF', revision='main', files=['flint-v1.1.i1-IQ3_M.gguf'], dir=MODELS / 'gguf' / 'flint-candidates',
+         why='Same size class as our UD-Q3_K_XL (18.5 GB) with another method: smaller if just as accurate. Test after tuning.'),
+    dict(id='flint11-i1-iq4xs', name='Flint 1.1, imatrix IQ4_XS (21.3 GB)', engine='Ollama / llama.cpp',
+         repo='mradermacher/flint-v1.1-i1-GGUF', revision='main', files=['flint-v1.1.i1-IQ4_XS.gguf'], dir=MODELS / 'gguf' / 'flint-candidates',
+         why='4-bit: is the 3-bit losing accuracy? Fits at a 64k window. Test after tuning.'),
+    dict(id='flint11-apex-i-compact', name='Flint 1.1, APEX I-Compact (18.5 GB)', engine='Ollama / llama.cpp',
+         repo='mudler/Flint-v1.1-APEX-GGUF', revision='main', files=['Flint-v1.1-APEX-I-Compact.gguf'], dir=MODELS / 'gguf' / 'flint-candidates',
+         why='Another mixed-precision method at our size. Test after tuning.'),
+    dict(id='flint11-bf16', name='Flint 1.1, full weights BF16 (79.6 GB)', engine='MLX (our own build)',
+         repo='RecursiveSI/flint-v1.1', revision='main', files=None, dir=MODELS / 'native' / 'flint-v1.1',
+         why='For our own MLX build (mlx-lm main supports Flint since 2026-10-24, e.g. mixed 3/4-bit ~19 GB). Only after tuning.'),
     dict(id='qwen-flash-next-mlx', name='Qwen3.8-Flash-Next 4-bit (MLX)', engine='SlotStream',
          repo='carloslfu/Qwen3.8-Flash-Next-MLX-4bit', revision='e9d552f83de4665d243d5c9cf73201a1ca6c16d7', files=None,
          dir=MODELS / 'qwen3.8-flash-next-mlx-4bit', out=ROOT / 'results' / 'download-qwen-flash-next.out', done='QWEN_FLASH_NEXT_DONE',
