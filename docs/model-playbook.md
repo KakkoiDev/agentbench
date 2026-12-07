@@ -15,15 +15,21 @@ The detailed accounts behind this page: [inkling-3bit-mlx.md](inkling-3bit-mlx.m
 | Step | What | GPU time | Tool | Gate to the next step |
 |---|---|---|---|---|
 | 0. Scout | new models, drafters, quantizations, engine releases (weekly) | none | `scripts/scout.py` ([scout.md](scout.md)) | the owner says which to download |
-| 1. **Quick check** | smarts (12 graded questions), memory (idle, peak), speed (read 4k/32k, write), 32k recall, one agent task | **~15 min** | `benches/quick_check.py MODEL` | beats or ties the leader in `results/quick-check/README.md` on smarts + agent, and fits in memory |
+| 1. **Quick check** | smarts (12 graded questions), memory (idle, peak), speed (read 4k/32k, write), 32k recall, one agent task, and what is missing from this page | **~15 min** | `benches/quick_check.py MODEL` | beats or ties the leader in `results/quick-check/README.md` on smarts + agent and fits in memory; or is held for the owner (fewer of our steps than the leader) |
 | 2. Setup fixes | the "always do" list below (window, prefix cache, prompt chunks, output cap, thinking map) | ~30 min | `local_engines.py`, Modelfile | the quick check rerun is no worse |
 | 3. Screen | 8 coding tasks + family + general sample | 1-3 h | `results/fast_loop.py screen --models M` | within 5 points of the leader |
 | 4. Speed and memory techniques | drafter, memory settings, engine choice (below) | 30-60 min each | `benches/general/*_check.py` | adopt only what wins on its own check |
 | 5. Harness rounds | fix what the model trips on (tool errors, loops, cut turns) | hours | `results/fast_loop.py round`, `auto_harness.py` | no new fix in a round |
 | 6. Full benches | every bench, uncapped, repeats | a day+ | `results/bench_queue.py add full M` | on request only |
 
-Rule of thumb: **a model that does not lead after step 3 stops there**, whatever is left on its list. Its notes stay in
-this page so the next model starts further ahead.
+Rule of thumb: a model that does not lead after step 1 or 3 stops there, **unless it has had less of our work than the
+leader** (owner, 2026-12-07: "In case we're comparing a model that has been heavily optimized already compared to a model
+that might be promising but has none of our optimization yet, I want to give it a chance ... you let me decide, and you
+tell me exactly what could be improved on that model"). Such a model is **held for the owner**: the quick check's table
+(`results/quick-check/README.md`) lists, for every model, which steps of this page are done and exactly what is missing
+(window, prefix cache, prompt chunks, thinking map, card sampling, drafter and which drafters exist, quantization and which
+better builds exist, MLX build, harness rounds, thinking length), counted from its setup, the scout's findings and the
+results folder (`quick_check.gaps`). The owner decides which held models get the missing steps.
 
 ## Always do (cheap, measured, apply to every model)
 

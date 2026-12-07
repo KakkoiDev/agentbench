@@ -360,6 +360,60 @@ def check(model):
     return res
 
 
+# ---------------------------------------------------------------- what our improvement stack has not done for a model yet
+
+def ollama_params(tag):
+    try:
+        out = subprocess.run(['ollama', 'show', tag, '--parameters'], capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return {}
+    return {k: v for k, v in (line.split(None, 1) for line in out.splitlines() if len(line.split(None, 1)) == 2)}
+
+
+def gaps(r):
+    """Each step of docs/model-playbook.md for this model: done, or what is missing and how to do it. Checked from its
+    setup (Ollama parameters, the engine's flags), the scout's list of what exists (drafters, better builds) and the
+    results folder (harness rounds). The owner, 2026-12-07: a promising model without our work must get its chance."""
+    model = r['model']
+    engine = model.split('/', 1)[0] if model in LE.MODELS else 'ollama'
+    name = model.split('/', 1)[-1].lower()
+    family = re.split(r'[-:_.]', name.replace('swift-', ''))[0]
+    m = LE.MODELS.get(model, {})
+    args = ' '.join(m.get('args', [])) + ' ' + ' '.join(LE.mlxvlm_args(m) if engine == 'mlxvlm' else [])
+    params = ollama_params(model) if engine == 'ollama' else {}
+    seen = list((json.loads((ROOT / 'results/scout/state.json').read_text()).get('seen') or {}) if (ROOT / 'results/scout/state.json').exists() else [])
+    slug = model.replace('/', '-').replace(':', '-')
+    out = []
+
+    def item(step, ok, todo):
+        out.append(dict(step=step, ok=bool(ok), todo=None if ok else todo))
+
+    ctx = int(params.get('num_ctx', 0)) if engine == 'ollama' else m.get('ctx', 131072 if engine in ('mlxvlm', 'llamacpp') else 0)
+    item('window 128k', ctx >= 131072, f'serve a 128k window (now {ctx or "engine default"}): Ollama PARAMETER num_ctx 131072 + num_batch 128')
+    item('prefix cache', engine in ('ollama', 'llamacpp', 'mlxvlm') or 'prompt-cache' in args, 'turn on prefix caching for agent turns')
+    if engine == 'mlxvlm':
+        item('prompt chunks 512', '--prefill-step-size' in args, 'add --prefill-step-size 512 (long prompts ran out of memory without it)')
+    item('thinking levels mapped', engine in ('ollama', 'mlxvlm', 'llamacpp'), 'give the pi provider a level map whose "off" is none')
+    if engine == 'ollama':
+        item("card's sampling settings", 'temperature' in params, "set the model card's temperature/top-p/top-k in its Modelfile")
+    drafting = any(w in args for w in ('--draft-model', '--spec-type', 'dflash', 'dspark', 'mtp'))
+    local = [f'models/drafters/{d.name}' for d in (ROOT / 'models/drafters').glob('*') if family in d.name.lower()]
+    found = local + [x for x in seen if family in x.lower() and re.search(r'dflash|dspark|eagle|mtp|draft', x, re.I)]
+    item('drafter (speculative decoding)', drafting,
+         'no drafter in use' + (f'; available: {", ".join(found[:3])}' if found else '; none found yet by the scout') + ' -> spec_check / dflash2_check')
+    good_quant = re.search(r'gsq|rco|gptq|dwq|awq|optiq|ud-|i1|imatrix|q3mix|mlx-3bit|\biq\d|-iq\d|nvfp4|mxfp4', name)
+    builds = [x for x in seen if family in x.lower() and re.search(r'gsq|rco|gptq|dwq|optiq', x, re.I)]
+    item('quantization quality', good_quant, 'plain rounding' + (f'; better builds exist: {", ".join(builds[:3])}' if builds else '') + ' -> compare one GSQ-RCO/GPTQ build')
+    if engine in ('ollama', 'llamacpp'):
+        mlx = [x for x in seen if family in x.lower() and 'mlx' in x.lower()]
+        item('engine (MLX reads prompts ~2.6x faster here)', False if mlx else True, f'try an MLX build: {", ".join(mlx[:3])}' if mlx else None)
+    rounds = sorted({p.name.rsplit('-fast-', 1)[1] for p in (ROOT / 'results').glob(f'agentic-v*-{slug}-fast-r*')})
+    item('harness rounds (fast_loop round)', rounds, 'no harness round yet: fast_loop.py round r1 --models ' + model)
+    toks = (r.get('score') or {}).get('mean_answer_tokens')
+    item('thinking length', toks is None or toks < 2500, f'{toks} tokens an answer: thinking budget, a lower effort, or a retrained short-thinking build')
+    return out
+
+
 def report():
     rows = [json.loads(p.read_text()) for p in sorted(OUT.glob('*.json'))]
     rows.sort(key=lambda r: (-(r['score']['smarts'] + 2 * r['score']['agent'] + r['score']['recall']), -(r.get('decode_tok_s') or 0)))
@@ -374,6 +428,20 @@ def report():
         lines.append(f"| {r['model']} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
                      f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | {r.get('decode_tok_s', '-')} | "
                      f"{sc.get('median_answer_s')} | {sc.get('mean_answer_tokens')} | {r['when']} |")
+    # the owner, 2026-12-07: a model behind the leader but with fewer of our improvements applied is not dropped: it is
+    # held for the owner's decision, with what is missing
+    score = lambda r: r['score']['smarts'] + 2 * r['score']['agent'] + r['score']['recall']
+    lead = rows[0] if rows else None
+    lead_done = sum(g['ok'] for g in gaps(lead)) if lead else 0
+    lines += ['', '## What each model is still missing from the improvement stack (docs/model-playbook.md)', '']
+    for r in rows:
+        g = gaps(r)
+        done = sum(x['ok'] for x in g)
+        held = r is not lead and score(r) < score(lead) and done < lead_done
+        tag = ' (leader)' if r is lead else (' **held for the owner: behind the leader, but has fewer of our improvements**' if held else '')
+        lines.append(f"### {r['model']}: {done}/{len(g)} steps done{tag}")
+        lines += [f"- [ ] {x['step']}: {x['todo']}" for x in g if not x['ok']] or ['- every step done']
+        lines.append('')
     (OUT / 'README.md').write_text('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
