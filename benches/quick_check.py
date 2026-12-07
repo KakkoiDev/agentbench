@@ -87,11 +87,43 @@ class Server:
         if self.kind == 'engine':
             out = subprocess.run(['lsof', '-ti', f'tcp:{self.port}', '-sTCP:LISTEN'], capture_output=True, text=True).stdout.split()
             return int(out[0]) if out else None
-        pids = subprocess.run(['pgrep', '-f', 'ollama runner'], capture_output=True, text=True).stdout.split()
+        # Ollama runs a model as `ollama runner` (older) or its bundled `llama-server` (2026-12): the biggest one holds the weights
+        pids = subprocess.run(['pgrep', '-f', 'ollama runner|Ollama.app/Contents/Resources/llama-server'], capture_output=True, text=True).stdout.split()
         return max((int(p) for p in pids), key=lambda p: footprint_gb(p) or 0, default=None)
 
     def stream(self, messages, max_tokens, effort=None, tools=None, timeout=ITEM_TIMEOUT):
-        """One streamed chat request: time to the first token, the answer, reasoning, tool calls, token counts."""
+        """One chat request: time to the first token, the answer, reasoning, tool calls, token counts."""
+        if self.kind == 'ollama':
+            return self.ollama_chat(messages, max_tokens, effort, tools, timeout)
+        return self.openai_stream(messages, max_tokens, effort, tools, timeout)
+
+    def ollama_chat(self, messages, max_tokens, effort, tools, timeout):
+        """Ollama's own /api/chat (2026-12-07): it reports exact prompt-reading and writing times and returns the thinking
+        apart; its OpenAI-compatible stream delivered Inkling's answer in one final chunk (no timing, recall answers lost)."""
+        think = False if effort == 'none' else (effort or True)
+        body = dict(model=self.name, messages=messages, stream=False, think=think, options=dict(num_predict=max_tokens))
+        if tools:
+            body['tools'] = tools
+        t0 = time.time()
+        try:
+            d = self.post('/api/chat', body, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code == 400 and think not in (True, False):   # a model without effort levels: plain thinking on
+                body['think'] = True
+                d = self.post('/api/chat', body, timeout=timeout)
+            else:
+                raise
+        total = time.time() - t0
+        m = d.get('message') or {}
+        prompt_s = (d.get('prompt_eval_duration') or 0) / 1e9
+        load_s = (d.get('load_duration') or 0) / 1e9
+        calls = [dict(name=(c.get('function') or {}).get('name', ''), arguments=json.dumps((c.get('function') or {}).get('arguments') or {}))
+                 for c in m.get('tool_calls') or []]
+        return dict(content=m.get('content') or '', reasoning=m.get('thinking') or '', calls=calls,
+                    ttft=round(load_s + prompt_s, 2), total=round(total, 2), prompt_tokens=d.get('prompt_eval_count'),
+                    completion_tokens=d.get('eval_count'), decode_s=(d.get('eval_duration') or 0) / 1e9)
+
+    def openai_stream(self, messages, max_tokens, effort=None, tools=None, timeout=ITEM_TIMEOUT):
         body = dict(model=self.name, messages=messages, max_tokens=max_tokens, stream=True, stream_options={'include_usage': True})
         if effort:
             body['reasoning_effort'] = effort
@@ -183,7 +215,7 @@ def window_and_speed(srv):
     try:
         r = srv.stream([{'role': 'user', 'content': 'Write a Python module: a token-bucket rate limiter class with refill by elapsed time, '
                         'a decorator using it, thread safety and docstrings. Code only.'}], 500, effort='none')
-        res['decode_tok_s'] = round((r['completion_tokens'] or 0) / max(r['total'] - r['ttft'], 0.1), 1)
+        res['decode_tok_s'] = round((r['completion_tokens'] or 0) / max(r.get('decode_s') or (r['total'] - r['ttft']), 0.1), 1)
     except Exception as e:
         res['decode_error'] = str(e)[:200]
     return res
@@ -330,7 +362,14 @@ def check(model):
     srv.start()
     peak = None
     try:
-        srv.stream([{'role': 'user', 'content': 'Say OK.'}], 20, effort='none', timeout=900)   # loads the model
+        for attempt in range(60):   # loads the model; mlx-vlm answers 503 while it is still loading (2026-12-07)
+            try:
+                srv.stream([{'role': 'user', 'content': 'Say OK.'}], 20, effort='none', timeout=900)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 503 or attempt == 59:
+                    raise
+                time.sleep(10)
         time.sleep(2)
         pid = srv.pid()
         res['idle_gb'] = footprint_gb(pid) if pid else None
