@@ -177,6 +177,10 @@ MODELS = {
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+    # Swift Inkling 2 Mini (ukisai, retrained for fewer thinking tokens; the drafter was trained on the original)
+    'llamacpp/swift-inkling-2-mini-iq3': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    'llamacpp/swift-inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
+                                                      args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
     'llamacpp/inkling-2-mini-iq3-ngram': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),
