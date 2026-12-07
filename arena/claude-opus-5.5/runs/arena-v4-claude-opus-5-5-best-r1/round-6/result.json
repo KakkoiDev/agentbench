@@ -1,0 +1,10 @@
+{
+ "task": "round-6",
+ "model": "claude/opus-5.5",
+ "hidden_passed": 20,
+ "hidden_total": 20,
+ "solved": true,
+ "wall_s": 321,
+ "tool_calls": null,
+ "tokens": null
+}

@@ -1,0 +1,23 @@
+{
+ "label": "arena-v4-open-claude-opus-5.5",
+ "model": "claude/opus-5.5",
+ "run": "arena-v4-open-claude-opus-5-5-best-r1/round-3",
+ "added": "2026-11-25 18:41:01",
+ "crowned": false,
+ "vs": "008-arena-v4-claude-opus-5.5",
+ "head_to_head": 0.417,
+ "pool": {
+  "random": 1.0,
+  "ts-starter": 1.0,
+  "000-py-starter": 1.0,
+  "001-qwen3-8-27b-mtp-q4_K_M": 1.0,
+  "002-qwen3-8-27b-mlx": 1.0,
+  "003-muse-glimmer-30b-nvfp4-dflash": 0.992,
+  "004-deepseek-flash-max": 1.0,
+  "005-deepseek-flash-max-v3": 0.983,
+  "006-flint-40b": 0.992,
+  "007-qwen3-6-35b-mlx": 1.0,
+  "008-arena-v4-claude-opus-5.5": 0.417
+ },
+ "notes": "best round of the arena-v4-open-claude-opus-5-5-best-r1 run arena-v4-open-claude-opus-5-5-best-r1 (20/20 hidden tests)"
+}

@@ -1,0 +1,13 @@
+{
+ "bench": "arena-v4",
+ "model": "claude/opus-5.5",
+ "started": "2026-11-25T16:10:31",
+ "conditions": {
+  "mode": "best",
+  "harness": "Claude Code (by hand)",
+  "thinking_asked": "max",
+  "time_limit_s": null
+ },
+ "fairness": "Closed book on honour: Claude read only the round workspaces (AGENT.md, docs/, skills/, NOTES.md, FIGHTS.md, previous-bots/, its own spar/ bots) plus the bench harness code needed to build and grade rounds (benches/arena-v4/tasks.py, arena/template/strategy.py = the workspace's starting bot). It never opened benches/arena-v4/opponents/, arena/champions/, arena/lab/ or any other run's results, and did not use the hello.opponent name.",
+ "finished": "2026-11-25"
+}

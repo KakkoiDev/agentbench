@@ -4,7 +4,8 @@ some where a keyword misleads ("write a birthday message" needs no file). Englis
 from cases import MINI, MINI_LANG
 
 TOOLS = {'write-file', 'write-file-list', 'write-file-dates', 'ja-save'}
-ROUTING = [dict(id=c['id'], text=c['text'], ambient=c.get('ambient', False), want='tools' if c['id'] in TOOLS else 'chat', set='mini')
+ROUTING = [dict(id=c['id'], text=c['text'], ambient=c.get('ambient', False), want='tools' if c['id'] in TOOLS else 'chat', set='mini',
+                history=[dict(author=a, text=t) for a, t in c.get('history', [])])   # the router sees recent messages too
            for c in MINI + MINI_LANG]
 
 _HARD = [

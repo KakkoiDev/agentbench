@@ -1,5 +1,5 @@
 """Package an Arena bot to play on victrisarena.com: Victris's own Python client (bots/py-starter/bot.py,
-connection code unchanged) around our strategy.py.
+connection code unchanged except that the match keeps the hello message) around our strategy.py.
 
     python -m arena.export                         # the lab's best bot -> arena/export/<name>/
     python -m arena.export path/to/strategy.py --name my-bot
@@ -17,7 +17,7 @@ STARTER = REPO / 'engines' / 'victris-arena' / 'bots' / 'py-starter' / 'bot.py'
 HEAD = '''"""Victris Arena bot built in the GLM lab's Arena lab ({origin}).
 
 The strategy is strategy.py (decide(obs, match) -> turn). The connection code below is Victris Arena's
-Python starter client, unchanged: it queues, answers every observation and reconnects by itself.
+Python starter client, unchanged except that the match keeps the hello message (map, pickups): it queues, answers every observation and reconnects by itself.
 
     ARENA_TOKEN=<your bot token> ./run.sh            # ranked ladder
     ARENA_TOKEN=... ARENA_LADDER=<league id> ./run.sh  # your group's league ladder
@@ -73,9 +73,15 @@ tick; this bot answers in well under that.
 '''
 
 
+KEEP = 'state["match"] = {"id": msg["match_id"], "rules": msg["rules"]}'
+
+
 def client_body():
-    """The starter's connection code, from reply() to the end, unchanged."""
+    """The starter's connection code, from reply() to the end. One change: the match also keeps the hello
+    message (map, pickups, ...), as arena/runner.py gives it to strategies as match['hello']."""
     src = STARTER.read_text()
+    assert KEEP in src, "the starter's hello handling changed; update KEEP"
+    src = src.replace(KEEP, KEEP[:-1] + ', "hello": msg}')
     return src[src.index('def reply(obs, match):'):]
 
 
@@ -118,7 +124,7 @@ def selftest(dest, games=3):
     with Simulator(1) as sim:
         for g in range(games):
             hello, nxt = sim.start(0, seed=g, opponent='ts-starter')
-            match = {'id': hello[1]['match_id'], 'rules': hello[1]['rules']}
+            match = {'id': hello[1]['match_id'], 'rules': hello[1]['rules'], 'hello': hello[1]}
             while nxt[1].get('type') != 'end':
                 msg = json.loads(json.dumps(nxt[1]))
                 out = json.loads(mod.reply(msg, match))

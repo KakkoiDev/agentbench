@@ -52,7 +52,8 @@ def pi_home(ollama_url=''):
         cfg = json.loads((home / 'models.json').read_text())
         cfg['providers']['ollama']['baseUrl'] = ollama_url.rstrip('/') + '/v1'
         write_atomic(home / 'models.json', json.dumps(cfg, indent=2))
-    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header'}))
+    # pi gives up on a model after 5 min without a byte; a long prompt read on this Mac can take longer (2026-12-04)
+    write_atomic(home / 'settings.json', json.dumps({'quietStartup': 'header', 'httpIdleTimeoutMs': 1800000}))
     sync_context_windows(home / 'models.json', ollama_url or 'http://127.0.0.1:11434')
     return home
 
@@ -140,12 +141,19 @@ def summarize(events_path):
 
 
 def diff(task, workspace):
+    if hasattr(T, 'diff'):   # 2026-12-06: repo-explore's workspace is a whole repository; its bench says what changed
+        return T.diff(task, workspace)
     out = []
     names = set(task['files']) | {str(p.relative_to(workspace)) for p in Path(workspace).rglob('*')
-                                  if p.is_file() and '__pycache__' not in p.parts}
+                                  if p.is_file() and '__pycache__' not in p.parts and '.agentbox' not in p.parts}   # .agentbox: agentbox build's own files
     for rel in sorted(names):
-        before = task['files'].get(rel, '').splitlines(keepends=True)
-        p = Path(workspace, rel)
+        given, p = task['files'].get(rel, ''), Path(workspace, rel)
+        if isinstance(given, bytes) or (p.exists() and b'\0' in p.read_bytes()[:8192]):   # 2026-12-01: media-v2 PNG inputs crashed this
+            now = p.read_bytes() if p.exists() else None
+            if now != (given if isinstance(given, bytes) else given.encode()):
+                out.append(f'Binary file {rel} {"added" if rel not in task["files"] else "deleted" if now is None else "changed"}\n')
+            continue
+        before = given.splitlines(keepends=True)
         after = p.read_text(errors='replace').splitlines(keepends=True) if p.exists() else []
         out += difflib.unified_diff(before, after, 'a/' + rel, 'b/' + rel)
     return ''.join(out)
@@ -167,10 +175,20 @@ def run_sandbox(home, model, key, base=None):
     # 2026-11-25: /tmp is shared with every other run and with this Mac's other tools (DeepSeek's react rerun found and read
     # an earlier run's /tmp/react.py; Claude sessions keep their scratch there). Each run gets its own temp folder (TMPDIR)
     # and the rest of /tmp and /var/folders is closed, for reading and writing.
+    # 2026-12-06: closing all of /tmp failed ~30 full-bench tasks' own checks (`cat > /tmp/check.py`, `cd /tmp && mkdir t`:
+    # "Operation not permitted"), which a person's Mac never does. Now /tmp is open, except what was in it when the run
+    # started (earlier runs' files, other tools' folders): those stay closed, and what the run leaves there is moved into
+    # its task folder afterwards (tmp_sweep).
     tmp = run_tmp(key)
+    TMP_BEFORE[key] = (time.time(), set(os.listdir('/private/tmp')))
+    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    closed = '\n'.join(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))'
+                       for n in sorted(TMP_BEFORE[key][1]))
     text += f'''
-(deny file-read* file-write* (subpath "/private/tmp") (subpath "/private/var/folders"))
-(allow file-read-metadata (literal "/private/tmp") (literal "/tmp") (literal "/private/var/folders"))
+(deny file-read* file-write* (subpath "/private/var/folders"))
+(allow file-read-metadata (literal "/private/var/folders"))
+(allow file-read* file-write* (subpath "/private/tmp") (literal "/tmp"))
+{closed}
 (allow file-read* file-write* (subpath "{tmp}"))
 (allow file-read* file-write* (subpath "{os.path.realpath(subprocess.run(['getconf', 'DARWIN_USER_CACHE_DIR'], capture_output=True, text=True).stdout.strip()).rstrip('/')}"))
 '''   # node will not start without the per-user cache folder
@@ -191,6 +209,32 @@ def run_conditions(args, harness):
     return dict(mode=args.mode, time_limit_s=args.timeout, thinking_asked=args.thinking,
                 harness=(f"agentbox {harness['version']} ({', '.join(e['part'] for e in harness['extensions'])})" if harness
                          else 'bare pi' + (' + ' + args.extension if args.extension else '')))
+
+
+TMP_BEFORE = {}   # key -> (start time, names in /private/tmp when the run started)
+
+
+def tmp_sweep(key, tdir):
+    """Move what this run left in /tmp into its task folder (tmp-files/), so the next run cannot read it. Only entries that
+    are new since the run started and that pi's own log names (other programs' new files are never touched), and only when
+    no other agent_bench runs at the same time (its new files would look the same)."""
+    start, before = TMP_BEFORE.pop(key, (None, None))
+    if start is None:
+        return
+    others = [l for l in subprocess.run(['pgrep', '-f', 'agent_bench.py run'], capture_output=True, text=True).stdout.split()
+              if int(l) != os.getpid()]
+    if others:
+        return
+    log = (tdir / 'pi.jsonl').read_text(errors='replace') if (tdir / 'pi.jsonl').exists() else ''
+    for n in set(os.listdir('/private/tmp')) - before:
+        f = Path('/private/tmp') / n
+        try:
+            if (('/tmp/' + n) in log or (len(n) >= 3 and n in log)) and f.lstat().st_ctime >= start - 1 and not f.is_symlink() and (f.is_file() or f.is_dir()) \
+                    and f.lstat().st_uid == os.getuid():
+                (tdir / 'tmp-files').mkdir(exist_ok=True)
+                shutil.move(str(f), str(tdir / 'tmp-files' / n))
+        except OSError:
+            pass
 
 
 def run_tmp(key):
@@ -214,15 +258,24 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
            '-D', f'HOME={Path.home()}', '-D', f'REPO={ROOT}', 'pi', '-p', '--model', model, '--thinking', args.thinking, '--offline',
            '--no-session', '--no-approve', '--no-context-files', '--no-extensions', '--no-skills',
            '--no-prompt-templates', *[x for e in exts for x in ('-e', e)], *(['--append-system-prompt', '\n\n'.join(x for x in (TERSE if args.terse else None, getattr(args, 'harness_prompt', None)) if x)] if args.terse or getattr(args, 'harness_prompt', None) else []), '--mode', 'json', (instruction or task['instruction']) + SUFFIX]
+    if args.harness == 'agentbox-build':   # the build driver (copied with agentbox's package) runs pi once per step, in the same sandbox
+        comp = next(e for e in exts if e.endswith('codex-compaction/index.ts'))
+        i = cmd.index('pi')
+        cmd = [*cmd[:i], 'node', str(Path(comp).parents[2] / 'lib' / 'build-main.mjs'), '--', *cmd[i:-3]]   # without --mode json PROMPT
+        extra_env = {**(extra_env or {}), 'AGENTBOX_BUILD_REQUEST': (instruction or task['instruction']) + SUFFIX}
     # 2026-11-30: a bench's tools may need settings from outside the sandbox (penpot-v1: Penpot's MCP address and key): ENV in tasks.py
-    env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **getattr(T, 'ENV', {}), **(extra_env or {}))
+    env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **{k: v.replace('{tmp}', str(run_tmp(key))) for k, v in getattr(T, 'ENV', {}).items()}, **(extra_env or {}))   # {tmp}: the run's own temp folder (aider-polyglot's Go caches)
     if exts:  # the extensions' own logs of what they did, kept with the run (written where the sandbox allows)
         env['PI_GUARD_LOG'] = str(home / f'guard-{key}.jsonl')
         env['PI_CODING_LOG'] = str(home / f'boost-{key}.jsonl')
+    env['PI_PROMPT_LOG'] = str(home / f'prompt-{key}.txt')   # benches/prompt-log: the exact system prompt, kept below
     # 2026-11-23: under memory pressure (swap nearly full) pi's node sometimes died at start-up with only a native
     # stack trace, and the task scored as a 0-tool failure. Such a start-up crash is retried (up to 4 starts).
     for start in range(4):
         t0 = time.time()
+        # 2026-12-01: the harness tells the model how much time is left (agentbox's guard: AGENTBOX_DEADLINE), so a model
+        # that polishes until the cap (penpot-v2 poster, twice cut mid-change) delivers a complete state first
+        env['AGENTBOX_DEADLINE'] = str(int(t0 + task_limit(args, task)))
         with open(tdir / 'pi.jsonl', 'w') as so, open(tdir / 'pi.stderr', 'w') as se:
             try:
                 p = subprocess.run(cmd, cwd=ws, env=env, stdin=subprocess.DEVNULL, stdout=so, stderr=se, timeout=task_limit(args, task))   # a task may set its own (arena-v2's rounds)
@@ -238,13 +291,17 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
     err = (tdir / 'pi.stderr').read_text(errors='replace')
     # 2026-11-24: DeepSeek's account ran out of credit mid-run (HTTP 402 at the first request) and 25 tasks scored 0 with no tool
     # call. A provider refusal on the first request (bad key, no credit, budget cap) is a harness error too.
-    first_err = re.search(r'"errorMessage":"(40[12]|429)\b', (tdir / 'pi.jsonl').read_text(errors='replace')[:200000])
+    # 2026-12-06: the MLX server ran out of GPU memory mid-run and then answered every request with HTTP 500; five agentic-v6
+    # tasks scored 0 in 15 s with no tool call. A server error before any tool call is the server's failure, not the model's.
+    first_err = re.search(r'"errorMessage":"(40[12]|429|5\d\d)\b', (tdir / 'pi.jsonl').read_text(errors='replace')[:200000])
     if first_err and '"tool_execution_start"' not in (tdir / 'pi.jsonl').read_text(errors='replace'):
-        sys.exit(f'the model provider refused the request (HTTP {first_err.group(1)}: no credit, bad key or budget cap); stopping the run')
+        sys.exit(f'the model server refused or failed the request (HTTP {first_err.group(1)}: no credit, bad key, budget cap or a '
+                 f'server error); stopping the run (no result written, so a rerun redoes the task)')
     if exit_code not in (0, None) and (tdir / 'pi.jsonl').stat().st_size == 0 and re.search(r'Failed to load extension|Unknown model|No API key|sandbox-exec: ', err):
         # a harness error, not the model's: stop the run rather than score it (and leave no result.json, so a rerun redoes it)
         sys.exit(f'pi could not start ({err.strip().splitlines()[0][:300]}); stopping the run')
     wall = time.time() - t0
+    tmp_sweep(key, tdir)
     vis_ok, vis_out = T.run_visible(ws)
     passed, total, hid_out = T.run_hidden(task, ws)
     (tdir / 'visible.txt').write_text(vis_out)
@@ -256,6 +313,9 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
         guard_log.replace(tdir / 'guard.jsonl')
         events = [json.loads(l) for l in (tdir / 'guard.jsonl').read_text().splitlines() if l.strip()]
         stats['guard'] = {k: sum(e['event'] == k for e in events) for k in ('adjusted', 'repaired', 'nudged', 'stall', 'out-of-nudges')}
+    prompt_log = home / f'prompt-{key}.txt'   # 2026-12-02: keep the prompts and rule wordings of every run
+    if prompt_log.exists():   # (2026-12-03: it had been put inside the guard block; runs without the guard crashed)
+        prompt_log.replace(tdir / 'system-prompt.txt')
     boost_log = home / f'boost-{key}.jsonl'
     if boost_log.exists():
         boost_log.replace(tdir / 'boost.jsonl')
@@ -387,19 +447,27 @@ def run(args):
             sys.exit(msg)
         print('WARNING: ' + msg, flush=True)
     harness = None
-    if args.harness == 'agentbox':   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
+    if args.harness in ('agentbox', 'agentbox-build', 'agentbox-graph'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
         cmd = ['agentbox', 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
         harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
+        if args.harness == 'agentbox-build':   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)
+            args.extension = ','.join([args.extension, harness['build']['compaction']])
+        if args.harness == 'agentbox-graph':   # 2026-12-06: the same, plus the code-graph tools (graphify: code_explain/query/path)
+            args.extension = ','.join([args.extension, harness['tools']['repo-graph']])
+    # benches/prompt-log last, after every rule-adding extension: it writes the final system prompt per task
+    args.extension = ','.join([e for e in args.extension.split(',') if e] + [str(ROOT / 'benches' / 'prompt-log' / 'index.ts')])
     meta = out_dir / 'meta.json'
     if not meta.exists():
-        meta.write_text(json.dumps({
+        write_atomic(meta, json.dumps({
             'started': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'bench': args.bench, 'model': args.model, 'escalate_model': args.escalate_model or None, 'thinking': args.thinking,
             'pi_version': subprocess.run(['pi', '--version'], capture_output=True, text=True).stdout.strip(),
             'ollama_version': subprocess.run(['ollama', '--version'], capture_output=True, text=True).stdout.strip(),
             'ollama_url': args.ollama_url or 'http://127.0.0.1:11434',
             'terse': TERSE if args.terse else None, 'harness': harness,
+            'rules_env': {k: v for k, v in os.environ.items() if k.startswith(('PI_PROBE', 'PI_RULE', 'AGENTBOX_'))} or None,
+            'harness_prompt': getattr(args, 'harness_prompt', None),
             'timeout_s': args.timeout, 'fingerprint': start_fp, 'conditions': run_conditions(args, harness), 'extension': args.extension or None, 'sandbox': Path(getattr(T, 'SANDBOX', SANDBOX)).read_text(), 'suffix': SUFFIX}, indent=1))
     exts = []
     copied = set()
@@ -410,16 +478,23 @@ def run(args):
         # 2026-11-25: an extension inside an npm package (agentbox's pi-core parts) imports its dependencies from the
         # package's node_modules, so copy the whole package and keep the extension's place in it
         pkg = next((p for p in src.parents if (p / 'package.json').exists() and (p / 'node_modules').is_dir()), None)
+        # 2026-12-04: one copy per process. fast_loop.py runs several tasks of a bench at once (--no-lock), and each
+        # process deleted and re-copied the shared copy while the others' pi was loading from it
+        base = home / 'extensions-copy' / f'p{os.getpid()}'
+        if not copied:
+            import atexit
+            atexit.register(shutil.rmtree, base, True)
         if pkg:
-            dst = home / 'extensions-copy' / pkg.name
+            dst = base / pkg.name
             if pkg not in copied:   # once per run, fresh: several extensions can come from the same package
                 shutil.rmtree(dst, ignore_errors=True)
                 shutil.copytree(pkg, dst, symlinks=True, ignore=shutil.ignore_patterns('.git', 'test', '__pycache__'))
                 copied.add(pkg)
             exts.append(str(dst / src.relative_to(pkg)))
         else:
-            dst = home / 'extensions-copy' / src.parent.name
+            dst = base / src.parent.name
             shutil.copytree(src.parent, dst, dirs_exist_ok=True)
+            copied.add(src.parent)
             exts.append(str(dst / src.name))
     if args.rerun:  # measure again: earlier task runs move to attempts/rerun-<time>/ (kept, never deleted)
         dest = out_dir / 'attempts' / f'rerun-{time.strftime("%Y%m%dT%H%M%S")}'
@@ -518,7 +593,7 @@ def main():
     r.add_argument('--escalate-model', default='', help='another pi model (e.g. ollama/qwen3.8:27b-mlx) for one more run when visible tests still fail')
     r.add_argument('--pair', action='store_true', help='two runs at once, then each sees the other\'s changes and test result and revises its own (2 rounds)')
     r.add_argument('--mode', choices=['timed', 'best'], default='timed', help='best: each model\'s best possible result: --timeout is a safety cap (give hours), never shorter than a task\'s own limit')
-    r.add_argument('--harness', choices=['bare', 'agentbox'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
+    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build', 'agentbox-graph'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
     r.add_argument('--check', action='store_true', help='dry run: the tasks, a time estimate from earlier runs and the doctor\'s findings; no model call (2026-11-30)')
     r.add_argument('--skip-doctor', action='store_true', help='run even when bench_ops.doctor finds a blocker')
     r.add_argument('--extension', default='', help='pi extensions to load for the run, comma-separated, e.g. ~/Code/pi-core/local-model-guard/index.ts')

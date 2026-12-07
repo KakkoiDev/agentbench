@@ -49,8 +49,28 @@ def fingerprint(model, url='http://127.0.0.1:11434'):
         fp['model_digest'] = next((m.get('digest') for m in tags or [] if m.get('name') == mid or m.get('model') == mid), None)
     ab = shutil.which('agentbox')
     if ab:
-        fp['agentbox'] = subprocess.run([ab, '--version'], capture_output=True, text=True).stdout.strip()
+        fp['agentbox_harness'] = harness_hash(ab, model)
     return fp
+
+
+def harness_hash(ab, model):
+    """What agentbox gives this model's runs: its harness parts and every file of their code (2026-12-04: the run
+    stopped on any new agentbox version, so a release that changed only the command line, 0.4.0, would have stopped
+    the running agentic-v6; the version is still recorded in meta.json, apart from this check)."""
+    import hashlib
+    try:
+        h = json.loads(subprocess.run([ab, 'harness', '-m', model, '--json'], capture_output=True, text=True, timeout=60).stdout)
+    except Exception:
+        return None
+    d = hashlib.sha256()
+    for e in h.get('extensions', []):
+        d.update(e.get('part', '').encode())
+        folder = Path(e['path']).parent
+        for f in sorted(folder.rglob('*')):
+            rel = f.relative_to(folder).parts   # inside the part's folder: agentbox itself sits in a node_modules
+            if f.is_file() and 'node_modules' not in rel and 'test' not in rel:
+                d.update(str(f.relative_to(folder)).encode()); d.update(f.read_bytes())
+    return f"{','.join(e.get('part', '') for e in h.get('extensions', []))} {d.hexdigest()[:12]}"
 
 
 def drift(start, model, url='http://127.0.0.1:11434'):
@@ -136,7 +156,7 @@ def estimate(bench, names):
 def heartbeat(out_dir, **state):
     """The run's heartbeat: what it is doing now, rewritten at every step."""
     state.update(pid=os.getpid(), updated=time.time())
-    tmp = out_dir / '.heartbeat.tmp'
+    tmp = out_dir / f'.heartbeat-{os.getpid()}.tmp'   # one per process: fast_loop.py runs tasks of a bench side by side
     tmp.write_text(json.dumps(state))
     tmp.replace(out_dir / 'heartbeat.json')
 

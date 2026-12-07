@@ -3,7 +3,17 @@ models/*
 !models/catalog.json
 !models/external-benchmarks.json
 engines/
-results/
+results/*
+# the queue tooling is kept (2026-12-04: "add all those benches to agentbench repo"); the results stay out
+!results/best_queue.py
+!results/resume_queue.py
+!results/quiet_run.py
+!results/full_iq3.py
+!results/full_mlx3.py
+!results/full_general.py
+!results/full_calendar.py
+!results/full_model.py
+!results/bench_model.py
 __pycache__/
 *.pyc
 .DS_Store
@@ -28,3 +38,7 @@ benches/arena-analysis-v1/replays/
 # arena-v3 opponents: frozen copies of league bots and Victris's Python starter (no license), kept local like arena/champions/
 benches/arena-v3/opponents/
 benches/arena-v4/opponents/
+# repo-explore: blobless clones of React and Saleor (their history holds the fixes) and the snapshots built from them
+# by `benches/repo-explore/tasks.py setup`
+benches/repo-explore/sources/
+benches/repo-explore/snapshots/
