@@ -58,6 +58,13 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     'slotstream': dict(port=8094, cmd=lambda m: [str(E / 'slotstream-release/bin/slotstream'), 'serve', '--model', m['path'],
                                                  '--port', '8094']),   # auto plan: --memory-gb 26 hit insufficient_memory
     # ds4 (engines/ds4, built from source, reviewed): SSD streaming for models far larger than RAM; binds 127.0.0.1.
+    # llama.cpp built from master (~/Code/llama.cpp-dflash2/src, 56354d9 2026-12-06, Metal; reviewed build, no network: built
+    # without curl). 2026-12-07 (owner: apply the DFlash2 drafter technique to Inkling 2): PR #33073 (merged 2026-11-26) runs
+    # incoai/Inkling-2-Mini-DFlash2 as --spec-type draft-dflash2; also has n-gram (prompt-lookup) drafting, which mlx-vlm lacks.
+    # Serves the same GGUF files Ollama has (models/gguf/ links into ~/models/ollama/blobs). benches/general/dflash2_check.py
+    'llamacpp': dict(port=8099, cmd=lambda m: [str(Path.home() / 'Code/llama.cpp-dflash2/src/build/bin/llama-server'), '-m', m['path'],
+                                               '-c', str(m.get('ctx', 131072)), '-ngl', '99', '-fa', 'on', '--jinja', '-np', '1',
+                                               '--host', '127.0.0.1', '--port', '8099'] + m.get('args', [])),
     'ds4': dict(port=8095, cwd=E / 'ds4', cmd=lambda m: [str(E / 'ds4/ds4-server'), '-m', m['path'], '--ssd-streaming', '--ctx', str(m.get('ctx', 16384)),
                                           '--ssd-streaming-cache-experts', m.get('cache', '14GB'), '--host', '127.0.0.1', '--port', '8095'],
                 # GLM's default memory reserve is a flat 32 GiB (sized for 128 GB+ hosts), so on 32 GB its guard budget is 0:
@@ -165,6 +172,12 @@ MODELS = {
     'slotstream/qwen3.8-flash-next:4bit': dict(path=str(M / 'qwen3.8-flash-next-mlx-4bit'), reasoning=True),
     # with the default 14GB expert cache GLM's 8.2 GiB of static weights stayed pageable (ds4 locks them only if static + experts +
     # prefill reserve fit ~7/8 of the working set): every token re-read them from the SSD, 0.05 tok/s (smoke test 2026-11-22)
+    # 2026-12-07: the Ollama iq3 build (ISTA-DASLab GSQ-RCO IQ3_S) under llama.cpp: plain, with the DFlash2 drafter
+    # (block 8 = 7 drafted tokens, as its card was measured), and with n-gram prompt-lookup drafting
+    'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
+                                                args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+    'llamacpp/inkling-2-mini-iq3-ngram': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),
     'ds4/deepseek-v4.1-flash-q2': dict(path=str(M / 'ds4/DeepSeek-V4.1-Flash-1017-IQ2_XXS-Q2_K-imatrix.gguf'), reasoning=True, ctx=8192, cache='300'),   # at ctx 16384 / 12GB it needed 25.17 GiB vs a 24.96 GiB budget
@@ -202,7 +215,7 @@ def api_key(engine):
 def window(engine, i):
     """pi's contextWindow where the server has a hard limit (ds4's --ctx), so pi compacts before the server refuses;
     the other engines have none, and stay as their earlier benches ran."""
-    if engine == 'mlxvlm':   # served with a 131072 cache (as the Ollama Inklings): pi compacts at the same point
+    if engine in ('mlxvlm', 'llamacpp'):   # served with a 131072 cache (as the Ollama Inklings): pi compacts at the same point
         return {'contextWindow': MODELS[f'{engine}/{i}'].get('ctx', 131072)}
     return {'contextWindow': MODELS[f'{engine}/{i}'].get('ctx', 16384)} if engine == 'ds4' else {}
 
@@ -215,11 +228,11 @@ EFFORT_LEVELS = {'off': 'none', 'minimal': 'minimal', 'low': 'low', 'medium': 'm
 
 
 def effort_compat(engine):
-    return {'supportsReasoningEffort': True} if engine == 'mlxvlm' else {}
+    return {'supportsReasoningEffort': True} if engine in ('mlxvlm', 'llamacpp') else {}
 
 
 def effort_levels(engine, i):
-    return {'thinkingLevelMap': EFFORT_LEVELS} if engine == 'mlxvlm' and MODELS[f'{engine}/{i}'].get('reasoning') else {}
+    return {'thinkingLevelMap': EFFORT_LEVELS} if engine in ('mlxvlm', 'llamacpp') and MODELS[f'{engine}/{i}'].get('reasoning') else {}
 
 
 def add_providers(models_json):
