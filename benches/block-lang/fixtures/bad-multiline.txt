@@ -1,0 +1,11 @@
+```ui
+root = Page("Log In", [
+  form
+])
+form = Form([
+  Input("Email", "email"),
+  Input("Password", "password"),
+  Checkbox("Remember me"),
+  Button("Log In")
+])
+```

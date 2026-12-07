@@ -1,0 +1,6 @@
+```ui
+root = Page("Log In", [form])
+form = Form([email, login])
+email = Input("Email", "email")
+login = Button("Log In")
+```

@@ -1,0 +1,20 @@
+{
+ "note": "Hand-written answers that check the grader: good ones must pass with a high score, bad ones must score low for the reason in their name. node grade.mjs --validate",
+ "fixtures": {
+  "good-login.txt": {"id": "login", "expect": {"pass": true, "score": ">= 0.99", "errors": 0}},
+  "good-habit-tracker.txt": {"id": "habit-tracker", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-sales-dashboard.txt": {"id": "sales-dashboard", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-todo-list.txt": {"id": "todo-list", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-product-grid.txt": {"id": "product-grid", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-order-table.txt": {"id": "order-table", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-profile-card.txt": {"id": "profile-card", "expect": {"pass": true, "score": ">= 0.99"}},
+  "good-bench-results.txt": {"id": "bench-results", "expect": {"pass": true, "score": ">= 0.99"}},
+  "bad-html.txt": {"id": "login", "expect": {"rendered": false, "score": "<= 0", "statements": 0}},
+  "bad-json.txt": {"id": "login", "expect": {"rendered": false, "score": "<= 0"}},
+  "bad-unknown-components.txt": {"id": "sales-dashboard", "expect": {"pass": false, "codes.unknown-component": 3, "found": 1, "score": "<= 0.6"}},
+  "bad-multiline.txt": {"id": "login", "expect": {"pass": false, "found": 0, "valid_lines": "<= 0.3", "score": "<= 0.4"}},
+  "bad-missing-elements.txt": {"id": "login", "expect": {"pass": false, "errors": 0, "found": 2, "valid_lines": 1, "score": "<= 0.75"}},
+  "bad-no-root.txt": {"id": "todo-list", "expect": {"rendered": false, "score": "<= 0", "codes.no-root": 1}},
+  "bad-wrong-args.txt": {"id": "settings", "expect": {"pass": false, "score": "<= 0.75", "errors": ">= 3"}}
+ }
+}

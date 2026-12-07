@@ -1,0 +1,4 @@
+```ui
+tasks = List([Checkbox("Buy milk", true), Checkbox("Call Ana", true), Checkbox("Pay rent"), Checkbox("Book dentist"), Checkbox("Water plants")])
+add = Button("Add")
+```

@@ -1,0 +1,5 @@
+```ui
+root = Page("Sales", [kpis, chart])
+kpis = Row([Metric("Revenue", "¥1,240,000", "+8%"), Metric("Orders", "312", "+5%"), Metric("Conversion rate", "3.1%")])
+chart = Chart("Orders per day", "bar", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], [38, 41, 35, 44, 52, 61, 41])
+```

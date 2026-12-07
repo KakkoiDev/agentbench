@@ -1,0 +1,5 @@
+```ui
+root = Page("Recent orders", [refresh, orders])
+refresh = Button("Refresh", @ToAssistant("Refresh the orders"), "outline")
+orders = Table(["Order", "Customer", "Total", "Status"], [["#1042", "Ana", "¥4,200", "Paid"], ["#1041", "Bo", "¥1,650", "Shipped"], ["#1040", "Chie", "¥9,800", "Paid"], ["#1039", "Dan", "¥2,300", "Refunded"], ["#1038", "Eri", "¥700", "Paid"]])
+```

@@ -1,0 +1,3 @@
+```json
+{"type": "Page", "title": "Log In", "children": [{"type": "Input", "label": "Email"}, {"type": "Input", "label": "Password", "inputType": "password"}, {"type": "Button", "label": "Log In"}]}
+```

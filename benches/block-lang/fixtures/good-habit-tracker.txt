@@ -1,0 +1,10 @@
+```ui
+root = Page("Today", [streak, habits, add])
+streak = Metric("Current streak", "12 days", "+1")
+habits = Card("Habits", [List([water, walk, read, sleep])])
+water = Checkbox("Drink water", true)
+walk = Checkbox("Walk 30 minutes")
+read = Checkbox("Read 20 pages")
+sleep = Checkbox("Sleep before 23:00")
+add = Button("Add a Habit", @ToAssistant("Add a habit"), "outline")
+```

@@ -1,0 +1,8 @@
+Here are the results.
+```ui
+root = Page("Bench results", [chart, table, again])
+chart = Chart("Score", "bar", ["Inkling 3-bit", "Inkling 4-bit", "Caveling"], [82, 81, 74])
+table = Table(["Model", "Score"], [["Inkling 3-bit", 82], ["Inkling 4-bit", 81], ["Caveling", 74]])
+again = Button("Run the Smoke Bench Again", @ToAssistant("Run the smoke bench again"))
+```
+The 3-bit model is ahead by one point.

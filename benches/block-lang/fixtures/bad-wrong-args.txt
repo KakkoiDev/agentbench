@@ -1,0 +1,5 @@
+```ui
+root = Page("Settings", [profile, notifications])
+profile = Card("Profile", [Form([Input("Name"), Input("Email", "e-mail"), Select("Language", "English, Japanese"), Button("Save", "primary", @ToAssistant("save"))])])
+notifications = Card("Notifications", [Switch("Email", "yes"), Switch("Push", false)])
+```
