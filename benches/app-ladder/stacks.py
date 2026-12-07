@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -75,8 +76,8 @@ the edges). This replaces "any language or stack" above.
 Go is `go` on PATH; no network: only the modules already in `go.mod` can be used.
 Laravel Go listens on `SERVER_HOST`:`SERVER_PORT` (defaults 127.0.0.1:8000) and reads `DATABASE_URL`
 (e.g. `sqlite:/path/to/file.sqlite`): `start.sh` maps the contract's `PORT` and `DATA_DIR` onto them, e.g.
-`go build -o app . && SERVER_PORT="$PORT" DATABASE_URL="sqlite:$DATA_DIR/app.sqlite" exec ./app` (run migrations first if
-you add any: `./app migrate --force`).
+`export SERVER_PORT="$PORT" DATABASE_URL="sqlite:$DATA_DIR/app.sqlite"; go build -o app . && ./app migrate --force && exec ./app`
+(the migrations must run on every start: the starter's own tables, such as sessions, live in that database too).
 """
 
 STACKS = {
@@ -219,12 +220,33 @@ def setup_laravel():
     env_file = d / '.env'
     if not env_file.exists() and (d / '.env.example').exists():
         shutil.copy(d / '.env.example', env_file)
-    if env_file.exists() and not re.search(r'^APP_KEY=\S+', env_file.read_text(), flags=re.M):
-        key = subprocess.run([d / 'app', 'key:generate', '--show'], cwd=d, capture_output=True, text=True, env=setup_env()).stdout.strip().splitlines()
-        if key:
-            t = env_file.read_text()
-            t = re.sub(r'^APP_KEY=.*$', f'APP_KEY={key[-1]}', t, flags=re.M) if 'APP_KEY=' in t else t + f'\nAPP_KEY={key[-1]}\n'
-            env_file.write_text(t)
+    # the encryption key (without it every page answers 500); key:generate opens the database, so give it a throwaway SQLite
+    with tempfile.TemporaryDirectory() as t:
+        r = subprocess.run([d / 'app', 'key:generate'], cwd=d, capture_output=True, text=True,
+                           env=setup_env({'DATABASE_URL': f'sqlite:{t}/key.sqlite'}))
+        if r.returncode:
+            raise SystemExit(f'laravel-go key:generate failed: {r.stdout[-500:]}{r.stderr[-500:]}')
+        # check: a fresh database, migrated, serves / with 200 (what start.sh has to do in every run)
+        env = setup_env({'DATABASE_URL': f'sqlite:{t}/check.sqlite', 'SERVER_PORT': '18096'})
+        subprocess.run([d / 'app', 'migrate', '--force'], cwd=d, env=env, check=True, capture_output=True)
+        p = subprocess.Popen([d / 'app'], cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            import time
+            code = None
+            for _ in range(50):
+                try:
+                    code = urllib.request.urlopen('http://127.0.0.1:18096/', timeout=2).status
+                    break
+                except urllib.error.HTTPError as e:
+                    code = e.code
+                    break
+                except OSError:
+                    time.sleep(0.2)
+        finally:
+            p.terminate()
+            p.wait(10)
+        if code != 200:
+            raise SystemExit(f'laravel-go starter: GET / answered {code} after migrate')
     (d / 'app').unlink(missing_ok=True)
     (d / '.ladder-ready').write_text(LARAVEL_GO_TAG + '\n')
     print('Laravel Go skeleton ready')

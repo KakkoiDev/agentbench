@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Todos</title>
+<script src="/htmx.min.js"></script>
+<style>body{font-family:system-ui;max-width:40rem;margin:2rem auto;padding:0 1rem}li{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}
+[data-done=true] [data-testid=todo-text]{text-decoration:line-through;color:#888}nav a{margin-right:.6rem}nav a.on{font-weight:700}</style>
+</head>
+<body hx-boost="true">
+<h1>Todos</h1>
+<form data-testid="new-todo-form" method="post" action="/todos">
+  <input data-testid="new-todo-input" name="text" autofocus autocomplete="off" placeholder="What needs doing?">
+  <button data-testid="add-button">Add</button>
+</form>
+<ul>
+{{range .Todos}}<li data-testid="todo-item" data-id="{{.ID}}" data-done="{{.Done}}">
+  <form method="post" action="/todos/{{.ID}}/toggle"><button data-testid="toggle-button">{{if .Done}}Undo{{else}}Done{{end}}</button></form>
+  <span data-testid="todo-text">{{.Text}}</span>
+  <form method="post" action="/todos/{{.ID}}/edit"><input data-testid="edit-input" name="text" value="{{.Text}}"><button data-testid="save-button">Save</button></form>
+  <form method="post" action="/todos/{{.ID}}/delete"><button data-testid="delete-button">Delete</button></form>
+</li>
+{{end}}</ul>
+<nav><a data-testid="filter-all" href="/?filter=all" {{if eq .Filter "all"}}class="on"{{end}}>All</a><a data-testid="filter-active" href="/?filter=active" {{if eq .Filter "active"}}class="on"{{end}}>Active</a><a data-testid="filter-done" href="/?filter=done" {{if eq .Filter "done"}}class="on"{{end}}>Done</a></nav>
+<p data-testid="items-left">{{.Left}}</p>
+</body>
+</html>
