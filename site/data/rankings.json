@@ -1,0 +1,4815 @@
+{
+ "scenarios": [
+  {
+   "bench": "assistant-en",
+   "title": "Home assistant, English",
+   "what": "14 everyday requests to the family assistant (mini, on pi): answers, files, reminders, and staying quiet when a message is not for it.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 6.5,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "one model, 3 at once",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 6.8,
+     "timeouts": 0,
+     "setups_tried": 8,
+     "rank": 2,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "one model",
+     "runs": 4,
+     "mean": 1.0,
+     "secs": 7.0,
+     "timeouts": 0,
+     "setups_tried": 5,
+     "rank": 3,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 9.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 4,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 9.8,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 5,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "one model, harness v3",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 13.7,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 6,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 13.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 7,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-iq3",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 13.9,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 14.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 9,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-optimized",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 14.7,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 10,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "one model, harness v3.1",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 16.0,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 11,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 17.7,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 12,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 18.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 13,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 34.3,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 14,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 36.3,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 15,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "one model, harness v3.1",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 58.5,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 16,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 60.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 17,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 61.3,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 18,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 64.5,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 19,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "stream/inkling-s32-p2",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 69.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 20,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "one model, harness v3.1",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 80.2,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 21,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "stream/inkling-s32",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 3,
+     "mean": 1.0,
+     "secs": 169.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 22,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "stream/inkling-s32-sub",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 181.7,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 23,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "stream/inkling-lossy",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 3,
+     "mean": 1.0,
+     "secs": 231.73333333333335,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 24,
+     "vs_top": {
+      "items": 14,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 0.9285714285714286,
+     "secs": 24.5,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 25,
+     "vs_top": {
+      "items": 14,
+      "a": 0.9285714285714286,
+      "b": 1.0,
+      "diff": 0.07142857142857142,
+      "se": 0.07142857142857142,
+      "ci95": [
+       -0.08285714285714285,
+       0.2257142857142857
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 14
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 1.0,
+     "runs": 2,
+     "setup": "one model"
+    },
+    {
+     "model": "deepseek/flash-off",
+     "mean": 0.9285714285714286,
+     "runs": 1,
+     "setup": "one model"
+    }
+   ]
+  },
+  {
+   "bench": "assistant-lang",
+   "title": "Home assistant, Japanese and French",
+   "what": "8 requests in Japanese and French: does it answer in the right language and get the job done.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 3.5,
+     "timeouts": 0,
+     "setups_tried": 8,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 8.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 9.2,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 3,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 9.8,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 10.5,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 5,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-optimized",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 11.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 11.8,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 7,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 11.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 8,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 14.2,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 9,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "one model, harness v3",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 14.350000000000001,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 10,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 15.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 15.5,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 12,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-iq3",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 18.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 13,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 28.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 14,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 28.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 15,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 34.7,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 16,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 39.4,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 17,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 52.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 18,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "one model, harness v3",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 52.7,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 19,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "one model, harness v3.1",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 61.8,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 20,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "stream/inkling-s32-p2",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 86.9,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 21,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "one model, harness v3.2",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 102.4,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 22,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "stream/inkling-lossy",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 3,
+     "mean": 1.0,
+     "secs": 237.1,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 23,
+     "vs_top": {
+      "items": 8,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    },
+    {
+     "model": "stream/inkling-s32",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 3,
+     "mean": 0.9583333333333334,
+     "secs": 164.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 24,
+     "vs_top": {
+      "items": 8,
+      "a": 0.9583333333333334,
+      "b": 1.0,
+      "diff": 0.04166666666666667,
+      "se": 0.04166666666666667,
+      "ci95": [
+       -0.05687500000000001,
+       0.14020833333333335
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 8
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 1.0,
+     "runs": 2,
+     "setup": "one model"
+    },
+    {
+     "model": "deepseek/flash-off",
+     "mean": 1.0,
+     "runs": 1,
+     "setup": "one model"
+    }
+   ]
+  },
+  {
+   "bench": "family-jobs",
+   "title": "Family jobs",
+   "what": "12 practical multi-step jobs on the family's files (budgets, schedules, documents), pass or fail.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 13.7,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model, harness v3",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 17.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "one model, harness v3.1",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 19.75,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 3,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 20.4,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 23.15,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 5,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-optimized",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 26.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "one model, harness v3",
+     "runs": 3,
+     "mean": 1.0,
+     "secs": 27.266666666666666,
+     "timeouts": 0,
+     "setups_tried": 5,
+     "rank": 7,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 29.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 8,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 32.7,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 9,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 35.65,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 10,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 52.95,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "one model, harness v3.1",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 76.5,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 12,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "one model, harness v3.1",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 167.5,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 13,
+     "vs_top": {
+      "items": 12,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9583333333333334,
+     "secs": 15.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 14,
+     "vs_top": {
+      "items": 12,
+      "a": 0.9583333333333334,
+      "b": 1.0,
+      "diff": 0.041666666666666664,
+      "se": 0.041666666666666664,
+      "ci95": [
+       -0.05004166666666667,
+       0.133375
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9583333333333334,
+     "secs": 25.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 15,
+     "vs_top": {
+      "items": 12,
+      "a": 0.9583333333333334,
+      "b": 1.0,
+      "diff": 0.041666666666666664,
+      "se": 0.041666666666666664,
+      "ci95": [
+       -0.05004166666666667,
+       0.133375
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9583333333333334,
+     "secs": 44.3,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 16,
+     "vs_top": {
+      "items": 12,
+      "a": 0.9583333333333334,
+      "b": 1.0,
+      "diff": 0.041666666666666664,
+      "se": 0.041666666666666664,
+      "ci95": [
+       -0.05004166666666667,
+       0.133375
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.9166666666666666,
+     "secs": 8.6,
+     "timeouts": 0,
+     "setups_tried": 7,
+     "rank": 17,
+     "vs_top": {
+      "items": 12,
+      "a": 0.9166666666666666,
+      "b": 1.0,
+      "diff": 0.08333333333333333,
+      "se": 0.08333333333333333,
+      "ci95": [
+       -0.10008333333333334,
+       0.26675
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.8333333333333334,
+     "secs": 56.199999999999996,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 18,
+     "vs_top": {
+      "items": 12,
+      "a": 0.8333333333333334,
+      "b": 1.0,
+      "diff": 0.16666666666666666,
+      "se": 0.09401267913629437,
+      "ci95": [
+       -0.04025524011231724,
+       0.37358857344565055
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8333333333333334,
+     "secs": 125.8,
+     "timeouts": 1,
+     "setups_tried": 3,
+     "rank": 19,
+     "vs_top": {
+      "items": 12,
+      "a": 0.8333333333333334,
+      "b": 1.0,
+      "diff": 0.16666666666666666,
+      "se": 0.11236664374387367,
+      "ci95": [
+       -0.0806523162135993,
+       0.4139856495469326
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 12
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "one model, harness v3",
+     "runs": 3,
+     "mean": 0.75,
+     "secs": 27.8,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 20,
+     "vs_top": {
+      "items": 12,
+      "a": 0.75,
+      "b": 1.0,
+      "diff": 0.25000000000000006,
+      "se": 0.05981171354710612,
+      "ci95": [
+       0.1183544184828195,
+       0.38164558151718064
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 12
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-off",
+     "mean": 1.0,
+     "runs": 1,
+     "setup": "one model"
+    },
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9583333333333334,
+     "runs": 2,
+     "setup": "one model"
+    }
+   ]
+  },
+  {
+   "bench": "family-hard",
+   "title": "Hard family jobs",
+   "what": "10 harder jobs graded in 56 steps.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model, harness v3",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 37.849999999999994,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 47.650000000000006,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 2,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 108.9,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 118.5,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9944444444444445,
+     "secs": 44.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 5,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9944444444444445,
+      "b": 1.0,
+      "diff": 0.005555555555555558,
+      "se": 0.005555555555555558,
+      "ci95": [
+       -0.0070111111111111155,
+       0.018122222222222234
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9916666666666666,
+     "secs": 76.75,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9916666666666666,
+      "b": 1.0,
+      "diff": 0.008333333333333326,
+      "se": 0.008333333333333326,
+      "ci95": [
+       -0.010516666666666659,
+       0.02718333333333331
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9916666666666666,
+     "secs": 137.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9916666666666666,
+      "b": 1.0,
+      "diff": 0.008333333333333326,
+      "se": 0.008333333333333326,
+      "ci95": [
+       -0.010516666666666659,
+       0.02718333333333331
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9816666666666667,
+     "secs": 58.7,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9816666666666667,
+      "b": 1.0,
+      "diff": 0.018333333333333323,
+      "se": 0.01228519132638665,
+      "ci95": [
+       -0.00945576944695328,
+       0.04612243611361992
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9800000000000001,
+     "secs": 44.7,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 9,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9800000000000001,
+      "b": 1.0,
+      "diff": 0.019999999999999997,
+      "se": 0.019999999999999997,
+      "ci95": [
+       -0.02524,
+       0.06523999999999999
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.9800000000000001,
+     "secs": 79.1,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 10,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9800000000000001,
+      "b": 1.0,
+      "diff": 0.019999999999999997,
+      "se": 0.019999999999999997,
+      "ci95": [
+       -0.02524,
+       0.06523999999999999
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9777777777777779,
+     "secs": 111.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9777777777777779,
+      "b": 1.0,
+      "diff": 0.02222222222222222,
+      "se": 0.02222222222222222,
+      "ci95": [
+       -0.02804444444444444,
+       0.07248888888888888
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-optimized",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9728571428571428,
+     "secs": 59.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 12,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9728571428571428,
+      "b": 1.0,
+      "diff": 0.027142857142857135,
+      "se": 0.02047619047619047,
+      "ci95": [
+       -0.019174285714285713,
+       0.07345999999999998
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9645238095238096,
+     "secs": 56.2,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 13,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9645238095238096,
+      "b": 1.0,
+      "diff": 0.03547619047619046,
+      "se": 0.020939299668258426,
+      "ci95": [
+       -0.011888505373410102,
+       0.08284088632579102
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.9547619047619047,
+     "secs": 37.5,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 14,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9547619047619047,
+      "b": 1.0,
+      "diff": 0.04523809523809523,
+      "se": 0.031436987810060886,
+      "ci95": [
+       -0.025872371188262494,
+       0.11634856166445295
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.95,
+     "secs": 69.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 15,
+     "vs_top": {
+      "items": 10,
+      "a": 0.95,
+      "b": 1.0,
+      "diff": 0.05,
+      "se": 0.05,
+      "ci95": [
+       -0.0631,
+       0.16310000000000002
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.9388888888888889,
+     "secs": 57.3,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 16,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9388888888888889,
+      "b": 1.0,
+      "diff": 0.0611111111111111,
+      "se": 0.045699861775011355,
+      "ci95": [
+       -0.04226197622396459,
+       0.16448419844618678
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "one model, harness v3.2",
+     "runs": 2,
+     "mean": 0.9375,
+     "secs": 74.05000000000001,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 17,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9375,
+      "b": 1.0,
+      "diff": 0.0625,
+      "se": 0.0501733107449679,
+      "ci95": [
+       -0.05099202890511739,
+       0.1759920289051174
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.9,
+     "secs": 97.0,
+     "timeouts": 1,
+     "setups_tried": 2,
+     "rank": 18,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9,
+      "b": 1.0,
+      "diff": 0.1,
+      "se": 0.1,
+      "ci95": [
+       -0.1262,
+       0.32620000000000005
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8457142857142858,
+     "secs": 32.2,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 19,
+     "vs_top": {
+      "items": 10,
+      "a": 0.8457142857142858,
+      "b": 1.0,
+      "diff": 0.1542857142857143,
+      "se": 0.10232667442714889,
+      "ci95": [
+       -0.07717722326849649,
+       0.3857486518399251
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8292063492063493,
+     "secs": 18.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 20,
+     "vs_top": {
+      "items": 10,
+      "a": 0.8292063492063493,
+      "b": 1.0,
+      "diff": 0.17079365079365078,
+      "se": 0.09884390936085778,
+      "ci95": [
+       -0.05279127218060953,
+       0.3943785737679111
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9645238095238096,
+     "runs": 2,
+     "setup": "one model"
+    },
+    {
+     "model": "deepseek/flash-off",
+     "mean": 0.8800000000000001,
+     "runs": 1,
+     "setup": "one model"
+    }
+   ]
+  },
+  {
+   "bench": "family-expert",
+   "title": "Expert jobs",
+   "what": "Long jobs needing domain care (a medication schedule across a dose change, an ID audit, a trip budget in three currencies), graded step by step. Compared on the 3 jobs every model ran.",
+   "items": [
+    "x-medical",
+    "x-idaudit",
+    "x-travel"
+   ],
+   "ranked": [
+    {
+     "model": "stream/inkling-s32-p2",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 0.8717948717948718,
+     "secs": 1000.65,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8671328671328672,
+     "secs": 474.7,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 3,
+      "a": 0.8671328671328672,
+      "b": 0.8717948717948718,
+      "diff": 0.004662004662004689,
+      "se": 0.048505016425838716,
+      "ci95": [
+       -0.2040550810183793,
+       0.2133790903423887
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8461538461538461,
+     "secs": 341.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 3,
+      "a": 0.8461538461538461,
+      "b": 0.8717948717948718,
+      "diff": 0.0256410256410257,
+      "se": 0.02564102564102564,
+      "ci95": [
+       -0.08469230769230762,
+       0.13597435897435903
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.8461538461538461,
+     "secs": 354.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 4,
+     "vs_top": {
+      "items": 3,
+      "a": 0.8461538461538461,
+      "b": 0.8717948717948718,
+      "diff": 0.0256410256410257,
+      "se": 0.02564102564102564,
+      "ci95": [
+       -0.08469230769230762,
+       0.13597435897435903
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "one model",
+     "runs": 1,
+     "mean": 0.8414918414918415,
+     "secs": 130.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 5,
+     "vs_top": {
+      "items": 3,
+      "a": 0.8414918414918415,
+      "b": 0.8717948717948718,
+      "diff": 0.03030303030303035,
+      "se": 0.030303030303030297,
+      "ci95": [
+       -0.10009090909090902,
+       0.16069696969696973
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "stream/inkling-s32",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 0.8391608391608392,
+     "secs": 1639.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 3,
+      "a": 0.8391608391608392,
+      "b": 0.8717948717948718,
+      "diff": 0.032634032634032674,
+      "se": 0.0530399079393135,
+      "ci95": [
+       -0.19559669122883333,
+       0.26086475649689866
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.724941724941725,
+     "secs": 273.5,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 3,
+      "a": 0.724941724941725,
+      "b": 0.8717948717948718,
+      "diff": 0.1468531468531469,
+      "se": 0.11064283716835259,
+      "ci95": [
+       -0.32924298148227427,
+       0.6229492751885681
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.6736596736596736,
+     "secs": 437.3,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 3,
+      "a": 0.6736596736596736,
+      "b": 0.8717948717948718,
+      "diff": 0.1981351981351982,
+      "se": 0.08567820955472774,
+      "ci95": [
+       -0.17053813757879527,
+       0.5668085338491917
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.6526806526806527,
+     "secs": 388.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 9,
+     "vs_top": {
+      "items": 3,
+      "a": 0.6526806526806527,
+      "b": 0.8717948717948718,
+      "diff": 0.21911421911421913,
+      "se": 0.03480928793255962,
+      "ci95": [
+       0.06932985314041509,
+       0.3688985850880232
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 3
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.6480186480186481,
+     "secs": 371.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 10,
+     "vs_top": {
+      "items": 3,
+      "a": 0.6480186480186481,
+      "b": 0.8717948717948718,
+      "diff": 0.22377622377622383,
+      "se": 0.11304760515601066,
+      "ci95": [
+       -0.26266762121009,
+       0.7102200687625377
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "stream/inkling-lossy",
+     "name": "Inkling 2 Mini, experts streamed from the SSD",
+     "slug": "inkling-2-mini-streamed",
+     "setup": "one model",
+     "runs": 2,
+     "mean": 0.5897435897435898,
+     "secs": 2393.7,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 3,
+      "a": 0.5897435897435898,
+      "b": 0.8717948717948718,
+      "diff": 0.2820512820512821,
+      "se": 0.28205128205128205,
+      "ci95": [
+       -0.9316153846153845,
+       1.4957179487179488
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.5664335664335663,
+     "secs": 179.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 12,
+     "vs_top": {
+      "items": 3,
+      "a": 0.5664335664335663,
+      "b": 0.8717948717948718,
+      "diff": 0.3053613053613054,
+      "se": 0.08681223519597238,
+      "ci95": [
+       -0.06819174268696376,
+       0.6789143534095745
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.5361305361305361,
+     "secs": 346.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 13,
+     "vs_top": {
+      "items": 3,
+      "a": 0.5361305361305361,
+      "b": 0.8717948717948718,
+      "diff": 0.3356643356643357,
+      "se": 0.11390947993352554,
+      "ci95": [
+       -0.15448815648962472,
+       0.825816827818296
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 3
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "one model, harness v3",
+     "runs": 1,
+     "mean": 0.0,
+     "secs": 589.9,
+     "timeouts": 3,
+     "setups_tried": 1,
+     "rank": 14,
+     "vs_top": {
+      "items": 3,
+      "a": 0.0,
+      "b": 0.8717948717948718,
+      "diff": 0.8717948717948718,
+      "se": 0.06783977720678436,
+      "ci95": [
+       0.5798803104740787,
+       1.163709433115665
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 3
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9102564102564102,
+     "runs": 4,
+     "setup": "one model"
+    },
+    {
+     "model": "deepseek/flash-off",
+     "mean": 0.7925407925407925,
+     "runs": 1,
+     "setup": "one model"
+    }
+   ]
+  },
+  {
+   "bench": "coding-v4",
+   "title": "Coding agent, hard tasks",
+   "what": "pi on the hard suite: 5 tasks graded by 52 hidden tests, made so that no model solves everything.",
+   "items": [
+    "busy-intervals",
+    "calc-evaluator",
+    "ics-recurrence",
+    "json-patch",
+    "money-multicurrency"
+   ],
+   "ranked": [
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "budget-all",
+     "runs": 1,
+     "mean": 0.975,
+     "secs": 469.2,
+     "timeouts": 1,
+     "setups_tried": 2,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9664335664335665,
+     "secs": 466.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 5,
+      "a": 0.9664335664335665,
+      "b": 0.975,
+      "diff": 0.008566433566433562,
+      "se": 0.0383664590840687,
+      "ci95": [
+       -0.09793885685094114,
+       0.11507172398380827
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "agentbox",
+     "runs": 1,
+     "mean": 0.9646153846153845,
+     "secs": 1110.0,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 3,
+     "vs_top": {
+      "items": 5,
+      "a": 0.9646153846153845,
+      "b": 0.975,
+      "diff": 0.01038461538461537,
+      "se": 0.03937191802533987,
+      "ci95": [
+       -0.0989118290537281,
+       0.11968105982295883
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9596153846153846,
+     "secs": 675.6,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 4,
+     "vs_top": {
+      "items": 5,
+      "a": 0.9596153846153846,
+      "b": 0.975,
+      "diff": 0.015384615384615375,
+      "se": 0.015384615384615375,
+      "ci95": [
+       -0.027323076923076905,
+       0.05809230769230765
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9118881118881118,
+     "secs": 562.8,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 5,
+     "vs_top": {
+      "items": 5,
+      "a": 0.9118881118881118,
+      "b": 0.975,
+      "diff": 0.0631118881118881,
+      "se": 0.08181014992552998,
+      "ci95": [
+       -0.16399308808138313,
+       0.2902168643051593
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.90506993006993,
+     "secs": 511.2,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 5,
+      "a": 0.90506993006993,
+      "b": 0.975,
+      "diff": 0.06993006993006992,
+      "se": 0.05284233702744772,
+      "ci95": [
+       -0.07676025765812494,
+       0.21662039751826478
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.87006993006993,
+     "secs": 609.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 5,
+      "a": 0.87006993006993,
+      "b": 0.975,
+      "diff": 0.1049300699300699,
+      "se": 0.06740575909183241,
+      "ci95": [
+       -0.08218831730885687,
+       0.29204845716899663
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.8027972027972028,
+     "secs": 656.4,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 5,
+      "a": 0.8027972027972028,
+      "b": 0.975,
+      "diff": 0.1722027972027972,
+      "se": 0.18704537202677732,
+      "ci95": [
+       -0.3470351555435366,
+       0.691440749949131
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.7627972027972028,
+     "secs": 841.2,
+     "timeouts": 3,
+     "setups_tried": 1,
+     "rank": 9,
+     "vs_top": {
+      "items": 5,
+      "a": 0.7627972027972028,
+      "b": 0.975,
+      "diff": 0.2122027972027972,
+      "se": 0.1820492110737632,
+      "ci95": [
+       -0.2931658127379694,
+       0.7175714071435638
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.7412587412587412,
+     "secs": 732.0,
+     "timeouts": 3,
+     "setups_tried": 1,
+     "rank": 10,
+     "vs_top": {
+      "items": 5,
+      "a": 0.7412587412587412,
+      "b": 0.975,
+      "diff": 0.23374125874125876,
+      "se": 0.1893179065599495,
+      "ci95": [
+       -0.2918052498691611,
+       0.7592877673516786
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.6415384615384616,
+     "secs": 789.6,
+     "timeouts": 3,
+     "setups_tried": 1,
+     "rank": 11,
+     "vs_top": {
+      "items": 5,
+      "a": 0.6415384615384616,
+      "b": 0.975,
+      "diff": 0.3334615384615384,
+      "se": 0.21782239929156985,
+      "ci95": [
+       -0.2712134419718594,
+       0.9381365188949362
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.5685664335664335,
+     "secs": 790.8000000000001,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 12,
+     "vs_top": {
+      "items": 5,
+      "a": 0.5685664335664335,
+      "b": 0.975,
+      "diff": 0.40643356643356643,
+      "se": 0.21125530375464588,
+      "ci95": [
+       -0.18001115678933044,
+       0.9928782896564633
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.4335664335664336,
+     "secs": 625.2,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 13,
+     "vs_top": {
+      "items": 5,
+      "a": 0.4335664335664336,
+      "b": 0.975,
+      "diff": 0.5414335664335664,
+      "se": 0.22895313413491847,
+      "ci95": [
+       -0.09414033392496723,
+       1.1770074667921002
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.4085664335664336,
+     "secs": 880.8,
+     "timeouts": 4,
+     "setups_tried": 1,
+     "rank": 14,
+     "vs_top": {
+      "items": 5,
+      "a": 0.4085664335664336,
+      "b": 0.975,
+      "diff": 0.5664335664335665,
+      "se": 0.23176306446408235,
+      "ci95": [
+       -0.07694070051872604,
+       1.209807833385859
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 5
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.37538461538461537,
+     "secs": 496.8,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 15,
+     "vs_top": {
+      "items": 5,
+      "a": 0.37538461538461537,
+      "b": 0.975,
+      "diff": 0.5996153846153847,
+      "se": 0.2073647702214484,
+      "ci95": [
+       0.023970782480643993,
+       1.1752599867501252
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 5
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.3635664335664336,
+     "secs": 535.2,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 16,
+     "vs_top": {
+      "items": 5,
+      "a": 0.3635664335664336,
+      "b": 0.975,
+      "diff": 0.6114335664335664,
+      "se": 0.1673151601171488,
+      "ci95": [
+       0.14696668194836132,
+       1.0759004509187715
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 5
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.22356643356643358,
+     "secs": 900.0,
+     "timeouts": 5,
+     "setups_tried": 1,
+     "rank": 17,
+     "vs_top": {
+      "items": 5,
+      "a": 0.22356643356643358,
+      "b": 0.975,
+      "diff": 0.7514335664335665,
+      "se": 0.12959171715305529,
+      "ci95": [
+       0.3916869596166851,
+       1.1111801732504478
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 5
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.2085664335664336,
+     "secs": 876.0,
+     "timeouts": 4,
+     "setups_tried": 1,
+     "rank": 18,
+     "vs_top": {
+      "items": 5,
+      "a": 0.2085664335664336,
+      "b": 0.975,
+      "diff": 0.7664335664335664,
+      "se": 0.1925376882753757,
+      "ci95": [
+       0.23194894378112352,
+       1.3009181890860093
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 5
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9846153846153847,
+     "runs": 1,
+     "setup": "r1"
+    },
+    {
+     "model": "deepseek/flash",
+     "mean": 0.9846153846153847,
+     "runs": 2,
+     "setup": "t1"
+    }
+   ]
+  },
+  {
+   "bench": "coding-v4-2",
+   "title": "Coding agent, hard tasks, newest models included",
+   "what": "The 2 tasks of the hard suite that every model ran, including the ones benched since (multi-currency money across 4 files, overlap counting for 200,000 intervals).",
+   "items": [
+    "money-multicurrency",
+    "busy-intervals"
+   ],
+   "ranked": [
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 466.8,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 562.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "huihui_ai/Qwen3.8-abliterated:27b",
+     "name": "Qwen 3.8 27B, abliterated",
+     "slug": "qwen3.8-27b-abliterated",
+     "setup": "off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 656.4,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "agentbox-all",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 700.8,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 4,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 732.0,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 5,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "agentbox",
+     "runs": 2,
+     "mean": 1.0,
+     "secs": 754.5,
+     "timeouts": 0,
+     "setups_tried": 4,
+     "rank": 6,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "nemotron-3.5-lightning:30b-a3b-mlx",
+     "name": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+     "slug": "nemotron-3.5-lightning",
+     "setup": "off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 789.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 2,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "gemma4:26b",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.95,
+     "secs": 609.6,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 8,
+     "vs_top": {
+      "items": 2,
+      "a": 0.95,
+      "b": 1.0,
+      "diff": 0.04999999999999999,
+      "se": 0.04999999999999999,
+      "ci95": [
+       -0.5852999999999999,
+       0.6852999999999998
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9375,
+     "secs": 511.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 9,
+     "vs_top": {
+      "items": 2,
+      "a": 0.9375,
+      "b": 1.0,
+      "diff": 0.0625,
+      "se": 0.0625,
+      "ci95": [
+       -0.731625,
+       0.856625
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "gemma4:31b-mlx",
+     "name": "Gemma 4 31B",
+     "slug": "gemma4-31b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9375,
+     "secs": 675.6,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 10,
+     "vs_top": {
+      "items": 2,
+      "a": 0.9375,
+      "b": 1.0,
+      "diff": 0.0625,
+      "se": 0.0625,
+      "ci95": [
+       -0.731625,
+       0.856625
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "agentbox",
+     "runs": 1,
+     "mean": 0.9375,
+     "secs": 801.0,
+     "timeouts": 1,
+     "setups_tried": 2,
+     "rank": 11,
+     "vs_top": {
+      "items": 2,
+      "a": 0.9375,
+      "b": 1.0,
+      "diff": 0.0625,
+      "se": 0.0625,
+      "ci95": [
+       -0.731625,
+       0.856625
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "mtplx/bonsai-2-27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9375,
+     "secs": 880.8,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 12,
+     "vs_top": {
+      "items": 2,
+      "a": 0.9375,
+      "b": 1.0,
+      "diff": 0.0625,
+      "se": 0.0625,
+      "ci95": [
+       -0.731625,
+       0.856625
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "mtplx/qwen3.8-27b-bare",
+     "name": "Qwen 3.8 27B on MTPLX",
+     "slug": "qwen3.8-27b-mtplx",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.8375,
+     "secs": 790.8000000000001,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 13,
+     "vs_top": {
+      "items": 2,
+      "a": 0.8375,
+      "b": 1.0,
+      "diff": 0.16249999999999998,
+      "se": 0.03749999999999998,
+      "ci95": [
+       -0.3139749999999997,
+       0.6389749999999996
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.55,
+     "secs": 625.2,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 14,
+     "vs_top": {
+      "items": 2,
+      "a": 0.55,
+      "b": 1.0,
+      "diff": 0.45,
+      "se": 0.45,
+      "ci95": [
+       -5.2677,
+       6.1677
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "ds4/qwen3.8-flash-next-q2",
+     "name": "Qwen3.8-Flash-Next 125B (MoE)",
+     "slug": "qwen3.8-flash-next",
+     "setup": "agentbox",
+     "runs": 1,
+     "mean": 0.5,
+     "secs": 885.0,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 15,
+     "vs_top": {
+      "items": 2,
+      "a": 0.5,
+      "b": 1.0,
+      "diff": 0.5,
+      "se": 0.5,
+      "ci95": [
+       -5.853,
+       6.853
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "bonsai-2:27b",
+     "name": "Ternary Bonsai 2 27B",
+     "slug": "bonsai-2-27b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.475,
+     "secs": 900.0,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 16,
+     "vs_top": {
+      "items": 2,
+      "a": 0.475,
+      "b": 1.0,
+      "diff": 0.525,
+      "se": 0.22499999999999998,
+      "ci95": [
+       -2.3338499999999995,
+       3.3838499999999994
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "omlx/qwen3.8-27b-oq3h-mtp",
+     "name": "Qwen 3.8 27B, 3-bit on oMLX",
+     "slug": "qwen3.8-27b-omlx",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.4375,
+     "secs": 876.0,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 17,
+     "vs_top": {
+      "items": 2,
+      "a": 0.4375,
+      "b": 1.0,
+      "diff": 0.5625,
+      "se": 0.4375,
+      "ci95": [
+       -4.996375,
+       6.121375
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.4,
+     "secs": 496.8,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 18,
+     "vs_top": {
+      "items": 2,
+      "a": 0.4,
+      "b": 1.0,
+      "diff": 0.6,
+      "se": 0.4,
+      "ci95": [
+       -4.4824,
+       5.6823999999999995
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.325,
+     "secs": 535.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 19,
+     "vs_top": {
+      "items": 2,
+      "a": 0.325,
+      "b": 1.0,
+      "diff": 0.675,
+      "se": 0.07500000000000001,
+      "ci95": [
+       -0.27795000000000003,
+       1.6279500000000002
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    },
+    {
+     "model": "mlxlm/nanbeige4.3-33b-4bit",
+     "name": "Nanbeige4.3-33B",
+     "slug": "nanbeige4.3-33b",
+     "setup": "agentbox",
+     "runs": 1,
+     "mean": 0.125,
+     "secs": 900.0,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 20,
+     "vs_top": {
+      "items": 2,
+      "a": 0.125,
+      "b": 1.0,
+      "diff": 0.875,
+      "se": 0.125,
+      "ci95": [
+       -0.7132499999999999,
+       2.46325
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 2
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 1.0,
+     "runs": 1,
+     "setup": "r1"
+    },
+    {
+     "model": "deepseek/flash",
+     "mean": 1.0,
+     "runs": 2,
+     "setup": "t1"
+    }
+   ]
+  },
+  {
+   "bench": "coding-v5",
+   "title": "Coding agent, Aider polyglot exercises",
+   "what": "15 of the hardest Python exercises from Aider's polyglot benchmark, graded by 312 official hidden tests.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9201791273675332,
+     "secs": 237.2,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 15
+    },
+    {
+     "model": "muse-glimmer:30b-nvfp4-dflash",
+     "name": "Muse-Glimmer 30B",
+     "slug": "muse-glimmer-30b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.9025718113029941,
+     "secs": 576.8,
+     "timeouts": 1,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 15,
+      "a": 0.9025718113029941,
+      "b": 0.9201791273675332,
+      "diff": 0.01760731606453907,
+      "se": 0.02903073004070363,
+      "ci95": [
+       -0.044663599872770215,
+       0.07987823200184835
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 15
+    },
+    {
+     "model": "qwen3.8:27b-dflash2-nvfp4",
+     "name": "Qwen 3.8 27B, drafter build",
+     "slug": "qwen3.8-27b-dflash2",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.8750090445630417,
+     "secs": 237.6,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 15,
+      "a": 0.8750090445630417,
+      "b": 0.9201791273675332,
+      "diff": 0.04517008280449141,
+      "se": 0.029751865362301795,
+      "ci95": [
+       -0.018647668397645943,
+       0.10898783400662876
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 15
+    },
+    {
+     "model": "qwen3.8:27b-mtp-q4_K_M",
+     "name": "Qwen 3.8 27B, multi-token build",
+     "slug": "qwen3.8-27b-mtp",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.8402123595456928,
+     "secs": 300.0,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 4,
+     "vs_top": {
+      "items": 15,
+      "a": 0.8402123595456928,
+      "b": 0.9201791273675332,
+      "diff": 0.07996676782184028,
+      "se": 0.06560657560715136,
+      "ci95": [
+       -0.06075933685549939,
+       0.22069287249917996
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 15
+    },
+    {
+     "model": "flint:40b",
+     "name": "Flint 40B-A2.5B (MoE)",
+     "slug": "flint-40b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.7634258504814839,
+     "secs": 576.0,
+     "timeouts": 6,
+     "setups_tried": 1,
+     "rank": 5,
+     "vs_top": {
+      "items": 15,
+      "a": 0.7634258504814839,
+      "b": 0.9201791273675332,
+      "diff": 0.15675327688604923,
+      "se": 0.08188709335305826,
+      "ci95": [
+       -0.01889453835626073,
+       0.3324010921283592
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 15
+    },
+    {
+     "model": "qwen3.6:35b-mlx",
+     "name": "Qwen 3.6 35B-A3B (MoE)",
+     "slug": "qwen3.6-35b-a3b",
+     "setup": "off",
+     "runs": 1,
+     "mean": 0.7484726631393298,
+     "secs": 309.6,
+     "timeouts": 2,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 15,
+      "a": 0.7484726631393298,
+      "b": 0.9201791273675332,
+      "diff": 0.17170646422820335,
+      "se": 0.10188285892218839,
+      "ci95": [
+       -0.04683226815989075,
+       0.3902451966162974
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 15
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9955555555555555,
+     "runs": 1,
+     "setup": "r1"
+    },
+    {
+     "model": "deepseek/flash",
+     "mean": 0.928695940009638,
+     "runs": 2,
+     "setup": "t1"
+    }
+   ]
+  },
+  {
+   "bench": "vision-v2",
+   "title": "Reading images, harder",
+   "what": "10 harder images (dense documents, small text, charts); suite v1's 25 easier images are below.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 3.9,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 4.03,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 2,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-iq4_NL",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 6.0,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 33.57,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 10,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 0.9,
+     "secs": 7.36,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 5,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9,
+      "b": 1.0,
+      "diff": 0.1,
+      "se": 0.1,
+      "ci95": [
+       -0.1262,
+       0.32620000000000005
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 0.9,
+     "secs": 14.87,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 6,
+     "vs_top": {
+      "items": 10,
+      "a": 0.9,
+      "b": 1.0,
+      "diff": 0.1,
+      "se": 0.1,
+      "ci95": [
+       -0.1262,
+       0.32620000000000005
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "glm-ocr:latest",
+     "name": "GLM-OCR",
+     "slug": "glm-ocr",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.8,
+     "secs": 0.26,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 10,
+      "a": 0.8,
+      "b": 1.0,
+      "diff": 0.2,
+      "se": 0.13333333333333336,
+      "ci95": [
+       -0.10160000000000002,
+       0.5016
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    },
+    {
+     "model": "qwen3-vl:8b-instruct",
+     "name": "Qwen3-VL 8B Instruct",
+     "slug": "qwen3-vl-8b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.8,
+     "secs": 8.85,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 10,
+      "a": 0.8,
+      "b": 1.0,
+      "diff": 0.2,
+      "se": 0.13333333333333336,
+      "ci95": [
+       -0.10160000000000002,
+       0.5016
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 10
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-off",
+     "mean": 1.0,
+     "runs": 1,
+     "setup": "thinking off"
+    },
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.9,
+     "runs": 2,
+     "setup": "thinking on"
+    }
+   ]
+  },
+  {
+   "bench": "vision-v1",
+   "title": "Reading images",
+   "what": "25 screenshots, documents, photos and charts.",
+   "items": null,
+   "ranked": [
+    {
+     "model": "inkling-2-mini:26b-a5b-nvfp4",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 3.56,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "inkling-2-mini:26b-a5b-iq4_NL",
+     "name": "Inkling 2 Mini 26B-A5B (MoE)",
+     "slug": "inkling-2-mini",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 5.49,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 25,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 6.75,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 3,
+     "vs_top": {
+      "items": 25,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 1.0,
+     "secs": 19.09,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 25,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "se": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 0.92,
+     "secs": 3.98,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 5,
+     "vs_top": {
+      "items": 25,
+      "a": 0.92,
+      "b": 1.0,
+      "diff": 0.08,
+      "se": 0.05537749241945384,
+      "ci95": [
+       -0.034299144353752725,
+       0.19429914435375273
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "thinking on",
+     "runs": 1,
+     "mean": 0.92,
+     "secs": 6.33,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 6,
+     "vs_top": {
+      "items": 25,
+      "a": 0.92,
+      "b": 1.0,
+      "diff": 0.08,
+      "se": 0.05537749241945384,
+      "ci95": [
+       -0.034299144353752725,
+       0.19429914435375273
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "qwen3-vl:8b-instruct",
+     "name": "Qwen3-VL 8B Instruct",
+     "slug": "qwen3-vl-8b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.92,
+     "secs": 8.22,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 7,
+     "vs_top": {
+      "items": 25,
+      "a": 0.92,
+      "b": 1.0,
+      "diff": 0.08,
+      "se": 0.05537749241945384,
+      "ci95": [
+       -0.034299144353752725,
+       0.19429914435375273
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 25
+    },
+    {
+     "model": "glm-ocr:latest",
+     "name": "GLM-OCR",
+     "slug": "glm-ocr",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.8,
+     "secs": 0.3,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 8,
+     "vs_top": {
+      "items": 25,
+      "a": 0.8,
+      "b": 1.0,
+      "diff": 0.2,
+      "se": 0.08164965809277262,
+      "ci95": [
+       0.03147510569651732,
+       0.3685248943034827
+      ],
+      "significant": true
+     },
+     "tied": false,
+     "n_items": 25
+    }
+   ],
+   "hosted": [
+    {
+     "model": "deepseek/flash-max",
+     "mean": 0.98,
+     "runs": 2,
+     "setup": "thinking on"
+    },
+    {
+     "model": "deepseek/flash-off",
+     "mean": 0.92,
+     "runs": 1,
+     "setup": "thinking off"
+    }
+   ]
+  },
+  {
+   "bench": "translation",
+   "title": "Translation",
+   "what": "Short chat messages between English, Japanese and French (chrF, higher is better).",
+   "items": null,
+   "ranked": [
+    {
+     "model": "gemma4:e4b-mlx",
+     "name": "Gemma 4 E4B",
+     "slug": "gemma4-e4b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.738,
+     "secs": 0.22,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 1,
+     "vs_top": null,
+     "tied": true,
+     "n_items": 1
+    },
+    {
+     "model": "gemma4:26b-mlx",
+     "name": "Gemma 4 26B (MoE)",
+     "slug": "gemma4-26b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.733,
+     "secs": 0.55,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 2,
+     "vs_top": {
+      "items": 1,
+      "a": 0.733,
+      "b": 0.738,
+      "diff": 0.0050000000000000044,
+      "se": NaN,
+      "ci95": [
+       NaN,
+       NaN
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 1
+    },
+    {
+     "model": "gemma4:e2b-mlx",
+     "name": "Gemma 4 E2B",
+     "slug": "gemma4-e2b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.72,
+     "secs": 0.16,
+     "timeouts": 0,
+     "setups_tried": 1,
+     "rank": 3,
+     "vs_top": {
+      "items": 1,
+      "a": 0.72,
+      "b": 0.738,
+      "diff": 0.018000000000000016,
+      "se": NaN,
+      "ci95": [
+       NaN,
+       NaN
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 1
+    },
+    {
+     "model": "gemma4:12b-mlx",
+     "name": "Gemma 4 12B",
+     "slug": "gemma4-12b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.715,
+     "secs": 0.52,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 4,
+     "vs_top": {
+      "items": 1,
+      "a": 0.715,
+      "b": 0.738,
+      "diff": 0.02300000000000002,
+      "se": NaN,
+      "ci95": [
+       NaN,
+       NaN
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 1
+    },
+    {
+     "model": "gpt-oss:20b",
+     "name": "gpt-oss 20B (MoE)",
+     "slug": "gpt-oss-20b",
+     "setup": "thinking low",
+     "runs": 1,
+     "mean": 0.688,
+     "secs": 1.85,
+     "timeouts": 0,
+     "setups_tried": 3,
+     "rank": 5,
+     "vs_top": {
+      "items": 1,
+      "a": 0.688,
+      "b": 0.738,
+      "diff": 0.050000000000000044,
+      "se": NaN,
+      "ci95": [
+       NaN,
+       NaN
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 1
+    },
+    {
+     "model": "qwen3.8:27b-mlx",
+     "name": "Qwen 3.8 27B",
+     "slug": "qwen3.8-27b",
+     "setup": "thinking off",
+     "runs": 1,
+     "mean": 0.6829999999999999,
+     "secs": 1.13,
+     "timeouts": 0,
+     "setups_tried": 2,
+     "rank": 6,
+     "vs_top": {
+      "items": 1,
+      "a": 0.6829999999999999,
+      "b": 0.738,
+      "diff": 0.05500000000000005,
+      "se": NaN,
+      "ci95": [
+       NaN,
+       NaN
+      ],
+      "significant": false
+     },
+     "tied": true,
+     "n_items": 1
+    }
+   ],
+   "hosted": []
+  }
+ ],
+ "broken": [
+  "MTPLX's memory guard aborted its prompts",
+  "its tool calls never reached the model through ds4",
+  "the engine stopped answering on one task"
+ ],
+ "speed": {
+  "gemma4:12b-mlx": {
+   "write": 32.857142857142854,
+   "read": 664.0990371389271,
+   "gb": 8.4,
+   "par4": 30.6,
+   "par1": 30.1
+  },
+  "gpt-oss:20b": {
+   "write": 38.613861386138616,
+   "read": 23389.473684210527,
+   "gb": 12.9,
+   "par4": 36.7,
+   "par1": 34.3
+  },
+  "qwen3.8:27b-dflash2-nvfp4": {
+   "write": 19.599514563106794,
+   "read": 303.0205655526992,
+   "gb": 20.1,
+   "par4": 17.3,
+   "par1": 19.3
+  },
+  "qwen3.8:27b-mtp-q4_K_M": {
+   "write": 12.365853658536585,
+   "read": 1571.6666666666667,
+   "gb": 16.3,
+   "par4": 12.4,
+   "par1": 11.9
+  },
+  "qwen3.6:35b-mlx": {
+   "write": 66.63055254604551,
+   "read": 1759.328358208955,
+   "gb": 23.3,
+   "par4": 65.6,
+   "par1": 66.8
+  },
+  "muse-glimmer:30b-nvfp4-dflash": {
+   "write": 12.320916905444125,
+   "read": 298.438560760353,
+   "gb": 19.4,
+   "par4": 17.1,
+   "par1": 17.0
+  },
+  "qwen3-vl:8b-instruct": {
+   "write": 23.93397524071527,
+   "read": 28768.75,
+   "gb": 6.3,
+   "par4": 26.9,
+   "par1": 26.6
+  },
+  "gemma4:e2b-mlx": {
+   "write": 88.0,
+   "read": 10963.636363636364,
+   "gb": 7.4,
+   "par4": 135.3,
+   "par1": 139.9
+  },
+  "bonsai-2:27b": {
+   "write": 15.689655172413794,
+   "read": 797.8003384094754,
+   "gb": 8.2,
+   "par4": 11.6,
+   "par1": 11.5
+  },
+  "gemma4:e4b-mlx": {
+   "write": 76.89393939393939,
+   "read": 3053.164556962025,
+   "gb": 9.5,
+   "par4": 79.7,
+   "par1": 77.3
+  },
+  "gemma4:26b-mlx": {
+   "write": 39.92514036182158,
+   "read": 1706.0070671378091,
+   "gb": 18.8,
+   "par4": 38.9,
+   "par1": 38.0
+  },
+  "qwen3.8:27b-mlx": {
+   "write": 19.091431857389303,
+   "read": 287.1498172959805,
+   "gb": 18.8,
+   "par4": 19.2,
+   "par1": 19.3
+  },
+  "gemma4:31b-mlx": {
+   "write": 13.706705969049374,
+   "read": 244.95180111618467,
+   "gb": 21.4,
+   "par4": 13.8,
+   "par1": 12.6
+  },
+  "nemotron-3.5-lightning:30b-a3b-mlx": {
+   "write": 53.16901408450705,
+   "read": 1645.357142857143,
+   "gb": 19.2,
+   "par4": 51.5,
+   "par1": 50.9
+  },
+  "flint:40b": {
+   "write": 75.33333333333333,
+   "read": 2053.5211267605637,
+   "gb": 22.8,
+   "par4": 73.9,
+   "par1": 65.9
+  },
+  "omlx/qwen3.8-27b-oq3h-mtp": {
+   "write": 15.801948907031868,
+   "read": 291.4723926380368,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  },
+  "gemma4:26b": {
+   "write": 48.633440514469456,
+   "read": 1700.0,
+   "gb": 16.6,
+   "par4": 49.1,
+   "par1": 47.7
+  },
+  "huihui_ai/Qwen3.8-abliterated:27b": {
+   "write": 15.443037974683543,
+   "read": 741.3522012578616,
+   "gb": 16.5,
+   "par4": 11.4,
+   "par1": 9.3
+  },
+  "mtplx/bonsai-2-27b": {
+   "write": 25.711035267349263,
+   "read": 1701.4440433212997,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  },
+  "inkling-2-mini:26b-a5b-nvfp4": {
+   "write": 28.646748681898064,
+   "read": 5486.046511627907,
+   "gb": 22.9,
+   "par4": 33.5,
+   "par1": 25.9
+  },
+  "slotstream/qwen3.8-flash-next:4bit": {
+   "write": 8.043010752688172,
+   "read": 125.4990684056428,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  },
+  "ds4/qwen3.8-flash-next-q2": {
+   "write": 10.73729420186113,
+   "read": 322.758152173913,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  },
+  "inkling-2-mini:26b-a5b-iq4_NL": {
+   "write": 25.42885973763875,
+   "read": 1588.5521885521885,
+   "gb": 18.8,
+   "par4": 22.9,
+   "par1": 24.0
+  },
+  "mlxlm/nanbeige4.3-33b-4bit": {
+   "write": 7.482229704451927,
+   "read": 215.83184257602863,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  },
+  "ds4/deepseek-v4.1-flash-q2": {
+   "write": 4.043671653861707,
+   "read": 52.39312267657993,
+   "gb": null,
+   "par4": null,
+   "par1": null
+  }
+ },
+ "home": {
+  "qwen3.8:27b-mlx": 1.0,
+  "inkling-2-mini:26b-a5b-nvfp4": 1.0,
+  "gemma4:31b-mlx": 1.0,
+  "muse-glimmer:30b-nvfp4-dflash": 1.0,
+  "qwen3.8:27b-dflash2-nvfp4": 0.9986111111111111,
+  "bonsai-2:27b": 0.9979166666666667,
+  "qwen3.8:27b-mtp-q4_K_M": 0.9954166666666666,
+  "gemma4:26b": 0.995,
+  "huihui_ai/Qwen3.8-abliterated:27b": 0.995,
+  "omlx/qwen3.8-27b-oq3h-mtp": 0.9944444444444445,
+  "mtplx/qwen3.8-27b-optimized": 0.9932142857142857,
+  "nemotron-3.5-lightning:30b-a3b-mlx": 0.9886904761904762,
+  "gemma4:12b-mlx": 0.9847222222222223,
+  "gemma4:26b-mlx": 0.9807142857142858,
+  "mtplx/qwen3.8-27b-bare": 0.9770833333333333,
+  "flint:40b": 0.95625,
+  "mtplx/bonsai-2-27b": 0.9561011904761905,
+  "gemma4:e4b-mlx": 0.936468253968254,
+  "qwen3.6:35b-mlx": 0.9333333333333333,
+  "gpt-oss:20b": 0.8989285714285714
+ },
+ "names": {
+  "qwen3.8:27b-mlx": "Qwen 3.8 27B",
+  "qwen3.8:27b-dflash2-nvfp4": "Qwen 3.8 27B, drafter build",
+  "qwen3.8:27b-mtp-q4_K_M": "Qwen 3.8 27B, multi-token build",
+  "qwen3.6:35b-mlx": "Qwen 3.6 35B-A3B (MoE)",
+  "gemma4:12b-mlx": "Gemma 4 12B",
+  "gemma4:26b-mlx": "Gemma 4 26B (MoE)",
+  "gemma4:26b": "Gemma 4 26B (MoE)",
+  "gemma4:e4b-mlx": "Gemma 4 E4B",
+  "ollama-gemma4-e4b-mlx": "Gemma 4 E4B",
+  "gemma4:e2b-mlx": "Gemma 4 E2B",
+  "gpt-oss:20b": "gpt-oss 20B (MoE)",
+  "qwen3-vl:8b-instruct": "Qwen3-VL 8B Instruct",
+  "glm-ocr:latest": "GLM-OCR",
+  "muse-glimmer:30b-nvfp4-dflash": "Muse-Glimmer 30B",
+  "nemotron-3.5-lightning:30b-a3b-mlx": "Nemotron 3.5 Lightning 30B-A3B (MoE)",
+  "whisper-large-v3-mlx": "Whisper (mlx-whisper)",
+  "whisper-large-v3-turbo": "Whisper (mlx-whisper)",
+  "whisper-medium-mlx": "Whisper (mlx-whisper)",
+  "whisper-small-mlx": "Whisper (mlx-whisper)",
+  "whisper-base-mlx": "Whisper (mlx-whisper)",
+  "laya-router-mlx": "Laya (router)",
+  "laya-router-mps": "Laya (router)",
+  "laya-multilingual-mlx": "Laya (router)",
+  "laya-multilingual-mps": "Laya (router)",
+  "gemma4:31b-mlx": "Gemma 4 31B",
+  "flint:40b": "Flint 40B-A2.5B (MoE)",
+  "bonsai-2:27b": "Ternary Bonsai 2 27B",
+  "mtplx/bonsai-2-27b": "Ternary Bonsai 2 27B",
+  "mtplx/qwen3.8-27b-bare": "Qwen 3.8 27B on MTPLX",
+  "mtplx/qwen3.8-27b-optimized": "Qwen 3.8 27B on MTPLX",
+  "omlx/qwen3.8-27b-oq3h-mtp": "Qwen 3.8 27B, 3-bit on oMLX",
+  "mlxlm/nanbeige4.3-33b-4bit": "Nanbeige4.3-33B",
+  "slotstream/qwen3.8-flash-next:4bit": "Qwen3.8-Flash-Next 125B (MoE)",
+  "ds4/qwen3.8-flash-next-q2": "Qwen3.8-Flash-Next 125B (MoE)",
+  "ds4/glm-5.3-flash-q2": "GLM-5.3-Flash 321B (MoE)",
+  "ds4/deepseek-v4.1-flash-q2": "DeepSeek V4.1 Flash 552B (MoE)",
+  "inkling-2-mini:26b-a5b-nvfp4": "Inkling 2 Mini 26B-A5B (MoE)",
+  "inkling-2-mini:26b-a5b-iq4_NL": "Inkling 2 Mini 26B-A5B (MoE)",
+  "inkling-2-mini:26b-a5b-iq3": "Inkling 2 Mini 26B-A5B (MoE)",
+  "stream/inkling-s32-p2": "Inkling 2 Mini, experts streamed from the SSD",
+  "stream/inkling-s32": "Inkling 2 Mini, experts streamed from the SSD",
+  "stream/inkling-lossy": "Inkling 2 Mini, experts streamed from the SSD",
+  "stream/inkling-s32-sub": "Inkling 2 Mini, experts streamed from the SSD",
+  "huihui_ai/Qwen3.8-abliterated:27b": "Qwen 3.8 27B, abliterated"
+ },
+ "slugs": {
+  "qwen3.8:27b-mlx": "qwen3.8-27b",
+  "qwen3.8:27b-dflash2-nvfp4": "qwen3.8-27b-dflash2",
+  "qwen3.8:27b-mtp-q4_K_M": "qwen3.8-27b-mtp",
+  "qwen3.6:35b-mlx": "qwen3.6-35b-a3b",
+  "gemma4:12b-mlx": "gemma4-12b",
+  "gemma4:26b-mlx": "gemma4-26b",
+  "gemma4:26b": "gemma4-26b",
+  "gemma4:e4b-mlx": "gemma4-e4b",
+  "ollama-gemma4-e4b-mlx": "gemma4-e4b",
+  "gemma4:e2b-mlx": "gemma4-e2b",
+  "gpt-oss:20b": "gpt-oss-20b",
+  "qwen3-vl:8b-instruct": "qwen3-vl-8b",
+  "glm-ocr:latest": "glm-ocr",
+  "muse-glimmer:30b-nvfp4-dflash": "muse-glimmer-30b",
+  "nemotron-3.5-lightning:30b-a3b-mlx": "nemotron-3.5-lightning",
+  "whisper-large-v3-mlx": "whisper",
+  "whisper-large-v3-turbo": "whisper",
+  "whisper-medium-mlx": "whisper",
+  "whisper-small-mlx": "whisper",
+  "whisper-base-mlx": "whisper",
+  "laya-router-mlx": "laya",
+  "laya-router-mps": "laya",
+  "laya-multilingual-mlx": "laya",
+  "laya-multilingual-mps": "laya",
+  "gemma4:31b-mlx": "gemma4-31b",
+  "flint:40b": "flint-40b",
+  "bonsai-2:27b": "bonsai-2-27b",
+  "mtplx/bonsai-2-27b": "bonsai-2-27b",
+  "mtplx/qwen3.8-27b-bare": "qwen3.8-27b-mtplx",
+  "mtplx/qwen3.8-27b-optimized": "qwen3.8-27b-mtplx",
+  "omlx/qwen3.8-27b-oq3h-mtp": "qwen3.8-27b-omlx",
+  "mlxlm/nanbeige4.3-33b-4bit": "nanbeige4.3-33b",
+  "slotstream/qwen3.8-flash-next:4bit": "qwen3.8-flash-next",
+  "ds4/qwen3.8-flash-next-q2": "qwen3.8-flash-next",
+  "ds4/glm-5.3-flash-q2": "glm-5.3-flash",
+  "ds4/deepseek-v4.1-flash-q2": "deepseek-v4.1-flash",
+  "inkling-2-mini:26b-a5b-nvfp4": "inkling-2-mini",
+  "inkling-2-mini:26b-a5b-iq4_NL": "inkling-2-mini",
+  "inkling-2-mini:26b-a5b-iq3": "inkling-2-mini",
+  "stream/inkling-s32-p2": "inkling-2-mini-streamed",
+  "stream/inkling-s32": "inkling-2-mini-streamed",
+  "stream/inkling-lossy": "inkling-2-mini-streamed",
+  "stream/inkling-s32-sub": "inkling-2-mini-streamed",
+  "huihui_ai/Qwen3.8-abliterated:27b": "qwen3.8-27b-abliterated"
+ }
+}

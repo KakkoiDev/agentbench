@@ -12,6 +12,7 @@ import sys
 
 import md_page
 import site_chart
+import site_results  # 2026-12-03: Results grid, latest results, builds side by side (the agentbench app's layout)
 from model_facts import MODELS, CODE, REPO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "benches" / "dropbox"))
@@ -48,6 +49,14 @@ BENCH = {
                   "the full official test files grade it in 312 hidden tests. The score is tests passed."),
     "vision-v1": ("Images, suite v1", "25 screenshots, documents, photos and charts with expected answers."),
     "vision-v2": ("Images, suite v2", "10 harder images."),
+    "vision-v3": ("Images, suite v3", "30 harder images: receipts, dense documents, small text."),
+    "media-v1": ("Pictures and music, v1", "6 briefs (4 pictures, 2 songs) made through ComfyUI the way Minimaton's @image and @music do "
+                 "(Stable Diffusion 1.5, ACE-Step); graded by measurement and a fixed local vision judge."),
+    "media-v2": ("Pictures and music, v2", "8 briefs: pictures with strict checks (exactly what was asked, no extra handles, no text), two picture edits "
+                 "(\"make it night\"), and ACE-Step 1.5 songs that must keep a tempo and key. Pictures with FLUX.3 klein."),
+    "music-code-v1": ("Music as code", "10 genre briefs composed as SuperCollider code with mini's skill; graded on length, tempo and sound."),
+    "penpot-v1": ("Design in Penpot, v1", "6 design briefs built through Penpot's MCP server, the way mini does; graded on the exact spec."),
+    "penpot-v2": ("Design in Penpot, v2", "6 briefs: half the score is the exact spec, half is how finished it looks (a fixed local vision judge)."),
     "translation": ("Translation", "Short chat messages between English, Japanese and French; chrF against references (higher is better)."),
     "speech-to-text": ("Speech to text", "Spoken clips in English, Japanese and French, clean and noisy; error rate (lower is better)."),
     "routing": ("Routing", "53 labelled chat messages: should each go to the chat model or the tool model?"),
@@ -194,7 +203,8 @@ def pct(q):
 
 
 # ---------------------------------------------------------------- page shell
-NAV = [("index.html", "Home"), ("models.html", "Models"), ("speed.html", "Speed"), ("intelligence.html", "Intelligence"), ("learnings.html", "Learnings")]
+# 2026-12-03: five places, as the agentbench app; Speed and Intelligence are linked from Results and the footer
+NAV = [("index.html", "Home"), ("results.html", "Results"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("learnings.html", "Learnings")]
 
 
 def shell(title, body, current, depth=0, desc=""):
@@ -227,7 +237,7 @@ def shell(title, body, current, depth=0, desc=""):
 <footer class="foot">
 <span>Every number is generated from the bench results by <a href="{REPO}scripts/collect_local_ai.py">collect_local_ai.py</a>; none is typed by hand.</span>
 <span>Data: <a href="{up}data/local-ai/summary.json">summary.json</a> · <a href="{up}data/local-ai/runs.json">runs.json</a> · <a href="{up}data/local-ai/runs.csv">runs.csv</a> · <a href="{up}llms.txt">llms.txt</a></span>
-<span><a href="{up}local-ai.html">Full research note</a> · <a href="{up}glm.html">Earlier GLM / Colibri experiments</a></span>
+<span><a href="{up}speed.html">Speed</a> · <a href="{up}intelligence.html">Intelligence</a> · <a href="{up}local-ai.html">Full research note</a> · <a href="{up}glm.html">Earlier GLM / Colibri experiments</a></span>
 </footer>
 </main>
 </body>
@@ -304,6 +314,7 @@ def home(S):
 <h1>Which local AI to run on a 32 GB Mac mini, and how</h1>
 <p class="dek">We ran {len(kept)} bench runs on one Mac mini ({E(mc.get('chip'))}, {mc.get('memory_gb')} GB, Ollama {E(mc.get('ollama'))}) on the jobs a
 home assistant and a coding agent really do. These are the models to pick, and the settings that make them work.</p></div>
+{site_results.latest(S, MODELS)}
 {sec(("daily", "Daily use: the house assistant"), "Chat, answer from your files, sort, rename, total, summarize, in English, Japanese and French. Speed matters: you wait for every reply.",
      "assistant tests and family jobs averaged (one model alone, its best harness setup), minus a little for each second per job.", d_cards)}
 {sec(("coding", "Coding tasks"), "An agent (pi) that fixes bugs, adds features and refactors in a real repository, graded by hidden tests.",
@@ -537,6 +548,7 @@ def model_page(S, m):
 <div class="mc-c">{chips(m["abilities"])}<span class="chip chip-k">{E(KIND[m["kind"]])}</span></div></div>
 <section class="sec" aria-label="Get it">{pull_box(m["pull"])}<p class="note">{links}</p></section>
 {f'<section class="sec" aria-labelledby="glance"><div class="sec-h"><h2 id="glance">At a glance</h2></div><div class="tiles">{tiles_html}</div></section>' if tiles else ""}
+{site_results.builds(S, MODELS, m)}
 <div class="two">
 <section class="sec" aria-labelledby="good"><div class="sec-h"><h2 id="good">Good for</h2></div>{lst(m["good"])}</section>
 <section class="sec" aria-labelledby="weak"><div class="sec-h"><h2 id="weak">Not good for</h2></div>{lst(m["weak"])}</section>
@@ -688,6 +700,16 @@ LEARNINGS = [
 ]
 
 
+def reports_list():
+    """Reports in site/reports (written by their own scripts, e.g. inkling_report.py), linked by their titles."""
+    found = sorted((Path(__file__).resolve().parents[1] / "site" / "reports").glob("*.html"))
+    items = []
+    for f in found:
+        m = re.search(r"<title>(.*?)</title>", f.read_text())
+        items.append(f'<li><a href="reports/{E(f.name)}">{m[1] if m else E(f.stem)}</a></li>')
+    return f'<h3>Reports</h3><ul class="list">{"".join(items)}</ul>' if items else ""
+
+
 def learnings_page(S):
     secs = []
     for title, tips in LEARNINGS:
@@ -714,7 +736,7 @@ def learnings_page(S):
 </ol>
 <h3>The code</h3><ul class="list">{code}</ul></section>
 <section class="sec" aria-labelledby="more"><div class="sec-h"><h2 id="more">More</h2></div>
-<p>The <a href="local-ai.html">full research note</a> has every finding with its tables, methods and limits. October's work is still published in full: the <a href="glm.html">GLM report</a>, <a href="bench.html">quiz answers</a>, <a href="comparison.html">quiz comparison</a>, <a href="glm-speed.html">GLM speed runs</a>, <a href="findings.html">GLM findings</a> and <a href="concurrency.html">requests at once</a>.</p></section>
+<p>The <a href="local-ai.html">full research note</a> has every finding with its tables, methods and limits. October's work is still published in full: the <a href="glm.html">GLM report</a>, <a href="bench.html">quiz answers</a>, <a href="comparison.html">quiz comparison</a>, <a href="glm-speed.html">GLM speed runs</a>, <a href="findings.html">GLM findings</a> and <a href="concurrency.html">requests at once</a>.</p>{reports_list()}</section>
 """
     return shell("Learnings: running local AI on a 32 GB Mac mini M6", body, "learnings.html",
                  desc="Tips and observations from benching local models on a Mac mini M6 32 GB: thinking, memory, harness, coding agents, speech, translation.")
@@ -796,12 +818,19 @@ def build(root, summary, rows, data, sizes, load_times, machine, doc_text, today
     if (dd / "glm-performance.json").exists():
         S.glm = json.loads((dd / "glm-performance.json").read_text())
     S.root = Path(root)
-    (site / "v2.css").write_text(CSS.lstrip() + site_chart.CSS)
+    (site / "v2.css").write_text(CSS.lstrip() + site_chart.CSS + site_results.CSS)
+    site_results.S_BENCH = lambda b: BENCH.get(b, (b, ""))[1]
+    (site / "results.html").write_text(site_results.page(S, MODELS, shell))
     (site / "index.html").write_text(home(S))
     (site / "models.html").write_text(models_page(S))
     (site / "learnings.html").write_text(learnings_page(S))
     (site / "speed.html").write_text(speed_page(S))
     (site / "intelligence.html").write_text(intelligence_page(S))
+    import site_rankings  # 2026-11-29: best model per job, with error bars
+    S.models = MODELS
+    html, rk = site_rankings.page(S, Path(root) / "results")
+    (site / "rankings.html").write_text(html)
+    (dd / "rankings.json").write_text(json.dumps(rk, indent=1, ensure_ascii=False) + "\n")
     (site / "models").mkdir(exist_ok=True)
     for m in MODELS:
         (site / "models" / f"{m['slug']}.html").write_text(model_page(S, m))

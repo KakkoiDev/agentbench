@@ -30,6 +30,7 @@ SET_ASIDE = {
     "superseded": "first version of mini's turn checks, replaced the same day",
     "causeprobe": "diagnostic run, not a setup",
     "iso11500": "concurrency experiment on a second Ollama",
+    "hf-co-ista-daslab": "the GGUF's own chat template ended every reply after one token (2026-12-03); rerun as inkling-2-mini:26b-a5b-iq3",
 }
 # What each coding-agent setup tag means. Setups not listed are earlier development builds.
 SETUPS = {
@@ -188,7 +189,9 @@ def dropbox_runs():
                 row["set_aside"] = "older 12-case version of the test"
             if base == "sandbox":
                 row["set_aside"] = "sandbox check run"
-            cases = "lang" if "lang" in d.name else "en"
+            # the case ids tell the suite apart (2026-12-03: an en run and a lang run that shared a tag were filed as English)
+            ids = [str(r.get("id", "")) for r in (load(d / "results.json") or {}).get("rows") or []]
+            cases = "lang" if "lang" in d.name or any(re.match(r"(ja|fr)-", i) for i in ids) else "en"
             row |= {"bench": f"assistant-{cases}", "setup": ("routed to " + model_name(s["tools_model"]) if s.get("tools_model") else "one model")
                     + (f", {s.get('concurrency')} at once" if (s.get("concurrency") or 1) > 1 else "") + checks,
                     "score": s["passed"], "out_of": s["total"], "seconds_each": s.get("seconds_per_request"),
@@ -251,6 +254,51 @@ def vision_runs():
     return rows
 
 
+def task_count(bench):
+    """How many tasks a bench has (its tasks.py), to tell a finished run from a partial one."""
+    try:
+        spec = importlib.util.spec_from_file_location(f"{bench}_tasks".replace("-", "_"), ROOT / "benches" / bench / "tasks.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return len(mod.TASKS)
+    except Exception:
+        return None
+
+
+def media_design_runs():
+    """Pictures and music (media-v*), music as code (music-code-v*) and Penpot design (penpot-v*): agent_bench.py
+    runs, a task solved when its hidden checks pass (2026-12-02: published with the media-v2 results)."""
+    rows, counts = [], {}
+    for d in sorted(RES.iterdir()):
+        m = re.match(r"((?:media|music-code|penpot)-v\d)-(.+)$", d.name)
+        if not d.is_dir() or not m:
+            continue
+        meta = load(d / "meta.json")
+        tasks = [t for t in (load(f) for f in sorted(d.glob("*/result.json"))) if t]
+        if not meta or not tasks:
+            continue
+        bench = m.group(1)
+        if bench not in counts:
+            counts[bench] = task_count(bench)
+        thinking = meta.get("thinking") or "default"
+        harness = "agentbox" if "agentbox" in str(meta.get("extension") or meta.get("harness") or "") else "pi"
+        rows.append(clean({
+            "bench": bench, "run": d.name, "model": model_name(meta.get("model")),
+            "setup": f"{harness}, thinking {thinking}", "repeat": 1, "thinking": thinking,
+            "date": (meta.get("started") or "")[:10],
+            "score": sum(bool(t.get("solved")) for t in tasks), "out_of": counts[bench] or len(tasks),
+            "hidden_tests": f"{sum((t.get('hidden_passed') or 0) for t in tasks)}/{sum((t.get('hidden_total') or 0) for t in tasks)}",
+            "minutes": round(sum((t.get("wall_s") or 0) for t in tasks) / 60, 1),
+            "tool_calls": sum((t.get("tool_calls") or 0) for t in tasks),
+            "output_tokens": sum((t.get("output_tokens") or 0) for t in tasks),
+            "timeouts": sum(bool(t.get("timed_out")) for t in tasks),
+            "per_task": {t["task"]: {"solved": t.get("solved"), "seconds": t.get("wall_s"),
+                                     "checks": f"{t.get('hidden_passed') or 0}/{t.get('hidden_total') or 0}"} for t in tasks},
+            "set_aside": set_aside(d.name) or (None if counts[bench] in (None, len(tasks)) else f"incomplete run ({len(tasks)} of {counts[bench]} tasks)"),
+        }))
+    return rows
+
+
 def summarize(rows):
     groups = defaultdict(list)
     for r in rows:
@@ -272,6 +320,15 @@ def summarize(rows):
 
 
 def model_sizes():
+    """Download sizes from `ollama list`, over the ones recorded before: a model removed since keeps its size."""
+    try:
+        before = json.loads((OUT / "summary.json").read_text())["about"].get("model_download_gb") or {}
+    except (OSError, ValueError, KeyError):
+        before = {}
+    return before | _ollama_sizes()
+
+
+def _ollama_sizes():
     try:
         txt = subprocess.run(["ollama", "list"], capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.TimeoutExpired):
@@ -380,7 +437,7 @@ SCHEMA = {
 
 def main():
     global ROWS
-    rows = ROWS = coding_runs() + dropbox_runs() + routing_runs() + vision_runs()
+    rows = ROWS = coding_runs() + dropbox_runs() + routing_runs() + vision_runs() + media_design_runs()
     summary = summarize(rows)
     sizes = model_sizes()
     OUT.mkdir(parents=True, exist_ok=True)

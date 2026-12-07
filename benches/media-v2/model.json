@@ -1,0 +1,7 @@
+{
+ "name": "flux3-klein-int8",
+ "unet": "flux3-image-klein-int8-convrot.safetensors",
+ "clip": "qwen3vl_4b_int8_convrot.safetensors",
+ "type": "flux3",
+ "vae": "flux2-vae.safetensors"
+}
