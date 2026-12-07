@@ -1,7 +1,7 @@
 /* agentbench service worker: makes the app installable and opens its shell even when the
    local server is down (the page then says so). Data (/api/*) is never cached: the lab
    is live state, so a stale answer would be worse than none. */
-var SHELL = 'agentbench-shell-v13';
+var SHELL = 'agentbench-shell-v14';
 var FILES = ['/', '/app.js', '/views.js', '/arena.js', '/qrcode.js', '/lab.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', function (e) {

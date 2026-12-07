@@ -998,6 +998,11 @@ def act(path, body):
             return getattr(arena_play, path.rsplit('/', 1)[1])(body)
         except arena_play.PlayError as ex:
             raise actions.ActionError(str(ex))
+    if path in ('/api/gpu-queue/start', '/api/gpu-queue/stop'):
+        try:
+            return benchq.gpu_queue_action(path.rsplit('/', 1)[1])
+        except ValueError as ex:
+            raise actions.ActionError(str(ex))
     if path in ('/api/bench-queue/start', '/api/bench-queue/stop'):
         try:
             return benchq.start() if path.endswith('start') else benchq.stop()
@@ -1099,6 +1104,7 @@ API = {
     '/api/agentic-task': lambda q: compare.agentic_task(q.get('name', [''])[0], q.get('task', [''])[0]),
     '/api/storage': lambda q: storage(),
     '/api/heavy-downloads': lambda q: heavy.status(),
+    '/api/gpu-queue': lambda q: benchq.gpu_queue(),
     '/api/bench-queue': lambda q: benchq.status(),
     '/api/bench-queue/log': lambda q: benchq.job_log_tail(int(q.get('n', ['-1'])[0])),
     '/api/scorecard': lambda q: scorecard.scorecard(benchq.status(), actions.queue_state()),

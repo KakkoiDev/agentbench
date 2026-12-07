@@ -292,6 +292,28 @@
   }
   // ---------- the bench queue (results/resume_queue.py): every Ollama model, smallest first ----------
   function screenBenchQueue(main) {
+    // 2026-12-07: the GPU bench queue (agentbench smoke/start/stop, results/queue.json), startable after a restart
+    var gpuCard = h('div', {});
+    api('/api/gpu-queue').then(function (g) {
+      function go(path, word) {
+        return function (ev) { ev.target.disabled = true; post(path, {}).then(function (r) { toast(word + (r.note ? ': ' + r.note : '')); setTimeout(route, 2500); }, function (e) { toast(e.message, true); ev.target.disabled = false; }); };
+      }
+      var rows = g.entries.map(function (e) {
+        return h('div', { class: 'row between' }, h('span', { text: '#' + e.id + ' ' + e.what + ' ' + e.models }),
+          chip(e.state === 'running' ? 'st-running' : 'st-waiting', e.state));
+      });
+      var recent = g.recent.slice(-4).map(function (e) {
+        return h('div', { class: 'row between' }, h('span', { class: 'hint', text: '#' + e.id + ' ' + e.what + ' ' + e.models }), chip(e.state === 'done' ? 'st-done' : 'st-failed', e.state));
+      });
+      put(gpuCard, card([
+        h('div', { class: 'row between' }, h('h2', { class: 'eyebrow', text: 'GPU bench queue (agentbench)' }), chip(g.running ? 'st-running' : 'st-blocked', g.running ? 'Running' : 'Stopped')),
+        rows.length ? h('div', { class: 'stack' }, rows) : h('span', { class: 'hint', text: 'Nothing waiting.' }),
+        recent.length ? h('details', { class: 'x' }, h('summary', {}, h('span', { text: 'Recently finished' })), h('div', { class: 'stack', style: 'padding:8px 0' }, recent)) : null,
+        h('div', { class: 'row' }, g.running ? h('button', { type: 'button', class: 'btn btn-danger', text: 'Stop (safely; the running job waits again)', onclick: go('/api/gpu-queue/stop', 'Stopped') })
+          : h('button', { type: 'button', class: 'btn btn-primary', disabled: rows.length ? null : '', text: 'Start the queue', onclick: go('/api/gpu-queue/start', 'Started') })),
+        h('span', { class: 'hint', text: 'The same as agentbench start / stop. After a restart of the Mac, press Start: a job that was cut off runs again, finished work is not redone.' })
+      ]));
+    }, function () {});
     return api('/api/bench-queue').then(function (d) {
       var CH = { done: 'st-done', 'done (earlier)': 'st-done', running: 'st-running', pending: 'st-waiting', failed: 'st-failed', stopped: 'st-blocked' };
       function act(path, word) {
@@ -323,7 +345,7 @@
               h('span', { class: 'row' }, j.ended && j.started ? h('span', { class: 'hint', text: dur(j.ended - j.started) }) : null, chip(CH[j.state] || 'st-waiting', j.state)));
           })));
       });
-      put(main, header('Benches', 'Progress of the bench queue for every Ollama model, smallest model first.'), top, section('By model, in order', null, h('div', { class: 'stack' }, groups)));
+      put(main, header('Benches', 'Progress of the bench queue for every Ollama model, smallest model first.'), gpuCard, top, section('By model, in order', null, h('div', { class: 'stack' }, groups)));
     });
   }
   function screenNow(main) {

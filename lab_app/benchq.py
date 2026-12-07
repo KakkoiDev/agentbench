@@ -188,3 +188,27 @@ def stop():
             except ProcessLookupError:
                 pass
     return dict(ok=True, note='stopped')
+
+
+# ---------------------------------------------------------------- the GPU bench queue (results/bench_queue.py)
+# 2026-12-07 (owner: "I also want a way to restart the current benches from GLM lab after the restart"): the queue that
+# `agentbench smoke|start|stop` runs (results/queue.json), shown and started/stopped from the app.
+
+def gpu_queue():
+    """The entries of results/queue.json and whether its worker runs; the text `bench_queue.py list` prints."""
+    out = subprocess.run([str(PY), 'results/bench_queue.py', 'list'], cwd=ROOT, capture_output=True, text=True, timeout=60).stdout
+    q = json.loads((ROOT / 'results' / 'queue.json').read_text()) if (ROOT / 'results' / 'queue.json').exists() else {'entries': []}
+    keep = ('id', 'what', 'models', 'state', 'added', 'started', 'ended', 'estimate_min')
+    entries = [{k: e.get(k) for k in keep} for e in q['entries'] if e.get('state') in ('running', 'waiting')]
+    recent = [{k: e.get(k) for k in keep} for e in q['entries'] if e.get('state') in ('done', 'failed')][-8:]
+    return dict(worker=out.splitlines()[0] if out else '', running='worker: running' in out, entries=entries, recent=recent, text=out)
+
+
+def gpu_queue_action(what):
+    """start: the worker picks up the waiting entries (a stopped entry reruns first; finished work is not redone);
+    stop: the worker and its running entry stop safely (mini resumed), the entry waits again first in line."""
+    if what not in ('start', 'stop'):
+        raise ValueError('start or stop')
+    r = subprocess.run([str(PY), 'results/bench_queue.py', what], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    return dict(ok=r.returncode == 0, note=(r.stdout or r.stderr).strip()[-300:])
+
