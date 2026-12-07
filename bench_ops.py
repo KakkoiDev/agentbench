@@ -47,7 +47,8 @@ def fingerprint(model, url='http://127.0.0.1:11434'):
         tags, _, version = _ollama(url)
         fp['ollama_version'] = version
         fp['model_digest'] = next((m.get('digest') for m in tags or [] if m.get('name') == mid or m.get('model') == mid), None)
-    ab = shutil.which('agentbox')
+    pinned = Path.home() / '.local/share/agentbench-pinned/agentbox-0.4.1/bin/agentbox.mjs'   # agent_bench's pinned agentbox
+    ab = str(pinned) if pinned.exists() and os.environ.get('BENCH_AGENTBOX') != 'path' else shutil.which('agentbox')
     if ab:
         fp['agentbox_harness'] = harness_hash(ab, model)
     return fp

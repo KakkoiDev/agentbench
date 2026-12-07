@@ -450,7 +450,13 @@ def run(args):
         print('WARNING: ' + msg, flush=True)
     harness = None
     if args.harness in ('agentbox', 'agentbox-build', 'agentbox-build-noreuse', 'agentbox-graph'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
-        cmd = ['agentbox', 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
+        # 2026-12-07: agentbox 0.5.0 was installed mid-campaign (owner: "install and deploy"); its keep-going changed. The benches
+        # of the running campaign (quick checks, thinking fixes, screens) keep the agentbox they started with: 0.4.1, frozen in
+        # ~/.local/share/agentbench-pinned. The app ladder uses the agentbox on PATH (its own development copy in reuse_ab.py).
+        # BENCH_AGENTBOX=path: the one on PATH for every bench.
+        pinned = Path.home() / '.local/share/agentbench-pinned/agentbox-0.4.1/bin/agentbox.mjs'
+        use_pinned = args.bench != 'app-ladder' and os.environ.get('BENCH_AGENTBOX') != 'path' and pinned.exists()
+        cmd = (['node', str(pinned)] if use_pinned else ['agentbox']) + ['harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
         # 2026-12-07 (agentbox 0.5.0): the kits part (reuse-first rules and kit tools in every session) stays off for the
         # benches measured before it, so their results stay comparable; on for the app ladder, which is built for it
         kits = '1' if args.bench == 'app-ladder' or os.environ.get('BENCH_KITS') == '1' else '0'
