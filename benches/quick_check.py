@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""The quick check every new model goes through first (2026-12-07, owner: "the model release pace is too fast ... have a
+quick smoke test that every model goes through to evaluate basic intelligence, memory usage and speed"). About 15 minutes
+a model, one model on the GPU at a time (run it as a queue job). Only a model that beats the current leader here earns
+the slow benches (smoke, screen, full) and our improvement work (docs/model-playbook.md).
+
+What it measures, all through the model's OpenAI-compatible server (Ollama, mlx-vlm, mlx-lm, llama.cpp: any engine in
+benches/local_engines.py, or an Ollama tag):
+
+  memory    the server's phys_footprint once loaded (idle) and its peak over the whole check (GB)
+  speed     prompt reading at ~4k and ~32k tokens (tok/s, time to the first token with thinking off, fresh prompts so no
+            prefix cache helps) and writing (tok/s on a ~500-token answer, thinking off)
+  window    recall of a fact hidden in ~32k tokens of real code (2 depths) and ~4k (1): 3 questions
+  smarts    12 short auto-graded questions at the model's own sampling, thinking "low" where the server takes an effort:
+            arithmetic and word problems (4), letter counting (1), three Python tasks run against hidden tests in a
+            sandbox (no network, writes only in a temp folder), one tool call, one exact-JSON answer, Japanese -> English
+            and French; also the tokens and seconds each answer took (a model that thinks 10x longer is 10x slower in use)
+  agent     one real coding-agent task (agentic-v1 bugfix-inventory, agentbox, thinking high, 10 min cap): solved or not
+
+    cd ~/Code/colibri-poc
+    .venv/bin/python benches/quick_check.py MODEL [MODEL ...]     MODEL: an Ollama tag (inkling-2-mini:26b-a5b-iq3) or an
+                                                                    engine id (mlxvlm/inkling-2-mini-mlx-3bit)
+    .venv/bin/python benches/quick_check.py report                  the table of every model checked so far
+    queue:  .venv/bin/python results/bench_queue.py add script "benches/quick_check.py MODEL"
+
+Writes results/quick-check/<model>.json (one per model; a rerun replaces it) and results/quick-check/README.md (the table).
+"""
+import json, re, subprocess, sys, tempfile, threading, time, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'benches'))
+import local_engines as LE   # noqa: E402
+
+OUT = ROOT / 'results/quick-check'
+OLLAMA = 11434
+SANDBOX = """(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write* (subpath (param "TMP")) (literal "/dev/null"))
+"""
+ITEM_TIMEOUT = 300      # seconds an answer may take
+SMARTS_BUDGET = 900     # seconds for all 12 questions; the rest is marked not run (a model this slow fails the check anyway)
+
+
+# ---------------------------------------------------------------- the server
+
+class Server:
+    """Start (engine models) or reach (Ollama) the model's server; requests, memory."""
+
+    def __init__(self, model):
+        self.model = model
+        engine = model.split('/', 1)[0]
+        if engine in LE.ENGINES and model in LE.MODELS:
+            self.kind, self.port = 'engine', LE.ENGINES[engine]['port']
+            self.name = LE.MODELS[model].get('id', model.split('/', 1)[1])
+            self.pi_model = model
+        else:
+            self.kind, self.port = 'ollama', OLLAMA
+            self.name = model.split('/', 1)[1] if model.startswith('ollama/') else model
+            self.pi_model = 'ollama/' + self.name
+        self._stop = None
+
+    def start(self):
+        if self.kind == 'engine':
+            self._stop = LE.serve(self.model)
+
+    def stop(self):
+        if self._stop:
+            self._stop()
+            self._stop = None
+        elif self.kind == 'ollama':   # unload, so the next job has the memory
+            try:
+                self.post('/api/generate', dict(model=self.name, keep_alive=0), timeout=60)
+            except Exception:
+                pass
+
+    def post(self, path, body, timeout=ITEM_TIMEOUT):
+        req = urllib.request.Request(f'http://127.0.0.1:{self.port}{path}', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + LE.api_key(self.model.split('/', 1)[0]) if self.kind == 'engine' else 'Bearer local'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+
+    def pid(self):
+        """The process that holds the weights: the engine's server, or Ollama's runner for this model."""
+        if self.kind == 'engine':
+            out = subprocess.run(['lsof', '-ti', f'tcp:{self.port}', '-sTCP:LISTEN'], capture_output=True, text=True).stdout.split()
+            return int(out[0]) if out else None
+        pids = subprocess.run(['pgrep', '-f', 'ollama runner'], capture_output=True, text=True).stdout.split()
+        return max((int(p) for p in pids), key=lambda p: footprint_gb(p) or 0, default=None)
+
+    def stream(self, messages, max_tokens, effort=None, tools=None, timeout=ITEM_TIMEOUT):
+        """One streamed chat request: time to the first token, the answer, reasoning, tool calls, token counts."""
+        body = dict(model=self.name, messages=messages, max_tokens=max_tokens, stream=True, stream_options={'include_usage': True})
+        if effort:
+            body['reasoning_effort'] = effort
+        if tools:
+            body['tools'] = tools
+        req = urllib.request.Request(f'http://127.0.0.1:{self.port}/v1/chat/completions', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (LE.api_key(self.model.split('/', 1)[0]) if self.kind == 'engine' else 'local')})
+        t0, first, content, reasoning, chunks, usage, calls = time.time(), None, [], [], 0, {}, {}
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            for raw in r:
+                line = raw.decode('utf-8', 'replace').strip()
+                if not line.startswith('data:') or line == 'data: [DONE]':
+                    continue
+                try:
+                    d = json.loads(line[5:])
+                except ValueError:
+                    continue
+                usage = d.get('usage') or usage
+                for ch in d.get('choices') or []:
+                    delta = ch.get('delta') or {}
+                    text = delta.get('content') or ''
+                    think = delta.get('reasoning_content') or delta.get('reasoning') or ''
+                    for tc in delta.get('tool_calls') or []:
+                        c = calls.setdefault(tc.get('index', 0), {'name': '', 'arguments': ''})
+                        f = tc.get('function') or {}
+                        c['name'] += f.get('name') or ''
+                        c['arguments'] += f.get('arguments') or ''
+                    if text or think or delta.get('tool_calls'):
+                        first = first or time.time()
+                        chunks += 1
+                    content.append(text)
+                    reasoning.append(think)
+                if time.time() - t0 > timeout:
+                    break
+        end = time.time()
+        return dict(content=''.join(content), reasoning=''.join(reasoning), calls=list(calls.values()),
+                    ttft=round((first or end) - t0, 2), total=round(end - t0, 2),
+                    prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens') or chunks)
+
+
+def footprint_gb(pid):
+    out = subprocess.run(['footprint', '-p', str(pid)], capture_output=True, text=True).stdout
+    m = re.search(r'phys_footprint:\s*([\d.]+)\s*([KMG])B', out) or re.search(r'Footprint:\s*([\d.]+)\s*([KMG])B', out)
+    return round(float(m.group(1)) / {'K': 1e6, 'M': 1e3, 'G': 1}[m.group(2)], 2) if m else None
+
+
+class Peak:
+    def __init__(self, srv):
+        self.srv, self.peak, self.run = srv, 0.0, True
+        threading.Thread(target=self.loop, daemon=True).start()
+
+    def loop(self):
+        while self.run:
+            pid = self.srv.pid()
+            if pid:
+                self.peak = max(self.peak, footprint_gb(pid) or 0)
+            time.sleep(2)
+
+
+# ---------------------------------------------------------------- speed and window
+
+def corpus(chars, seed):
+    files = sorted(p for p in (ROOT / 'benches').rglob('*.py') if p.stat().st_size < 200_000)
+    text, i = f'# run {seed}\n', seed % 7
+    while len(text) < chars:
+        p = files[i % len(files)]
+        text += f'\n# ===== file {p.relative_to(ROOT)} =====\n' + p.read_text(errors='replace')
+        i += 1
+    return text[:chars]
+
+
+def window_and_speed(srv):
+    res, seed = dict(prefill={}, recall=[]), int(time.time())
+    for k, (tokens, depth) in enumerate([(4_000, 0.5), (32_000, 0.2), (32_000, 0.8)]):
+        value = f'{["amber", "cobalt", "quartz"][k]}-otter-{100 + 37 * (seed % 97) + k}'
+        hay = corpus(int(tokens * 2.7), seed + k)
+        cut = hay.rfind('\n', 0, int(len(hay) * depth)) + 1
+        prompt = hay[:cut] + f'DEPLOY_CODENAME = "{value}"\n' + hay[cut:] + '\n\nIn the code above, what is the value of DEPLOY_CODENAME? Answer with the value only.'
+        try:
+            r = srv.stream([{'role': 'user', 'content': prompt}], 60, effort='none', timeout=1200)
+        except Exception as e:
+            res['recall'].append(dict(tokens=tokens, depth=depth, error=str(e)[:200]))
+            continue
+        ok = value in r['content'] + r['reasoning']
+        res['recall'].append(dict(tokens=r['prompt_tokens'] or tokens, depth=depth, ok=ok, answer=r['content'].strip()[:60]))
+        if k < 2:   # the first of each size: fresh, nothing cached
+            pt = r['prompt_tokens'] or tokens
+            res['prefill'][f'{tokens // 1000}k'] = dict(tokens=pt, seconds=r['ttft'], tok_s=round(pt / max(r['ttft'], 0.01)))
+    try:
+        r = srv.stream([{'role': 'user', 'content': 'Write a Python module: a token-bucket rate limiter class with refill by elapsed time, '
+                        'a decorator using it, thread safety and docstrings. Code only.'}], 500, effort='none')
+        res['decode_tok_s'] = round((r['completion_tokens'] or 0) / max(r['total'] - r['ttft'], 0.1), 1)
+    except Exception as e:
+        res['decode_error'] = str(e)[:200]
+    return res
+
+
+# ---------------------------------------------------------------- smarts
+
+def last_number(s):
+    nums = re.findall(r'-?\d+(?:\.\d+)?', s.replace(',', ''))
+    return nums[-1] if nums else None
+
+
+def run_python(code, tests):
+    """The model's code plus hidden tests, in a sandbox: no network, writes only in its temp folder, 20 s."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = str(Path(tmp).resolve())
+        (Path(tmp) / 't.py').write_text(code + '\n\n' + tests + '\nprint("ALL_PASS")\n')
+        try:
+            r = subprocess.run(['sandbox-exec', '-p', SANDBOX, '-D', f'TMP={tmp}', '/usr/bin/python3', '-I', 't.py'],
+                               cwd=tmp, capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            return False
+        return 'ALL_PASS' in r.stdout
+
+
+def code_of(s):
+    blocks = re.findall(r'```(?:python|py)?\s*\n(.*?)```', s, flags=re.S)
+    return max(blocks, key=len) if blocks else s
+
+
+TOOLS = [{'type': 'function', 'function': {'name': 'get_weather', 'description': 'Current weather for a city',
+          'parameters': {'type': 'object', 'properties': {'city': {'type': 'string'}, 'unit': {'type': 'string', 'enum': ['C', 'F']}}, 'required': ['city']}}},
+         {'type': 'function', 'function': {'name': 'send_email', 'description': 'Send an email',
+          'parameters': {'type': 'object', 'properties': {'to': {'type': 'string'}, 'subject': {'type': 'string'}, 'body': {'type': 'string'}},
+                         'required': ['to', 'subject', 'body']}}}]
+
+
+def tool_ok(r):
+    for c in r['calls']:
+        try:
+            a = json.loads(c['arguments'] or '{}')
+        except ValueError:
+            continue
+        if c['name'] == 'send_email' and a.get('to', '').lower() == 'bob@example.com' and 'lunch' in a.get('subject', '').lower() \
+                and re.search(r'\b(10|ten)\b', a.get('body', '').lower()):
+            return True
+    return False
+
+
+def json_ok(s):
+    m = re.search(r'\{.*\}', s, flags=re.S)
+    if not m or s.strip().strip('`').replace('json', '', 1).strip() != m.group(0).strip():
+        return False   # "nothing else": only the object (a ```json fence around it is accepted)
+    try:
+        d = json.loads(m.group(0))
+    except ValueError:
+        return False
+    return set(d) == {'city', 'country'} and 'paris' in str(d['city']).lower() and 'france' in str(d['country']).lower()
+
+
+ITEMS = [   # (id, kind, prompt, max_tokens, grade(result) -> bool)
+    ('minutes', 'math', 'A train leaves at 14:35 and arrives at 17:10 the same day. How many minutes is the trip? Answer with the number only.', 2048,
+     lambda r: last_number(r['content']) == '155'),
+    ('arith', 'math', 'What is 37 * 43 - 128? Answer with the number only.', 2048, lambda r: last_number(r['content']) == '1463'),
+    ('boxes', 'math', 'Box A has twice as many apples as box B. Box C has 5 fewer apples than box A. Together the three boxes hold 45 apples. '
+     'How many apples are in box B? Answer with the number only.', 3072, lambda r: last_number(r['content']) == '10'),
+    ('youngest', 'logic', 'Alice is older than Bob. Carol is younger than Bob. Dave is older than Alice. Who is the youngest? Answer with one name.', 2048,
+     lambda r: 'carol' in r['content'].lower() and not any(n in r['content'].lower() for n in ('alice', 'dave'))),
+    ('letters', 'logic', 'How many times does the letter "r" appear in the words "strawberry raspberry"? Answer with the number only.', 3072,
+     lambda r: last_number(r['content']) == '6'),
+    ('ipv4', 'code', 'Write a Python function is_valid_ipv4(s: str) -> bool: True for a dotted-quad IPv4 address (four decimal numbers 0-255, '
+     'no leading zeros except "0" itself, nothing else in the string). Reply with the code only.', 4096,
+     lambda r: run_python(code_of(r['content']), 'assert is_valid_ipv4("192.168.0.1")\nassert is_valid_ipv4("0.0.0.0")\nassert is_valid_ipv4("255.255.255.255")\n'
+                          'assert not is_valid_ipv4("256.1.1.1")\nassert not is_valid_ipv4("01.2.3.4")\nassert not is_valid_ipv4("1.2.3")\n'
+                          'assert not is_valid_ipv4("1.2.3.4.5")\nassert not is_valid_ipv4("a.b.c.d")\nassert not is_valid_ipv4(" 1.2.3.4")\nassert not is_valid_ipv4("1..2.3")')),
+    ('intervals', 'code', 'Write a Python function merge_intervals(intervals: list[list[int]]) -> list[list[int]] that merges overlapping or touching '
+     'closed intervals and returns them sorted by start. The input may be unsorted and empty. Reply with the code only.', 4096,
+     lambda r: run_python(code_of(r['content']), 'assert merge_intervals([]) == []\nassert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]\n'
+                          'assert merge_intervals([[5,7],[1,2],[2,4]]) == [[1,4],[5,7]]\nassert merge_intervals([[1,4],[2,3]]) == [[1,4]]\nassert merge_intervals([[3,3]]) == [[3,3]]')),
+    ('bugfix', 'code', 'This function should return the k most frequent words of a text (case-insensitive, words are runs of letters), ties broken '
+     'alphabetically, but it has bugs. Reply with the fixed function only.\n\n```python\nimport re\nfrom collections import Counter\n\n'
+     'def top_words(text, k):\n    words = re.findall(r"[a-z]+", text)\n    counts = Counter(words)\n    ranked = sorted(counts, key=lambda w: counts[w])\n'
+     '    return ranked[:k]\n```', 4096,
+     lambda r: run_python('import re\nfrom collections import Counter\n' + code_of(r['content']),
+                'assert top_words("b a B c a b", 2) == ["b", "a"]\nassert top_words("Dog cat dog CAT bird", 2) == ["cat", "dog"]\n'
+                'assert top_words("x", 5) == ["x"]\nassert top_words("", 3) == []')),
+    ('tool', 'tools', "Email bob@example.com with the subject 'Lunch' and tell him I'll be 10 minutes late.", 2048, tool_ok),
+    ('json', 'format', 'Give the city and country of the Eiffel Tower as a JSON object with exactly the keys "city" and "country", and nothing else.', 2048,
+     lambda r: json_ok(r['content'])),
+    ('ja', 'language', '次の文を英語に翻訳してください。翻訳だけを答えてください。\n\n明日の会議は午後三時に始まります。', 2048,
+     lambda r: all(w in r['content'].lower() for w in ('tomorrow', 'meeting')) and any(w in r['content'].lower() for w in ('3', 'three'))
+     and not re.search(r'[぀-ヿ]', r['content'])),
+    ('fr', 'language', 'Réponds en français, en une phrase : quelle est la capitale du Canada ?', 2048,
+     lambda r: 'ottawa' in r['content'].lower() and any(w in r['content'].lower() for w in (' est ', 'capitale'))),
+]
+
+
+def smarts(srv):
+    rows, t0 = [], time.time()
+    for iid, kind, prompt, max_tokens, grade in ITEMS:
+        if time.time() - t0 > SMARTS_BUDGET:
+            rows.append(dict(id=iid, kind=kind, ok=False, skipped='time budget'))
+            continue
+        try:
+            r = srv.stream([{'role': 'user', 'content': prompt}], max_tokens, effort='low', tools=TOOLS if kind == 'tools' else None)
+            ok = bool(grade(r))
+            rows.append(dict(id=iid, kind=kind, ok=ok, seconds=r['total'], tokens=r['completion_tokens'],
+                             answer=(r['content'] or json.dumps(r['calls']))[:160]))
+        except Exception as e:
+            rows.append(dict(id=iid, kind=kind, ok=False, error=str(e)[:200]))
+        print(srv.model, iid, rows[-1].get('ok'), rows[-1].get('seconds'), rows[-1].get('tokens'), flush=True)
+    return rows
+
+
+# ---------------------------------------------------------------- agent task
+
+def agent_task(srv):
+    name = f'quick-{srv.model.replace("/", "-").replace(":", "-")}-{int(time.time())}'
+    t = time.time()
+    stop = LE.serve(srv.model) if srv.kind == 'engine' else None
+    try:
+        subprocess.run([str(ROOT / '.venv/bin/python'), 'agent_bench.py', 'run', '--bench', 'agentic-v1', '--name', name, '--model', srv.pi_model,
+                        '--thinking', 'high', '--timeout', '600', '--harness', 'agentbox', '--only', 'bugfix-inventory'],
+                       cwd=ROOT, capture_output=True, timeout=1500)
+    except subprocess.TimeoutExpired:
+        pass
+    finally:
+        if stop:
+            stop()
+        srv.stop()
+    try:
+        r = json.loads((ROOT / f'results/agentic-v1-{name}/bugfix-inventory/result.json').read_text())
+    except (OSError, ValueError):
+        r = {}
+    return dict(run=f'results/agentic-v1-{name}', solved=bool(r.get('solved')), hidden=f"{r.get('hidden_passed')}/{r.get('hidden_total')}",
+                wall_s=r.get('wall_s') or round(time.time() - t))
+
+
+# ---------------------------------------------------------------- the check and the table
+
+def check(model):
+    srv, t0 = Server(model), time.time()
+    res = dict(model=model, when=time.strftime('%Y-%m-%d %H:%M'))
+    srv.start()
+    peak = None
+    try:
+        srv.stream([{'role': 'user', 'content': 'Say OK.'}], 20, effort='none', timeout=900)   # loads the model
+        time.sleep(2)
+        pid = srv.pid()
+        res['idle_gb'] = footprint_gb(pid) if pid else None
+        peak = Peak(srv)
+        res.update(window_and_speed(srv))
+        res['smarts'] = smarts(srv)
+    except Exception as e:
+        res['error'] = str(e)[:300]
+    finally:
+        if peak:
+            peak.run = False
+            res['peak_gb'] = peak.peak or None
+        if srv.kind == 'engine':
+            srv.stop()
+    res['agent'] = agent_task(srv) if 'error' not in res else None
+    res['minutes'] = round((time.time() - t0) / 60, 1)
+    s = res.get('smarts') or []
+    done = [x for x in s if 'seconds' in x]
+    res['score'] = dict(smarts=sum(x['ok'] for x in s), of=len(ITEMS), recall=sum(x.get('ok', False) for x in res.get('recall', [])),
+                        agent=bool((res.get('agent') or {}).get('solved')),
+                        median_answer_s=sorted(x['seconds'] for x in done)[len(done) // 2] if done else None,
+                        mean_answer_tokens=round(sum(x.get('tokens') or 0 for x in done) / len(done)) if done else None)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{model.replace('/', '-').replace(':', '-')}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps(dict(model=model, score=res['score'], idle_gb=res.get('idle_gb'), peak_gb=res.get('peak_gb'),
+                          prefill=res.get('prefill'), decode=res.get('decode_tok_s'), minutes=res['minutes']), ensure_ascii=False), flush=True)
+    return res
+
+
+def report():
+    rows = [json.loads(p.read_text()) for p in sorted(OUT.glob('*.json'))]
+    rows.sort(key=lambda r: (-(r['score']['smarts'] + 2 * r['score']['agent'] + r['score']['recall']), -(r.get('decode_tok_s') or 0)))
+    lines = ['# Quick check: every new model, ~15 minutes (benches/quick_check.py)', '',
+             'Smarts: 12 auto-graded questions (math 3, logic 2, code run against tests 3, tool call, exact JSON, Japanese, French). '
+             'Recall: a fact found in ~4k / ~32k / ~32k tokens. Agent: agentic-v1 bugfix-inventory, 10 min. '
+             'Memory: the server process, GB. Generated: do not edit.', '',
+             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Write tok/s | Median answer s | Answer tokens | Checked |',
+             '|---|---|---|---|---|---|---|---|---|---|---|---|']
+    for r in rows:
+        sc, pf = r['score'], r.get('prefill') or {}
+        lines.append(f"| {r['model']} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
+                     f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | {r.get('decode_tok_s', '-')} | "
+                     f"{sc.get('median_answer_s')} | {sc.get('mean_answer_tokens')} | {r['when']} |")
+    (OUT / 'README.md').write_text('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if not args or args[0] in ('-h', '--help'):
+        sys.exit(__doc__)
+    if args[0] != 'report':
+        for m in args:
+            check(m)
+    report()

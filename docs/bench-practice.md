@@ -24,6 +24,12 @@ strikes) and what waits, with estimates. `agentbench cancel ID` removes a waitin
 and the running entry, which waits again first in line; `agentbench start` resumes. An improve run is one entry from its
 baseline to its held-out check: nothing else starts in the middle of it.
 
+## 0. Quick check: the gate every new model goes through first (2026-12-07)
+
+`benches/quick_check.py MODEL` (~15 min, a queue script job): 12 graded questions, memory, speed, 32k recall and one agent
+task; the table is `results/quick-check/README.md`. Only a model that beats the leader there goes on to the levels below.
+Why and what comes next: [model-playbook.md](model-playbook.md); where candidates come from: [scout.md](scout.md).
+
 ## 1. Smoke: is it set up right, and is it worth more time?
 
 **Smoke test** (`resume_benches.smoke`, results in `results/smoke-setup.json`): the model is on disk, its window is right,
