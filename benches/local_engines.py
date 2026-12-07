@@ -178,6 +178,12 @@ MODELS = {
     # prefill reserve fit ~7/8 of the working set): every token re-read them from the SSD, 0.05 tok/s (smoke test 2026-11-22)
     # 2026-12-07: the Ollama iq3 build (ISTA-DASLab GSQ-RCO IQ3_S) under llama.cpp: plain, with the DFlash2 drafter
     # (block 8 = 7 drafted tokens, as its card was measured), and with n-gram prompt-lookup drafting
+    # 2026-12-07 (owner: Flint is the star model; "first we run all the improvement tests to make sure the model is as
+    # fast, accurate and low on memory as we can get it"): the same UD-Q3_K_XL file as Ollama's flint-1.1 tag, under
+    # llama.cpp master: plain, n-gram prompt-lookup drafting (no Flint drafter exists, no MTP head), KV cache at 8 bits
+    'llamacpp/flint-1.1-q3': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True),
+    'llamacpp/flint-1.1-q3-ngram': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
+    'llamacpp/flint-1.1-q3-kvq8': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['-ctk', 'q8_0', '-ctv', 'q8_0']),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),

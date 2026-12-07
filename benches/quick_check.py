@@ -33,7 +33,9 @@ sys.path.insert(0, str(ROOT / 'benches'))
 import local_engines as LE   # noqa: E402
 
 OUT = ROOT / 'results/quick-check'
-LONG = '--long' in sys.argv   # also a ~96k-token prompt: peak memory and reading speed near the full window
+LONG = '--long' in sys.argv
+THINK_OFF = '--think-off' in sys.argv   # the 12 questions with thinking off (results saved as MODEL@think-off)
+SMARTS_EFFORT = 'none' if THINK_OFF else 'low'   # also a ~96k-token prompt: peak memory and reading speed near the full window
 OLLAMA = 11434
 SANDBOX = """(version 1)
 (allow default)
@@ -337,7 +339,7 @@ def smarts(srv):
             rows.append(dict(id=iid, kind=kind, ok=False, skipped='time budget'))
             continue
         try:
-            r = srv.stream([{'role': 'user', 'content': prompt}], max_tokens, effort='low', tools=TOOLS if kind == 'tools' else None)
+            r = srv.stream([{'role': 'user', 'content': prompt}], max_tokens, effort=SMARTS_EFFORT, tools=TOOLS if kind == 'tools' else None)
             ok = bool(grade(r))
             rows.append(dict(id=iid, kind=kind, ok=ok, seconds=r['total'], tokens=r['completion_tokens'],
                              answer=(r['content'] or json.dumps(r['calls']))[:160]))
@@ -375,7 +377,7 @@ def agent_task(srv):
 
 def check(model):
     srv, t0 = Server(model), time.time()
-    res = dict(model=model, when=time.strftime('%Y-%m-%d %H:%M'))
+    res = dict(model=model + ('@think-off' if THINK_OFF else ''), when=time.strftime('%Y-%m-%d %H:%M'))
     srv.start()
     peak = None
     try:
@@ -412,8 +414,8 @@ def check(model):
                         median_answer_s=sorted(x['seconds'] for x in done)[len(done) // 2] if done else None,
                         mean_answer_tokens=round(sum(x.get('tokens') or 0 for x in done) / len(done)) if done else None)
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{model.replace('/', '-').replace(':', '-')}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
-    print(json.dumps(dict(model=model, score=res['score'], idle_gb=res.get('idle_gb'), peak_gb=res.get('peak_gb'),
+    (OUT / f"{res['model'].replace('/', '-').replace(':', '-').replace('@', '-')}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps(dict(model=res['model'], score=res['score'], idle_gb=res.get('idle_gb'), peak_gb=res.get('peak_gb'),
                           prefill=res.get('prefill'), decode=res.get('decode_tok_s'), minutes=res['minutes']), ensure_ascii=False), flush=True)
     return res
 
@@ -432,7 +434,7 @@ def gaps(r):
     """Each step of docs/model-playbook.md for this model: done, or what is missing and how to do it. Checked from its
     setup (Ollama parameters, the engine's flags), the scout's list of what exists (drafters, better builds) and the
     results folder (harness rounds). The owner, 2026-12-07: a promising model without our work must get its chance."""
-    model = r['model']
+    model = r['model'].split('@')[0]   # MODEL@think-off: the same setup
     engine = model.split('/', 1)[0] if model in LE.MODELS else 'ollama'
     name = model.split('/', 1)[-1].lower()
     family = re.split(r'[-:_.]', name.replace('swift-', ''))[0]
