@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your cart</h1>
+{% if code_error %}<p class="error" data-testid="error-code">{{ code_error }}</p>{% endif %}
+{% if lines %}
+<table>
+<tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th></tr>
+{% for l in lines %}
+<tr data-testid="cart-item" data-slug="{{ l.slug }}">
+  <td data-testid="item-name">{{ l.name }}</td>
+  <td data-testid="item-price">{{ money(l.price_cents) }}</td>
+  <td>
+    <form class="inline" method="post" action="/cart/update">
+      <input type="hidden" name="slug" value="{{ l.slug }}">
+      <input name="quantity" type="number" min="0" value="{{ l.quantity }}" data-testid="item-quantity">
+      <button data-testid="update-item">Update</button>
+    </form>
+  </td>
+  <td data-testid="item-total">{{ money(l.total_cents) }}</td>
+  <td><form class="inline" method="post" action="/cart/remove"><input type="hidden" name="slug" value="{{ l.slug }}"><button data-testid="remove-item">Remove</button></form></td>
+</tr>
+{% endfor %}
+</table>
+<p>Subtotal: <strong data-testid="cart-subtotal">{{ money(subtotal) }}</strong></p>
+<a href="/checkout" data-testid="checkout-link">Checkout</a>
+{% else %}
+<p data-testid="cart-empty">Your cart is empty.</p>
+{% endif %}
+{% endblock %}

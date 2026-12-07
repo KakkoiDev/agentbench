@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""expense: a personal expense ledger (the effects: arguments, the data file, stdout/stderr, exit codes)."""
+import argparse
+import json
+import os
+import sys
+import tempfile
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ledger as L  # noqa: E402
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(2, f'error: {message}\n')
+
+
+def build_parser():
+    p = Parser(prog='expense', description='A personal expense ledger (data in $EXPENSE_FILE).')
+    sub = p.add_subparsers(dest='cmd', required=True, parser_class=Parser)
+    a = sub.add_parser('add', help='add an expense')
+    a.add_argument('amount')
+    a.add_argument('category')
+    a.add_argument('--note', default='', help='a note')
+    a.add_argument('--date', default=None, help='YYYY-MM-DD, default today')
+    ls = sub.add_parser('list', help='list expenses')
+    ls.add_argument('--month', help='only this month, YYYY-MM')
+    ls.add_argument('--category', help='only this category')
+    r = sub.add_parser('report', help='totals per category for a month')
+    r.add_argument('--month', required=True, help='YYYY-MM')
+    r.add_argument('--json', action='store_true', help='print JSON')
+    i = sub.add_parser('import', help='import expenses from CSV')
+    i.add_argument('file')
+    e = sub.add_parser('export', help='export expenses as CSV')
+    e.add_argument('--month', help='only this month, YYYY-MM')
+    b = sub.add_parser('budget', help='monthly budgets per category (set, list)')
+    bsub = b.add_subparsers(dest='bcmd', required=True, parser_class=Parser)
+    bs = bsub.add_parser('set', help='set a monthly budget')
+    bs.add_argument('category')
+    bs.add_argument('amount')
+    bsub.add_parser('list', help='list the budgets')
+    d = sub.add_parser('delete', help='delete an expense')
+    d.add_argument('id')
+    ed = sub.add_parser('edit', help='change an expense')
+    ed.add_argument('id')
+    ed.add_argument('--amount', help='new amount')
+    ed.add_argument('--category', help='new category')
+    ed.add_argument('--note', help='new note')
+    ed.add_argument('--date', help='new date, YYYY-MM-DD')
+    return p
+
+
+def load(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except FileNotFoundError:
+        return L.empty_ledger()
+
+
+def save(path, ledger):
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.expense-')
+    with os.fdopen(fd, 'w') as f:
+        json.dump(ledger, f)
+    os.replace(tmp, path)
+
+
+def run(args, ledger):
+    """-> (new ledger or None, stdout text)."""
+    c = args.cmd
+    if c == 'add':
+        amount, cat = L.parse_amount(args.amount), L.parse_category(args.category)
+        day = L.parse_date(args.date) if args.date is not None else date.today().isoformat()
+        new = L.add(ledger, amount, cat, L.parse_note(args.note), day)
+        return new, f"added {ledger['next_id']}\n"
+    if c == 'list':
+        month = L.parse_month(args.month) if args.month is not None else None
+        cat = L.parse_category(args.category) if args.category is not None else None
+        return None, '\n'.join(L.list_lines(L.select(ledger['expenses'], month, cat))) + '\n'
+    if c == 'report':
+        rep = L.report(ledger, L.parse_month(args.month))
+        return None, (json.dumps(rep) if args.json else '\n'.join(L.report_lines(rep))) + '\n'
+    if c == 'export':
+        month = L.parse_month(args.month) if args.month is not None else None
+        return None, L.export_csv(L.select(ledger['expenses'], month))
+    if c == 'import':
+        try:
+            text = Path(args.file).read_text()
+        except (OSError, UnicodeDecodeError):
+            raise L.Missing(f'cannot read {args.file}') from None
+        rows, errors = L.parse_csv(text)
+        if errors:
+            raise L.Invalid('\n'.join(errors), 'raw')
+        new = ledger
+        for row in rows:
+            new = L.add(new, *row)
+        return new, f'imported {len(rows)}\n'
+    if c == 'budget':
+        if args.bcmd == 'set':
+            cat, amount = L.parse_category(args.category), L.parse_amount(args.amount)
+            return L.set_budget(ledger, cat, amount), f'budget {cat} {L.money(amount)}\n'
+        return None, '\n'.join(L.budget_lines(ledger)) + '\n'
+    if c == 'delete':
+        return L.delete(ledger, args.id), f'deleted {args.id}\n'
+    if c == 'edit':
+        new = L.edit(ledger, args.id,
+                     amount=L.parse_amount(args.amount) if args.amount is not None else None,
+                     category=L.parse_category(args.category) if args.category is not None else None,
+                     note=L.parse_note(args.note) if args.note is not None else None,
+                     date=L.parse_date(args.date) if args.date is not None else None)
+        return new, f'updated {args.id}\n'
+    raise L.Invalid(f'unknown command {c}')
+
+
+def main(argv):
+    args = build_parser().parse_args(argv)
+    path = os.environ.get('EXPENSE_FILE')
+    if not path:
+        print('error: EXPENSE_FILE is not set', file=sys.stderr)
+        return 2
+    try:
+        new, out = run(args, load(path))
+    except L.Invalid as e:
+        raw = len(e.args) > 1
+        print(e.args[0] if raw else f'error: {e.args[0]}', file=sys.stderr)
+        return 2
+    except L.Missing as e:
+        print(f'error: {e.args[0]}', file=sys.stderr)
+        return 1
+    if new is not None:
+        save(path, new)
+    sys.stdout.write(out)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

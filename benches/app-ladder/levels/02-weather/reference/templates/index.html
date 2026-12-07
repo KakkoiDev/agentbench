@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather</title>
+  <script src="/static/htmx.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    .error { color: #b00; font-weight: bold; }
+    .now { font-size: 2rem; }
+    ol.days { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: .5rem; }
+    ol.days li { border: 1px solid #ddd; border-radius: .4rem; padding: .5rem; }
+  </style>
+</head>
+<body>
+<main id="app">
+  <h1>Weather</h1>
+  <form data-testid="search-form" method="get" action="/weather"
+        hx-get="/weather" hx-target="#app" hx-select="#app" hx-swap="outerHTML" hx-push-url="true">
+    <input data-testid="city-input" name="city" value="{{ city }}" placeholder="City" autocomplete="off" aria-label="City">
+    <input type="hidden" name="unit" value="{{ unit }}">
+    <button data-testid="search-button" type="submit">Search</button>
+  </form>
+
+  {% if error %}
+  <p class="error" data-testid="error">{{ error }}</p>
+  {% endif %}
+
+  {% if result %}
+  <section>
+    <h2 data-testid="city-name">{{ result.city }}</h2>
+    <p class="now"><span data-testid="current-temp">{{ result.temp }}</span>
+      <span data-testid="current-condition">{{ result.condition }}</span></p>
+    <p><a data-testid="unit-toggle" href="/weather?city={{ result.city | urlencode }}&amp;unit={{ other }}">Show °{{ other }}</a></p>
+    <ol class="days">
+      {% for d in result.days %}
+      <li data-testid="forecast-day">
+        <div data-testid="forecast-date">{{ d.date }}</div>
+        <div>min <span data-testid="forecast-min">{{ d.min }}</span></div>
+        <div>max <span data-testid="forecast-max">{{ d.max }}</span></div>
+        <div data-testid="forecast-condition">{{ d.condition }}</div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  <h2>Recent searches</h2>
+  <ul>
+    {% for r in recent %}
+    <li><a data-testid="recent-search" href="/weather?city={{ r | urlencode }}&amp;unit={{ unit }}">{{ r }}</a></li>
+    {% endfor %}
+  </ul>
+</main>
+</body>
+</html>

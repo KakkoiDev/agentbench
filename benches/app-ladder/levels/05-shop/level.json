@@ -1,0 +1,13 @@
+{
+  "title": "Online shop (catalog, cart, checkout, accounts, admin, discounts)",
+  "kind": "web",
+  "minutes": 360,
+  "milestones": {
+    "m1": "catalog: product list sorted by name, category filter, search, product page with price and stock state, 404",
+    "m2": "cart: add with quantity, update, remove, exact line totals and subtotal, one cart per visitor, stock limit",
+    "m3": "checkout: field validation, 10% tax half up, $5 shipping under $50, order number, stock and cart updates, sold-out conflict",
+    "m4": "accounts: sign up, log in and out, hashed passwords, my orders only, guest cart carried into the account",
+    "m5": "admin: products create/edit/delete with validation, stock, order status paid->shipped/cancelled, 403 for others",
+    "m6": "discount codes: percent or fixed, expiry, max uses, one use per account, exact totals and clear errors"
+  }
+}

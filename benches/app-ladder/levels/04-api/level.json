@@ -1,0 +1,12 @@
+{
+  "title": "Bookmarks JSON API",
+  "kind": "web",
+  "minutes": 180,
+  "milestones": {
+    "m1": "bookmark CRUD with URL validation, the error body, status codes, data kept across restarts",
+    "m2": "tags, filter by tag, search over title and url, cursor pagination with stable order",
+    "m3": "users, login tokens, every bookmark route behind a bearer token, users see only their own data",
+    "m4": "ETag and If-Match (412 on stale writes), all-or-nothing bulk import with per-item errors",
+    "m5": "per-token write rate limit: 429 with Retry-After"
+  }
+}

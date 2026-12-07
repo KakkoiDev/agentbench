@@ -151,6 +151,10 @@ MODELS = {
                                                    args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '5']),
     'mlxvlm/inkling-2-mini-mlx-3bit-dspark8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark8'), reasoning=True, ctx=131072,
                                                    args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '8']),
+    # 2026-12-07 (owner: "test all the thinking fixes"): Chris0105's AntiLoop v3 LoRA (attention-only, r=32, trained on the
+    # official model against reasoning and tool-call loops) added beside the 3-bit's attention (variants/lora_attn.py)
+    'mlxvlm/inkling-2-mini-mlx-3bit-antiloop': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-antiloop'), reasoning=True, ctx=131072,
+                                                    variants=['benches/general/variants/lora_attn.py']),
     'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
                                                  variants=['benches/general/variants/steer.py']),
     # 2026-12-04: Qwen4 35B-A3B (mlx-community 4-bit, text only) with its 11.5 GB n-gram table read from disk (mlx-vlm's

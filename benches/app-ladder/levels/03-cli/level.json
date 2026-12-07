@@ -1,0 +1,11 @@
+{
+  "title": "Expense ledger CLI",
+  "kind": "cli",
+  "minutes": 120,
+  "milestones": {
+    "m1": "add and list expenses: ids, amounts in cents, the list table, input errors with exit 2",
+    "m2": "monthly report: totals per category, sorted, exact cents, --json",
+    "m3": "CSV import (all-or-nothing, bad rows by line number) and export that round-trips",
+    "m4": "budgets marked in the report, delete and edit by id, --help for every subcommand"
+  }
+}

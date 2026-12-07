@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Order <span data-testid="order-number">{{ o.number }}</span></h1>
+<p>Status: <strong data-testid="order-status">{{ o.status }}</strong></p>
+<table>
+<tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th></tr>
+{% for it in items %}
+<tr data-testid="order-item" data-slug="{{ it.slug }}">
+  <td data-testid="item-name">{{ it.name }}</td><td data-testid="item-price">{{ money(it.price_cents) }}</td>
+  <td data-testid="item-quantity">{{ it.quantity }}</td><td data-testid="item-total">{{ money(it.total_cents) }}</td>
+</tr>
+{% endfor %}
+<tr><td colspan="3">Subtotal</td><td data-testid="order-subtotal">{{ money(o.subtotal) }}</td></tr>
+<tr><td colspan="3">Discount{% if o.code %} ({{ o.code }}){% endif %}</td><td data-testid="order-discount">{{ money(o.discount) }}</td></tr>
+<tr><td colspan="3">Shipping</td><td data-testid="order-shipping">{{ money(o.shipping) }}</td></tr>
+<tr><td colspan="3">Tax</td><td data-testid="order-tax">{{ money(o.tax) }}</td></tr>
+<tr><th colspan="3">Total</th><th data-testid="order-total">{{ money(o.total) }}</th></tr>
+</table>
+<p>Ship to {{ o.name }}, {{ o.address }} ({{ o.email }})</p>
+{% endblock %}

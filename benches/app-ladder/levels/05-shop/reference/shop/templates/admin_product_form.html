@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Edit ' ~ p.name if p else 'New product' }}</h1>
+<form method="post" action="{{ '/admin/products/' ~ p.slug if p else '/admin/products' }}">
+  {% if not p %}
+  <label>Slug <input name="slug" value="{{ values.slug or '' }}"></label>
+  {% if errors.slug %}<p class="error" data-testid="error-slug">{{ errors.slug }}</p>{% endif %}
+  {% endif %}
+  <label>Name <input name="name" value="{{ values.name or '' }}"></label>
+  {% if errors.name %}<p class="error" data-testid="error-name">{{ errors.name }}</p>{% endif %}
+  <label>Category <select name="category"><option value="">Choose</option>
+    {% for c in categories %}<option value="{{ c.slug }}" {% if values.category == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select></label>
+  {% if errors.category %}<p class="error" data-testid="error-category">{{ errors.category }}</p>{% endif %}
+  <label>Price ($) <input name="price" value="{{ values.price or '' }}"></label>
+  {% if errors.price %}<p class="error" data-testid="error-price">{{ errors.price }}</p>{% endif %}
+  <label>Stock <input name="stock" value="{{ values.stock or '' }}"></label>
+  {% if errors.stock %}<p class="error" data-testid="error-stock">{{ errors.stock }}</p>{% endif %}
+  <label>Description <textarea name="description">{{ values.description or '' }}</textarea></label>
+  <p><button>Save</button></p>
+</form>
+{% endblock %}

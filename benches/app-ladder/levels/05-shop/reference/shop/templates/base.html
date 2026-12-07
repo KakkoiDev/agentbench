@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Kettle &amp; Bean{% endblock %}</title>
+<script src="/static/htmx.min.js"></script>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:0 16px;color:#222}
+ header{display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid #ddd;flex-wrap:wrap}
+ header .brand{font-weight:700;margin-right:auto;text-decoration:none;color:#5a3}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+ .card{border:1px solid #ddd;border-radius:8px;padding:12px}
+ .error{color:#b00}
+ table{border-collapse:collapse;width:100%} td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+ label{display:block;margin:8px 0 2px} input,textarea,select{font:inherit}
+ form.inline{display:inline}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Kettle &amp; Bean</a>
+  <a href="/cart" data-testid="cart-link">Cart (<span data-testid="cart-count">{{ cart_count }}</span>)</a>
+  {% if user %}
+    <a href="/orders">My orders</a>
+    {% if user.is_admin %}<a href="/admin/products">Admin</a>{% endif %}
+    <span data-testid="account-email">{{ user.email }}</span>
+    <form class="inline" method="post" action="/logout"><button data-testid="logout">Log out</button></form>
+  {% else %}
+    <a href="/login" data-testid="login-link">Log in</a>
+    <a href="/signup">Sign up</a>
+  {% endif %}
+</header>
+<main>
+{% if error %}<p class="error" data-testid="error">{{ error }}</p>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

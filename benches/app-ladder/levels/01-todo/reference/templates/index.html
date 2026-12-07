@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todos</title>
+  <script src="/static/htmx.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; gap: .5rem; align-items: center; padding: .3rem 0; border-bottom: 1px solid #ddd; }
+    li[data-done="true"] [data-testid="todo-text"] { text-decoration: line-through; color: #888; }
+    li form { display: inline; margin: 0; }
+    [data-testid="todo-text"] { flex: 1; }
+    nav a.current { font-weight: bold; }
+  </style>
+</head>
+<body>
+<main id="app">
+  <h1>Todos</h1>
+  {% set q = '?filter=' ~ filter %}
+  <form data-testid="new-todo-form" method="post" action="/todos{{ q }}"
+        hx-post="/todos{{ q }}" hx-target="#app" hx-select="#app" hx-swap="outerHTML">
+    <input data-testid="new-todo-input" name="text" placeholder="What needs doing?" autofocus autocomplete="off">
+    <button data-testid="add-button" type="submit">Add</button>
+  </form>
+  <ul>
+    {% for t in todos %}
+    <li data-testid="todo-item" data-id="{{ t.id }}" data-done="{{ 'true' if t.done else 'false' }}">
+      <form method="post" action="/todos/{{ t.id }}/toggle{{ q }}"
+            hx-post="/todos/{{ t.id }}/toggle{{ q }}" hx-target="#app" hx-select="#app" hx-swap="outerHTML">
+        <button data-testid="toggle-button" type="submit">{{ 'Undo' if t.done else 'Done' }}</button>
+      </form>
+      <span data-testid="todo-text">{{ t.text }}</span>
+      <form method="post" action="/todos/{{ t.id }}/edit{{ q }}"
+            hx-post="/todos/{{ t.id }}/edit{{ q }}" hx-target="#app" hx-select="#app" hx-swap="outerHTML">
+        <input data-testid="edit-input" name="text" value="{{ t.text }}" aria-label="Edit text">
+        <button data-testid="save-button" type="submit">Save</button>
+      </form>
+      <form method="post" action="/todos/{{ t.id }}/delete{{ q }}"
+            hx-post="/todos/{{ t.id }}/delete{{ q }}" hx-target="#app" hx-select="#app" hx-swap="outerHTML">
+        <button data-testid="delete-button" type="submit">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <p data-testid="items-left">{{ items_left }}</p>
+  <nav>
+    {% for f, label in [('all', 'All'), ('active', 'Active'), ('done', 'Done')] %}
+    <a data-testid="filter-{{ f }}" href="/?filter={{ f }}" class="{{ 'current' if f == filter }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+</main>
+</body>
+</html>

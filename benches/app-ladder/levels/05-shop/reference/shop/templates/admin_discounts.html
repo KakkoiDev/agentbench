@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Discount codes</h1>
+<table>
+<tr><th>Code</th><th>Kind</th><th>Value</th><th>Expires</th><th>Max uses</th><th>Uses</th></tr>
+{% for d in discounts %}
+<tr data-testid="admin-discount" data-code="{{ d.code }}"><td>{{ d.code }}</td><td>{{ d.kind }}</td>
+<td>{{ d.value ~ '%' if d.kind == 'percent' else money(d.value) }}</td><td>{{ d.expires or 'never' }}</td>
+<td>{{ d.max_uses or 'unlimited' }}</td><td data-testid="discount-uses">{{ d.uses }}</td></tr>
+{% endfor %}
+</table>
+<h2>New code</h2>
+<form method="post" action="/admin/discounts">
+  <label>Code <input name="code" value="{{ values.code or '' }}"></label>
+  {% if errors.code %}<p class="error" data-testid="error-code">{{ errors.code }}</p>{% endif %}
+  <label>Kind <select name="kind"><option value="percent" {% if values.kind == 'percent' %}selected{% endif %}>percent</option><option value="fixed" {% if values.kind == 'fixed' %}selected{% endif %}>fixed</option></select></label>
+  {% if errors.kind %}<p class="error" data-testid="error-kind">{{ errors.kind }}</p>{% endif %}
+  <label>Value <input name="value" value="{{ values.value or '' }}"></label>
+  {% if errors.value %}<p class="error" data-testid="error-value">{{ errors.value }}</p>{% endif %}
+  <label>Expires (YYYY-MM-DD) <input name="expires" value="{{ values.expires or '' }}"></label>
+  {% if errors.expires %}<p class="error" data-testid="error-expires">{{ errors.expires }}</p>{% endif %}
+  <label>Max uses <input name="max_uses" value="{{ values.max_uses or '' }}"></label>
+  {% if errors.max_uses %}<p class="error" data-testid="error-max_uses">{{ errors.max_uses }}</p>{% endif %}
+  <p><button>Create</button></p>
+</form>
+{% endblock %}
