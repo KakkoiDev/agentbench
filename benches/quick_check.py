@@ -167,6 +167,18 @@ class Server:
                     prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens') or chunks)
 
 
+def rss_gb(pid):
+    """Resident memory including file-mapped pages (Ollama's llama-server maps the model file: phys_footprint leaves
+    those out, so an 18.5 GB model showed 8 GB; 2026-12-07)."""
+    out = subprocess.run(['ps', '-o', 'rss=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+    return round(int(out) / 1e6, 2) if out.isdigit() else None
+
+
+def memory_gb(pid):
+    """The larger of the two: MLX copies weights into its own buffers (footprint), llama.cpp maps them (resident)."""
+    return max(footprint_gb(pid) or 0, rss_gb(pid) or 0) or None
+
+
 def footprint_gb(pid):
     out = subprocess.run(['footprint', '-p', str(pid)], capture_output=True, text=True).stdout
     m = re.search(r'phys_footprint:\s*([\d.]+)\s*([KMG])B', out) or re.search(r'Footprint:\s*([\d.]+)\s*([KMG])B', out)
@@ -182,7 +194,7 @@ class Peak:
         while self.run:
             pid = self.srv.pid()
             if pid:
-                self.peak = max(self.peak, footprint_gb(pid) or 0)
+                self.peak = max(self.peak, memory_gb(pid) or 0)
             time.sleep(2)
 
 
@@ -224,12 +236,12 @@ def window_and_speed(srv):
     return res
 
 
-def long_prompt(srv, tokens=96_000):
+def long_prompt(srv, tokens=96_000, chars_per_token=2.7):
     """One recall at ~96k tokens (most of a 128k window): prompt reading speed there and, through the Peak sampler,
     the memory a long session really takes."""
     seed = int(time.time())
     value = f'granite-otter-{seed % 997}'
-    hay = corpus(int(tokens * 2.7), seed)
+    hay = corpus(int(tokens * chars_per_token), seed)
     cut = hay.rfind('\n', 0, len(hay) // 2) + 1
     prompt = hay[:cut] + f'DEPLOY_CODENAME = "{value}"\n' + hay[cut:] + '\n\nIn the code above, what is the value of DEPLOY_CODENAME? Answer with the value only.'
     try:
@@ -391,11 +403,13 @@ def check(model):
                 time.sleep(10)
         time.sleep(2)
         pid = srv.pid()
-        res['idle_gb'] = footprint_gb(pid) if pid else None
+        res['idle_gb'] = memory_gb(pid) if pid else None
         peak = Peak(srv)
         res.update(window_and_speed(srv))
         if LONG:   # 2026-12-07 (owner: "I really want to have the peak gb ram usage"): what a long session costs
-            res['long'] = long_prompt(srv)
+            # the model's own characters per token, from the ~32k prompt (Flint's tokenizer packs ~4: 2.7 gave 66k, not 96k)
+            p32 = (res.get('prefill') or {}).get('32k') or {}
+            res['long'] = long_prompt(srv, chars_per_token=32_000 * 2.7 / p32['tokens'] if p32.get('tokens') else 2.7)
         res['smarts'] = smarts(srv)
     except Exception as e:
         res['error'] = str(e)[:300]
