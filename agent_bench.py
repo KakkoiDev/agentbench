@@ -36,6 +36,14 @@ SUFFIX = ("\n\nWork only in the current folder; it is a fresh copy made for you.
           "When you are finished, reply with a short summary of what you changed.")
 
 
+def bench_agentbox():
+    """The agentbox the benches use: BENCH_AGENTBOX_BIN, else the path in results/bench-agentbox, else `agentbox` on PATH."""
+    f = ROOT / 'results/bench-agentbox'
+    path = os.environ.get('BENCH_AGENTBOX_BIN') or (f.read_text().strip() if f.exists() else '')
+    path = os.path.expanduser(path)
+    return ['node', path] if path and Path(path).exists() else ['agentbox']
+
+
 def pi_home(ollama_url=''):
     """A private pi config for the bench, so the user's own pi settings and sessions are not used or changed.
 
@@ -454,9 +462,9 @@ def run(args):
         # of the running campaign (quick checks, thinking fixes, screens) keep the agentbox they started with: 0.4.1, frozen in
         # ~/.local/share/agentbench-pinned. The app ladder uses the agentbox on PATH (its own development copy in reuse_ab.py).
         # BENCH_AGENTBOX=path: the one on PATH for every bench.
-        pinned = Path.home() / '.local/share/agentbench-pinned/agentbox-0.4.1/bin/agentbox.mjs'
-        use_pinned = args.bench != 'app-ladder' and os.environ.get('BENCH_AGENTBOX') != 'path' and pinned.exists()
-        cmd = (['node', str(pinned)] if use_pinned else ['agentbox']) + ['harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
+        # 2026-12-07 later: the Inkling campaign was cancelled (owner: Flint is superior); the benches' agentbox is now named
+        # in results/bench-agentbox (a path to bin/agentbox.mjs; empty or missing: the one on PATH). BENCH_AGENTBOX_BIN overrides.
+        cmd = [*bench_agentbox(), 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
         # 2026-12-07 (agentbox 0.5.0): the kits part (reuse-first rules and kit tools in every session) stays off for the
         # benches measured before it, so their results stay comparable; on for the app ladder, which is built for it
         kits = '1' if args.bench == 'app-ladder' or os.environ.get('BENCH_KITS') == '1' else '0'

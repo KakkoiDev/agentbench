@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / 'benches'))
 import local_engines as LE   # noqa: E402
 
 OUT = ROOT / 'results/quick-check'
+LONG = '--long' in sys.argv   # also a ~96k-token prompt: peak memory and reading speed near the full window
 OLLAMA = 11434
 SANDBOX = """(version 1)
 (allow default)
@@ -221,6 +222,22 @@ def window_and_speed(srv):
     return res
 
 
+def long_prompt(srv, tokens=96_000):
+    """One recall at ~96k tokens (most of a 128k window): prompt reading speed there and, through the Peak sampler,
+    the memory a long session really takes."""
+    seed = int(time.time())
+    value = f'granite-otter-{seed % 997}'
+    hay = corpus(int(tokens * 2.7), seed)
+    cut = hay.rfind('\n', 0, len(hay) // 2) + 1
+    prompt = hay[:cut] + f'DEPLOY_CODENAME = "{value}"\n' + hay[cut:] + '\n\nIn the code above, what is the value of DEPLOY_CODENAME? Answer with the value only.'
+    try:
+        r = srv.stream([{'role': 'user', 'content': prompt}], 60, effort='none', timeout=2400)
+    except Exception as e:
+        return dict(error=str(e)[:200])
+    pt = r['prompt_tokens'] or tokens
+    return dict(tokens=pt, ok=value in r['content'] + r['reasoning'], seconds=r['ttft'], tok_s=round(pt / max(r['ttft'], 0.01)))
+
+
 # ---------------------------------------------------------------- smarts
 
 def last_number(s):
@@ -375,6 +392,8 @@ def check(model):
         res['idle_gb'] = footprint_gb(pid) if pid else None
         peak = Peak(srv)
         res.update(window_and_speed(srv))
+        if LONG:   # 2026-12-07 (owner: "I really want to have the peak gb ram usage"): what a long session costs
+            res['long'] = long_prompt(srv)
         res['smarts'] = smarts(srv)
     except Exception as e:
         res['error'] = str(e)[:300]
@@ -460,12 +479,13 @@ def report():
              'Smarts: 12 auto-graded questions (math 3, logic 2, code run against tests 3, tool call, exact JSON, Japanese, French). '
              'Recall: a fact found in ~4k / ~32k / ~32k tokens. Agent: agentic-v1 bugfix-inventory, 10 min. '
              'Memory: the server process, GB. Generated: do not edit.', '',
-             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Write tok/s | Median answer s | Answer tokens | Checked |',
-             '|---|---|---|---|---|---|---|---|---|---|---|---|']
+             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Median answer s | Answer tokens | Checked |',
+             '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for r in rows:
         sc, pf = r['score'], r.get('prefill') or {}
         lines.append(f"| {r['model']} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
-                     f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | {r.get('decode_tok_s', '-')} | "
+                     f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | "
+                     f"{(r.get('long') or {}).get('tok_s', '-')}{'' if (r.get('long') or {}).get('ok', True) else ' (recall missed)'} | {r.get('decode_tok_s', '-')} | "
                      f"{sc.get('median_answer_s')} | {sc.get('mean_answer_tokens')} | {r['when']} |")
     # the owner, 2026-12-07: a model behind the leader but with fewer of our improvements applied is not dropped: it is
     # held for the owner's decision, with what is missing
@@ -490,6 +510,6 @@ if __name__ == '__main__':
     if not args or args[0] in ('-h', '--help'):
         sys.exit(__doc__)
     if args[0] != 'report':
-        for m in args:
+        for m in [a for a in args if not a.startswith('--')]:
             check(m)
     report()
