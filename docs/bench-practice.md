@@ -30,6 +30,13 @@ baseline to its held-out check: nothing else starts in the middle of it.
 task; the table is `results/quick-check/README.md`. Only a model that beats the leader there goes on to the levels below.
 Why and what comes next: [model-playbook.md](model-playbook.md); where candidates come from: [scout.md](scout.md).
 
+## Extended: the app ladder (2026-12-07), only for the most promising models
+
+`results/app_ladder.py MODEL`: whole apps of increasing difficulty (benches/app-ladder: todo 20 tests, weather 24, CLI 21,
+REST API 27, shop 36, legacy codebase 21), each with milestones, to see where a model stops on long tasks and why (timed
+out, stopped early, never started the app, few tool calls, overthinking). Stops after two weak levels in a row. Results:
+results/app-ladder/README.md.
+
 ## 1. Smoke: is it set up right, and is it worth more time?
 
 **Smoke test** (`resume_benches.smoke`, results in `results/smoke-setup.json`): the model is on disk, its window is right,

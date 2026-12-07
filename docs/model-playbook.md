@@ -20,7 +20,8 @@ The detailed accounts behind this page: [inkling-3bit-mlx.md](inkling-3bit-mlx.m
 | 3. Screen | 8 coding tasks + family + general sample | 1-3 h | `results/fast_loop.py screen --models M` | within 5 points of the leader |
 | 4. Speed and memory techniques | drafter, memory settings, engine choice (below) | 30-60 min each | `benches/general/*_check.py` | adopt only what wins on its own check |
 | 5. Harness rounds | fix what the model trips on (tool errors, loops, cut turns) | hours | `results/fast_loop.py round`, `auto_harness.py` | no new fix in a round |
-| 6. Full benches | every bench, uncapped, repeats | a day+ | `results/bench_queue.py add full M` | on request only |
+| 6. **App ladder** (extended) | whole apps, easiest to hardest: todo, weather, CLI, REST API, shop; plus a legacy codebase. Milestones per level show where it stops on long tasks, with signs of why | hours (up to ~14 h for a strong model) | `results/app_ladder.py M` ([benches/app-ladder](../benches/app-ladder/tasks.py)) | only the most promising models: the leader, and models held for the owner |
+| 7. Full benches | every bench, uncapped, repeats | a day+ | `results/bench_queue.py add full M` | on request only |
 
 Rule of thumb: a model that does not lead after step 1 or 3 stops there, **unless it has had less of our work than the
 leader** (owner, 2026-12-07: "In case we're comparing a model that has been heavily optimized already compared to a model
