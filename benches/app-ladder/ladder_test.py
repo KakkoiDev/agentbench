@@ -37,7 +37,9 @@ def free_port():
 
 def app_env(**extra):
     """The environment the app runs in: the ladder runtime's python3 first on PATH."""
-    env = dict(os.environ, PATH=f"{RUNTIME / 'bin'}:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", PYTHONDONTWRITEBYTECODE='1')
+    extra_path = os.environ.get('LADDER_APP_PATH', '')   # a stack's tools (stacks.py), e.g. its Go SDK
+    env = dict(os.environ, PATH=f"{extra_path + ':' if extra_path else ''}{RUNTIME / 'bin'}:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin",
+               PYTHONDONTWRITEBYTECODE='1', **json.loads(os.environ.get('LADDER_APP_ENV') or '{}'))
     env.pop('PYTHONPATH', None)
     env.update({k: str(v) for k, v in extra.items()})
     return env
@@ -54,7 +56,8 @@ class App:
         self.env = app_env(PORT=self.port, DATA_DIR=self.data_dir, **env)
         self.proc = None
 
-    def start(self, timeout=60):
+    def start(self, timeout=None):
+        timeout = timeout or int(os.environ.get('LADDER_START_TIMEOUT', '60'))   # a Go stack builds in start.sh
         if not (APP_DIR / 'start.sh').exists():
             raise unittest.SkipTest('no start.sh at the project root')
         self.log = open(self.data_dir.parent / f'app-{self.port}.log', 'w')

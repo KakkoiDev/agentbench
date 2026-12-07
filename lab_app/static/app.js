@@ -299,8 +299,11 @@
         return function (ev) { ev.target.disabled = true; post(path, {}).then(function (r) { toast(word + (r.note ? ': ' + r.note : '')); setTimeout(route, 2500); }, function (e) { toast(e.message, true); ev.target.disabled = false; }); };
       }
       var rows = g.entries.map(function (e) {
+        // held: queued to run later (e.g. after tuning); Release puts it in line
         return h('div', { class: 'row between' }, h('span', { text: '#' + e.id + ' ' + e.what + ' ' + e.models }),
-          chip(e.state === 'running' ? 'st-running' : 'st-waiting', e.state));
+          e.state === 'held' ? h('div', { class: 'row' }, chip('st-blocked', 'held'),
+            h('button', { type: 'button', class: 'btn', text: 'Release', onclick: function (ev) { ev.target.disabled = true; post('/api/gpu-queue/release', { id: e.id }).then(function (r) { toast('Released' + (r.note ? ': ' + r.note : '')); setTimeout(route, 2500); }, function (er) { toast(er.message, true); ev.target.disabled = false; }); } }))
+            : chip(e.state === 'running' ? 'st-running' : 'st-waiting', e.state));
       });
       var recent = g.recent.slice(-4).map(function (e) {
         return h('div', { class: 'row between' }, h('span', { class: 'hint', text: '#' + e.id + ' ' + e.what + ' ' + e.models }), chip(e.state === 'done' ? 'st-done' : 'st-failed', e.state));
@@ -310,7 +313,7 @@
         rows.length ? h('div', { class: 'stack' }, rows) : h('span', { class: 'hint', text: 'Nothing waiting.' }),
         recent.length ? h('details', { class: 'x' }, h('summary', {}, h('span', { text: 'Recently finished' })), h('div', { class: 'stack', style: 'padding:8px 0' }, recent)) : null,
         h('div', { class: 'row' }, g.running ? h('button', { type: 'button', class: 'btn btn-danger', text: 'Stop (safely; the running job waits again)', onclick: go('/api/gpu-queue/stop', 'Stopped') })
-          : h('button', { type: 'button', class: 'btn btn-primary', disabled: rows.length ? null : '', text: 'Start the queue', onclick: go('/api/gpu-queue/start', 'Started') })),
+          : h('button', { type: 'button', class: 'btn btn-primary', disabled: g.entries.some(function (e) { return e.state === 'waiting'; }) ? null : '', text: 'Start the queue', onclick: go('/api/gpu-queue/start', 'Started') })),
         h('span', { class: 'hint', text: 'The same as agentbench start / stop. After a restart of the Mac, press Start: a job that was cut off runs again, finished work is not redone.' })
       ]));
     }, function () {});

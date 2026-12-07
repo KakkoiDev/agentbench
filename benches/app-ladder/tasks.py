@@ -15,6 +15,8 @@ runtime offers the house stack (Python 3.12 + FastAPI, uvicorn, Jinja2, python-m
 Chart.js as files), no package downloads (the sandbox has no network).
 
     .venv/bin/python benches/app-ladder/tasks.py check [LEVEL]   reference = full marks, empty workspace = 0
+
+LADDER_STACK=python|go|laravel-go (stacks.py) makes the run build with one stack (the A/B/C comparison); unset: any stack.
 """
 import json
 import os
@@ -24,6 +26,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stacks   # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 LEVELS = HERE / 'levels'
@@ -35,6 +40,9 @@ PORTS = list(range(18080, 18100))   # the app ports a model may use while it wor
 # the runtime first on PATH inside the sandbox: `python3` has FastAPI and friends
 ENV = {'PATH': f"{RUNTIME / 'bin'}:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:{Path.home() / '.local/bin'}",
        'LADDER_VENDOR': str(LADDER / 'vendor')}
+STACK = stacks.current()
+if STACK:
+    ENV = dict(ENV, PATH=':'.join(STACK['path'] + [ENV['PATH']]), **STACK['env'])
 
 RUNTIME_NOTE = f"""
 
@@ -54,7 +62,7 @@ def _levels():
             continue   # a level being written: not ready yet
         meta = json.loads((d / 'level.json').read_text())
         out[d.name] = dict(meta, dir=d, area=meta.get('title', d.name), timeout=int(meta.get('minutes', 120)) * 60,
-                           instruction=(d / 'spec.md').read_text() + RUNTIME_NOTE)
+                           instruction=(d / 'spec.md').read_text() + RUNTIME_NOTE + (STACK['note'] if STACK else ''))
     return out
 
 
@@ -62,6 +70,7 @@ TASKS = _levels()
 
 
 def write_files(task, dest):
+    stacks.copy_skeleton(STACK, dest)   # the stack's starter first, the level's files over it
     src = task['dir'] / 'files'
     if src.exists():
         shutil.copytree(src, dest, dirs_exist_ok=True)
@@ -76,6 +85,9 @@ def run_hidden(task, workspace, timeout=1800):
         shutil.copytree(task['dir'] / 'hidden', tests)
         shutil.copy(HERE / 'ladder_test.py', tests / 'ladder_test.py')
         env = dict(os.environ, APP_DIR=str(app), LADDER_RUNTIME=str(RUNTIME), PYTHONDONTWRITEBYTECODE='1', **{k: str(v) for k, v in task.get('env', {}).items()})
+        if STACK:   # the app runs with the stack's tools (ladder_test.app_env) and gets longer to start (a Go build)
+            env.update(LADDER_APP_PATH=':'.join(STACK['path']), LADDER_APP_ENV=json.dumps(stacks.resolved_env(STACK, t)),
+                       LADDER_START_TIMEOUT=str(STACK['start_timeout']))
         try:
             r = subprocess.run([GRADER_PY, '-m', 'unittest', 'discover', '-s', str(tests), '-p', 'test_*.py', '-v'], cwd=tests, env=env,
                                capture_output=True, text=True, timeout=timeout)

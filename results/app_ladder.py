@@ -9,7 +9,9 @@ were reached (--all runs every level). Then writes results/app-ladder/<model>.md
 it broke, and signs of why (timed out, stopped early with time left, never started the app, crashed, few tool calls, huge
 thinking), which point to the harness fix to try; and the table of every model in results/app-ladder/README.md.
 
-    queue: .venv/bin/python results/bench_queue.py add script "results/app_ladder.py MODEL [--all] [--levels 01,02] [--harness agentbox]"
+    queue: .venv/bin/python results/bench_queue.py add script "results/app_ladder.py MODEL [--all] [--levels 01,02] [--harness agentbox] [--stack go]"
+--stack python|go|laravel-go: build with that stack (benches/app-ladder/stacks.py; results/stack_abc.py compares them);
+the report is then results/app-ladder/<model>-<stack>.md.
 Who goes on it: a model that leads the quick check or the screen, or one the owner holds (docs/model-playbook.md).
 """
 import argparse, json, os, subprocess, sys, time
@@ -26,12 +28,12 @@ def slug(model):
     return model.replace('/', '-').replace(':', '-')
 
 
-def run_level(model, level, harness, name):
+def run_level(model, level, harness, name, stack=None):
     pi_model = model if model.split('/')[0] in ('mlxvlm', 'mlxlm', 'llamacpp') else f'ollama/{model.removeprefix("ollama/")}'
     cmd = [PY, 'results/quiet_run.py', model, '--', PY, 'agent_bench.py', 'run', '--bench', 'app-ladder', '--name', name, '--model', pi_model,
            '--thinking', 'high', '--mode', 'best', '--harness', harness, '--only', level, '--timeout', str(L.TASKS[level]['timeout'])]
     print(' '.join(cmd), flush=True)
-    subprocess.run(cmd, cwd=ROOT)
+    subprocess.run(cmd, cwd=ROOT, env=dict(os.environ, LADDER_STACK=stack or 'any'))
     d = ROOT / 'results' / f'app-ladder-{name}' / level
     r = json.loads((d / 'result.json').read_text()) if (d / 'result.json').exists() else {}
     hidden = (d / 'hidden.txt').read_text(errors='replace') if (d / 'hidden.txt').exists() else ''
@@ -58,8 +60,9 @@ def why(r, hidden, limit):
     return s
 
 
-def report_model(model, rows):
-    lines = [f'# App ladder: {model}', '', f'Run {time.strftime("%Y-%m-%d %H:%M")}. Hidden tests per milestone; a milestone is reached when all its tests pass.', '']
+def report_model(model, rows, stack=None):
+    key = slug(model) + (f'-{stack}' if stack else '')
+    lines = [f'# App ladder: {model}' + (f' (stack: {stack})' if stack else ''), '', f'Run {time.strftime("%Y-%m-%d %H:%M")}. Hidden tests per milestone; a milestone is reached when all its tests pass.', '']
     for level, res in rows:
         t = L.TASKS[level]
         ms = res['milestones']
@@ -74,8 +77,8 @@ def report_model(model, rows):
             lines += ['', f'Broke at **{broke}**. Signs: ' + ('; '.join(res['why']) or 'none recorded') + '.']
         lines += ['', f"Run: `{res['dir']}`", '']
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f'{slug(model)}.md').write_text('\n'.join(lines) + '\n')
-    (OUT / f'{slug(model)}.json').write_text(json.dumps(dict(model=model, when=time.strftime('%Y-%m-%d %H:%M'), levels=dict(rows)), indent=1))
+    (OUT / f'{key}.md').write_text('\n'.join(lines) + '\n')
+    (OUT / f'{key}.json').write_text(json.dumps(dict(model=model + (f' [{stack}]' if stack else ''), stack=stack, when=time.strftime('%Y-%m-%d %H:%M'), levels=dict(rows)), indent=1))
 
 
 def report_all():
@@ -102,6 +105,7 @@ def main():
     ap.add_argument('--levels', default='')
     ap.add_argument('--all', action='store_true', help='run every level, even after two weak ones')
     ap.add_argument('--harness', default='agentbox')
+    ap.add_argument('--stack', default=None, help='python, go or laravel-go (default: any stack, the model picks)')
     a = ap.parse_args()
     levels = [l for l in L.TASKS if not a.levels or any(l.startswith(x) for x in a.levels.split(','))]
     if not a.levels:
@@ -114,23 +118,23 @@ def main():
     rows, weak = [], 0
     try:
         for level in levels:
-            name = f'{slug(a.model)}-{a.harness}-{time.strftime("%Y%m%d")}'
-            d, r, hidden = run_level(a.model, level, a.harness, name)
+            name = f'{slug(a.model)}-{a.harness}{"-" + a.stack if a.stack else ""}-{time.strftime("%Y%m%d")}'
+            d, r, hidden = run_level(a.model, level, a.harness, name, a.stack)
             ms = L.milestones(L.TASKS[level], hidden)
             rows.append((level, dict(milestones=ms, passed=r.get('hidden_passed') or 0, total=r.get('hidden_total') or 0,
                                      wall_s=r.get('wall_s') or 0, why=why(r, hidden, L.TASKS[level]['timeout']), dir=str(d.relative_to(ROOT)))))
-            report_model(a.model, rows)
+            report_model(a.model, rows, a.stack)
             reached = sum(1 for p, n in ms.values() if n and p == n)
             weak = weak + 1 if reached < len(ms) / 2 else 0
             print(f'{level}: {reached}/{len(ms)} milestones', flush=True)
             if weak >= 2 and not a.all and L.TASKS[level].get('kind') != 'legacy':
                 print('two weak levels in a row: stopping (the legacy level still runs)', flush=True)
                 for rest in [l for l in levels[levels.index(level) + 1:] if L.TASKS[l].get('kind') == 'legacy']:
-                    d, r, hidden = run_level(a.model, rest, a.harness, name)
+                    d, r, hidden = run_level(a.model, rest, a.harness, name, a.stack)
                     rows.append((rest, dict(milestones=L.milestones(L.TASKS[rest], hidden), passed=r.get('hidden_passed') or 0,
                                             total=r.get('hidden_total') or 0, wall_s=r.get('wall_s') or 0,
                                             why=why(r, hidden, L.TASKS[rest]['timeout']), dir=str(d.relative_to(ROOT)))))
-                    report_model(a.model, rows)
+                    report_model(a.model, rows, a.stack)
                 break
     finally:
         if stop:

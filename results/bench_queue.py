@@ -4,6 +4,8 @@ smoke/improve/full add an entry to results/queue.json; one worker runs the entri
 results/pipeline.py. Only the worker starts runs, so two waiting commands can never start together.
 
     bench_queue.py add smoke|improve|full MODELS [--next]   add an entry (--next: before the other waiting ones)
+    bench_queue.py add ... --hold                   add it held: the worker skips it until it is released
+    bench_queue.py release ID                       a held entry waits again (runs when its turn comes)
     bench_queue.py list                             the running entry and what waits, with time estimates
     bench_queue.py cancel ID                        remove a waiting entry
     bench_queue.py stop                             stop the worker and the running entry (it waits again, first in line)
@@ -65,14 +67,26 @@ def start_worker():
     return True
 
 
-def add(what, models, first=False):
+def add(what, models, first=False, hold=False):
     with locked() as q:
-        e = dict(id=q['next'], what=what, models=models, state='waiting', added=time.strftime('%F %T'))
+        e = dict(id=q['next'], what=what, models=models, state='held' if hold else 'waiting', added=time.strftime('%F %T'))
         q['next'] += 1
         at = next((i for i, x in enumerate(q['entries']) if x['state'] == 'waiting'), len(q['entries'])) if first else len(q['entries'])
         q['entries'].insert(at, e)
-    started = start_worker()
+    started = False if hold else start_worker()
     return e, started
+
+
+def release(i):
+    """2026-12-07 (owner: "queue the A/B/C after tuning"): a held entry waits for its turn again."""
+    with locked() as q:
+        e = next((x for x in q['entries'] if x['id'] == i), None)
+        if not e or e['state'] != 'held':
+            return f"#{i} is not held" if e else f'no entry #{i}'
+        e['state'] = 'waiting'
+    start_worker()
+    return f'#{i} released: it waits for its turn'
+
 
 
 def log(*a):
@@ -184,6 +198,8 @@ def listing():
         when = 'after the run in progress' if t is None else f'starts in ~{t:.0f} min'
         print(f"WAITING {i}. #{e['id']} {e['what']} {e['models']} (~{m} min, {when}){'  ' + e['note'] if e.get('note') else ''}")
         t = None if t is None else t + m
+    for e in [e for e in q['entries'] if e['state'] == 'held']:
+        print(f"HELD      #{e['id']} {e['what']} {e['models']} (~{estimate(e)} min; runs after: bench_queue.py release {e['id']})")
     done = [e for e in q['entries'] if e['state'] in ('done', 'failed', 'cancelled')][-5:]
     for e in done:
         print(f"{e['state'].upper():9s} #{e['id']} {e['what']} {e['models']} {e.get('ended', '')}")
@@ -193,7 +209,7 @@ def cancel(i):
     with locked() as q:
         for e in q['entries']:
             if e['id'] == i:
-                if e['state'] != 'waiting':
+                if e['state'] not in ('waiting', 'held'):
                     return f"#{i} is {e['state']}: only a waiting entry can be cancelled (agentbench stop stops the running one)"
                 e['state'] = 'cancelled'
                 return f"#{i} cancelled"
@@ -216,8 +232,11 @@ def main():
     if not a:
         sys.exit(__doc__)
     if a[0] == 'add':
-        e, started = add(a[1], a[2], first='--next' in a)
-        print(f"queued #{e['id']}: {e['what']} {e['models']}" + ('' if started else ' (the worker was already running)'))
+        e, started = add(a[1], a[2], first='--next' in a, hold='--hold' in a)
+        print(f"queued #{e['id']}: {e['what']} {e['models']}" + (' (held: bench_queue.py release ' + str(e['id']) + ')' if e['state'] == 'held'
+                                                                  else '' if started else ' (the worker was already running)'))
+    elif a[0] == 'release':
+        print(release(int(a[1].lstrip('#'))))
     elif a[0] == 'list':
         listing()
     elif a[0] == 'cancel':

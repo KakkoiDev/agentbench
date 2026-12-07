@@ -998,9 +998,9 @@ def act(path, body):
             return getattr(arena_play, path.rsplit('/', 1)[1])(body)
         except arena_play.PlayError as ex:
             raise actions.ActionError(str(ex))
-    if path in ('/api/gpu-queue/start', '/api/gpu-queue/stop'):
+    if path in ('/api/gpu-queue/start', '/api/gpu-queue/stop', '/api/gpu-queue/release'):
         try:
-            return benchq.gpu_queue_action(path.rsplit('/', 1)[1])
+            return benchq.gpu_queue_action(path.rsplit('/', 1)[1], (body or {}).get('id'))
         except ValueError as ex:
             raise actions.ActionError(str(ex))
     if path in ('/api/bench-queue/start', '/api/bench-queue/stop'):
