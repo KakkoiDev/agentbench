@@ -1,17 +1,11 @@
 {
  "model": "llamacpp/twil-8b",
- "pinned": "owner, 2026-12-08: \"use cap 2k as twil's default profile\"",
- "made": "think-less-v1 dev items, 2 seeds: baseline 40/44, 257,828 thinking chars, 162 s an item; cap-2k 41/44, -31% thinking, 87 s",
+ "made": "benches/harden.py (dev items; no held-out check yet)",
+ "rule": "most items right, then fastest",
  "best": "cap-2k",
- "profile": {
-  "sampling": {
-   "temperature": 1.0,
-   "top_p": 0.95
-  },
-  "think": {
-   "cap_tokens": 2000
-  }
- },
+ "kept": [
+  "cap-2k"
+ ],
  "configs": {
   "nowait": {
    "passed": "40/44",
@@ -56,8 +50,13 @@
    "thinking_cut": 0.98
   }
  },
- "kept": [
-  "cap-2k"
- ],
- "best_measured": "cap-2k"
+ "profile": {
+  "sampling": {
+   "temperature": 1.0,
+   "top_p": 0.95
+  },
+  "think": {
+   "cap_tokens": 2000
+  }
+ }
 }
