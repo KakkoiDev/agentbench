@@ -184,6 +184,13 @@ MODELS = {
     'llamacpp/flint-1.1-q3': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True),
     'llamacpp/flint-1.1-q3-ngram': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'llamacpp/flint-1.1-q3-kvq8': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['-ctk', 'q8_0', '-ctv', 'q8_0']),
+    # 2026-12-08 (owner: "test it on a promising 8 billion params model"; "twil and zaya1"): two 8B thinking models for the
+    # think-less training bench, on the local llama.cpp master (ZAYA1's architecture landed upstream on 2026-11-18; no
+    # Ollama support). TwIL-8B (webAI, Granite 4.2 8B base): the "balanced" variant, trained for shorter reasoning; its
+    # template takes enable_thinking and reasoning_effort. ZAYA1-8B (Zyphra) waits: the only GGUF (1bit-MONSTER's) uses a
+    # fork's architecture name ('zaya') that upstream llama.cpp ('zaya1') does not load. -np 4 -kvu: four requests at
+    # once for the smoke's parallel-work test, sharing one 64k cache (131k x 4 slots ran Metal out of memory).
+    'llamacpp/twil-8b': dict(path=str(M / 'gguf/twil-8b-q4_k_m-balanced.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
@@ -323,4 +330,15 @@ def serve(model, timeout=900):
             stop()
             raise RuntimeError(f'{model}: server did not answer within {timeout}s')
         time.sleep(3)
+    while engine == 'llamacpp':   # 2026-12-08: llama.cpp lists its model before it has loaded it (503 "Loading model")
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{e['port']}/health", timeout=3).read()
+            break
+        except Exception:
+            if proc.poll() is not None:
+                raise RuntimeError(f'{model}: server exited with {proc.returncode}; see {log.name}')
+            if time.time() - t0 > timeout:
+                stop()
+                raise RuntimeError(f'{model}: model not loaded within {timeout}s')
+            time.sleep(2)
     return stop

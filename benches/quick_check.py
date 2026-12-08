@@ -15,6 +15,10 @@ benches/local_engines.py, or an Ollama tag):
             arithmetic and word problems (4), letter counting (1), three Python tasks run against hidden tests in a
             sandbox (no network, writes only in a temp folder), one tool call, one exact-JSON answer, Japanese -> English
             and French; also the tokens and seconds each answer took (a model that thinks 10x longer is 10x slower in use)
+  parallel  1, 2 and 4 requests at once (different word problems, thinking off): total writing tok/s, seconds per
+            request, answers right; a level the server cannot take at once (llama.cpp -np, Ollama's parallel setting) or
+            that would leave under 2 GB free is skipped and says why (2026-12-08, owner: "make sure the initial smoke
+            contains a parallel work test"; parallel requests follow memory)
   agent     one real coding-agent task (agentic-v1 bugfix-inventory, agentbox, thinking high, 10 min cap): solved or not
 
     cd ~/Code/colibri-poc
@@ -31,6 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'benches'))
 import local_engines as LE   # noqa: E402
+sys.path.insert(0, str(ROOT))
+import bench_env   # noqa: E402
 
 OUT = ROOT / 'results/quick-check'
 LONG = '--long' in sys.argv
@@ -361,6 +367,66 @@ def smarts(srv):
     return rows
 
 
+# ---------------------------------------------------------------- parallel work
+
+PARALLEL_ITEMS = [   # (question, answer): different questions, so no request is served from another's cache
+    ('A shop sells pens at 17 yen and notebooks at 230 yen. I buy 23 pens and 4 notebooks. How much do I pay in yen?', '1311'),
+    ('A train leaves at 09:47 and arrives at 14:12 the same day. A second train takes 38 minutes less. How many minutes does the second train take?', '227'),
+    ('A tank holds 1200 litres. It is 35% full and a pump adds 45 litres a minute. How many minutes until it is full?', '18'),
+    ('Three friends share a bill of 8,460 yen. One pays 1,500 yen more than each of the other two, who pay the same. How much does he pay in yen?', '3820'),
+]
+FREE_FLOOR_GB = 2.0
+
+
+def max_parallel(srv):
+    """How many requests the server takes at once: llama.cpp's -np, mlx servers 1, Ollama its daemon's setting."""
+    if srv.kind == 'ollama':
+        return bench_env.ollama_parallel() or 1
+    m, engine = LE.MODELS[srv.model], srv.model.split('/', 1)[0]
+    if engine != 'llamacpp':
+        return 1
+    args = m.get('args', [])
+    return int(args[len(args) - 1 - args[::-1].index('-np') + 1]) if '-np' in args else 1
+
+
+def parallel(srv, levels=(1, 2, 4)):
+    out, cap = [], max_parallel(srv)
+    for n in levels:
+        free = bench_env.memory()['free_gb']
+        if n > cap:
+            out.append(dict(n=n, skipped=f'the server takes {cap} at once'))
+            continue
+        if free < FREE_FLOOR_GB:
+            out.append(dict(n=n, skipped=f'{free} GB free (floor {FREE_FLOOR_GB})'))
+            continue
+        items, res = PARALLEL_ITEMS[:n], [None] * n
+
+        def one(i):
+            q, _ = items[i]
+            try:
+                res[i] = srv.stream([{'role': 'user', 'content': q + ' Show brief working, then end with "Answer: <number>".'}], 600, effort='none')
+            except Exception as e:
+                res[i] = dict(error=str(e)[:200])
+        t0 = time.time()
+        ts = [threading.Thread(target=one, args=(i,)) for i in range(n)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        wall = time.time() - t0
+        done = [r for r in res if 'error' not in r]
+        toks = sum(r.get('completion_tokens') or 0 for r in done)
+        right = sum(last_number(r['content']) == a for r, (_, a) in zip(res, items) if 'error' not in r)
+        out.append(dict(n=n, wall_s=round(wall, 1), tok_s=round(toks / max(wall, 0.1), 1), tokens=toks, right=right,
+                        errors=n - len(done), latency_s=sorted(r['total'] for r in done), free_gb_before=free))
+        print(srv.model, 'parallel', out[-1], flush=True)
+    base = next((x['tok_s'] for x in out if x['n'] == 1 and 'tok_s' in x), None)
+    for x in out:
+        if base and 'tok_s' in x:
+            x['speedup'] = round(x['tok_s'] / base, 2)
+    return out
+
+
 # ---------------------------------------------------------------- agent task
 
 def agent_task(srv):
@@ -411,6 +477,7 @@ def check(model):
             p32 = (res.get('prefill') or {}).get('32k') or {}
             res['long'] = long_prompt(srv, chars_per_token=32_000 * 2.7 / p32['tokens'] if p32.get('tokens') else 2.7)
         res['smarts'] = smarts(srv)
+        res['parallel'] = parallel(srv)
     except Exception as e:
         res['error'] = str(e)[:300]
     finally:
@@ -426,7 +493,8 @@ def check(model):
     res['score'] = dict(smarts=sum(x['ok'] for x in s), of=len(ITEMS), recall=sum(x.get('ok', False) for x in res.get('recall', [])),
                         agent=bool((res.get('agent') or {}).get('solved')),
                         median_answer_s=sorted(x['seconds'] for x in done)[len(done) // 2] if done else None,
-                        mean_answer_tokens=round(sum(x.get('tokens') or 0 for x in done) / len(done)) if done else None)
+                        mean_answer_tokens=round(sum(x.get('tokens') or 0 for x in done) / len(done)) if done else None,
+                        parallel_right=f"{sum(x.get('right', 0) for x in res.get('parallel') or [])}/{sum(x['n'] for x in res.get('parallel') or [] if 'right' in x)}")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{res['model'].replace('/', '-').replace(':', '-').replace('@', '-')}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps(dict(model=res['model'], score=res['score'], idle_gb=res.get('idle_gb'), peak_gb=res.get('peak_gb'),
@@ -488,20 +556,27 @@ def gaps(r):
     return out
 
 
+def par(r):
+    p = r.get('parallel')
+    if not p:
+        return '-'
+    return ' / '.join(str(x['tok_s']) if 'tok_s' in x else 'skip' for x in p) + f" ({(r.get('score') or {}).get('parallel_right', '')} right)"
+
+
 def report():
     rows = [json.loads(p.read_text()) for p in sorted(OUT.glob('*.json'))]
     rows.sort(key=lambda r: (-(r['score']['smarts'] + 2 * r['score']['agent'] + r['score']['recall']), -(r.get('decode_tok_s') or 0)))
     lines = ['# Quick check: every new model, ~15 minutes (benches/quick_check.py)', '',
              'Smarts: 12 auto-graded questions (math 3, logic 2, code run against tests 3, tool call, exact JSON, Japanese, French). '
-             'Recall: a fact found in ~4k / ~32k / ~32k tokens. Agent: agentic-v1 bugfix-inventory, 10 min. '
+             'Recall: a fact found in ~4k / ~32k / ~32k tokens. Parallel: total writing tok/s with 1, 2, 4 requests at once. Agent: agentic-v1 bugfix-inventory, 10 min. '
              'Memory: the server process, GB. Generated: do not edit.', '',
-             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Median answer s | Answer tokens | Checked |',
-             '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Parallel tok/s (1/2/4) | Median answer s | Answer tokens | Checked |',
+             '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for r in rows:
         sc, pf = r['score'], r.get('prefill') or {}
         lines.append(f"| {r['model']} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
                      f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | "
-                     f"{(r.get('long') or {}).get('tok_s', '-')}{'' if (r.get('long') or {}).get('ok', True) else ' (recall missed)'} | {r.get('decode_tok_s', '-')} | "
+                     f"{(r.get('long') or {}).get('tok_s', '-')}{'' if (r.get('long') or {}).get('ok', True) else ' (recall missed)'} | {r.get('decode_tok_s', '-')} | {par(r)} | "
                      f"{sc.get('median_answer_s')} | {sc.get('mean_answer_tokens')} | {r['when']} |")
     # the owner, 2026-12-07: a model behind the leader but with fewer of our improvements applied is not dropped: it is
     # held for the owner's decision, with what is missing
