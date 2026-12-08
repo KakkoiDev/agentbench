@@ -129,4 +129,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    # 2026-12-08: the exit code reaches the queue (a script that crashed was logged "end 57 rc 0")
+    rc = main()
+    sys.exit(rc if isinstance(rc, int) else 0)

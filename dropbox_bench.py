@@ -20,7 +20,7 @@ mini: DropBox's house agent itself (its mini.py, rules, sandbox and skills, with
 Results: results/dropbox-<job>-<model>/results.json. Takes the lab's .bench.lock.
 """
 from concurrent.futures import ThreadPoolExecutor
-import argparse, fcntl, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, wave
+import argparse, fcntl, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.request, wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +28,7 @@ BENCHES = Path(os.environ.get('BENCHES_DIR') or ROOT / 'benches')   # the bench 
 sys.path.insert(0, str(BENCHES / 'dropbox'))
 sys.path.insert(0, str(ROOT / 'benches'))
 import cases  # noqa: E402
+import bench_env  # noqa: E402  (the setup check and record)
 import local_engines  # noqa: E402
 
 OLLAMA = 'http://127.0.0.1:11434'
@@ -276,7 +277,7 @@ def load_mini(state, mini_py=None):
     spec = importlib.util.spec_from_file_location('dropbox_mini', mini_py or DROPBOX / 'mini' / 'mini.py')
     mini = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mini)
-    return mini
+    return watch_mini(mini)
 
 
 def plain(text):
@@ -285,6 +286,125 @@ def plain(text):
                  ('\u2018', "'"), ('\u2019', "'"), ('\u00a0', ' '), ('\u202f', ' '), ('\u2009', ' ')):
         text = text.replace(a, b)
     return text
+
+
+# Harness errors (2026-12-08, owner: "how come those benches crash so often?"): a setup problem used to be scored as the
+# model failing. pi that never started (an extension the sandbox could not load) gave family-hard 0/56 in 95 s, with the
+# error on every line, and nothing stopped the round. mini hides it too: when pi fails it answers without tools, so the
+# bench sees a plain wrong reply. Now: a one-request check before any case runs (stops the run, exit 3), and every case
+# whose error or mini's log for it shows a harness error is marked; a run where a quarter or more are marked is invalid
+# (results.invalid.json instead of results.json, exit 3, so no score is taken from it and fast_loop does not mark it done).
+HARNESS = re.compile(r'Failed to load extension|EPERM|[Oo]peration not permitted|ECONNREFUSED|Connection refused|'
+                     r'Cannot find module|command not found|pi exited [1-9]|not found\. Use --list-models')
+HARNESS_EXIT = 3
+_seen = threading.local()   # what mini logged during the current case (each case runs in one thread)
+
+
+def watch_mini(mini):
+    """Keep mini's log lines per case: mini's functions look `log` up in their module, so wrapping it catches them."""
+    say = mini.log
+
+    def log(*a):
+        if getattr(_seen, 'lines', None) is not None:
+            _seen.lines.append(' '.join(str(x) for x in a))
+        say(*a)
+    mini.log = log
+    return mini
+
+
+def harness_error(err=''):
+    """The harness error behind a case (from its exception or mini's log while it ran), or None."""
+    for text in [err or '', *(getattr(_seen, 'lines', None) or [])]:
+        if HARNESS.search(text):
+            return text[:400]
+    return None
+
+
+def preflight(mini, model, state):
+    """One trivial request through the whole harness (sandbox, extensions, pi, the model's server) before any case:
+    a broken setup stops here in seconds instead of being scored as hours of failed cases."""
+    folder = state / 'scratch' / 'preflight'
+    folder.mkdir(parents=True, exist_ok=True)
+    job = dict(title='Bench check', room='benchpreflight', author='aiko', text='Reply with just the word: ok', ambient=False,
+               history=[], _model=model, workspace=str(folder))
+    _seen.lines, t = [], time.time()
+    try:
+        mini.run_pi(job)
+        err = ''
+    except Exception as e:
+        err = str(e)
+    lines, _seen.lines = _seen.lines, None
+    bad = harness_error(err) or next((x[:400] for x in lines if HARNESS.search(x)), None)
+    if err and not bad and 'took longer' not in err:
+        bad = err[:400]   # pi could not answer "ok": nothing after this would be a fair test of the model
+    if bad:
+        print(f'HARNESS ERROR before the run, no case was run (exit {HARNESS_EXIT}): {bad}', flush=True)
+        shutil.rmtree(state, ignore_errors=True)
+        sys.exit(HARNESS_EXIT)
+    print(f'preflight ok: pi answered through the whole harness in {time.time() - t:.1f}s', flush=True)
+    global ENV
+    try:   # the model is loaded now: is all of it on the GPU, and what was the run measured on
+        ENV = bench_env.require(model.split('/', 1)[1] if model.startswith('ollama/') else model, load=False)
+    except (bench_env.SetupError, OSError) as e:
+        print(f'SETUP PROBLEM before the run, no case was run (exit {HARNESS_EXIT}): {e}', flush=True)
+        shutil.rmtree(state, ignore_errors=True)
+        sys.exit(HARNESS_EXIT)
+    for w in ENV.get('warnings', []):
+        print('setup warning:', w, flush=True)
+
+
+ENV = None   # the setup of this run (bench_env), saved in its summary
+
+
+def dry_model(args, mini):
+    """--dry-run: the fake model (benches/fake_model.py) as mini's model, for this run's private pi config only."""
+    if getattr(args, 'dry_run', False):
+        import fake_model
+        port, _ = fake_model.serve()
+        args.model = fake_model.add_provider(mini.PI_HOME / 'models.json', port)
+        args.tools_model = None
+        mini.CURRENT['tools'] = ''
+        print(f'dry run: every request goes to {args.model} on port {port} (results under the tag {args.tag})', flush=True)
+
+
+def out_of_budget(err=''):
+    """pi ran out of time (mini then answers without tools, so the bench sees a reply): a budget miss, not a wrong answer."""
+    return any('took longer' in t for t in [err or '', *(getattr(_seen, 'lines', None) or [])])
+
+
+def thinking_chars(d, case_id):
+    """How much the model thought in a case, from pi's transcript keep_case saved (thinking parts of its messages)."""
+    n = 0
+    try:
+        for line in (d / 'cases' / case_id / 'session.jsonl').read_text(errors='ignore').splitlines():
+            c = (json.loads(line).get('message') or {}).get('content')
+            if isinstance(c, list):
+                n += sum(len(x.get('thinking') or '') for x in c if isinstance(x, dict) and x.get('type') == 'thinking')
+    except (OSError, ValueError):
+        return None
+    return n
+
+
+def save_results(d, summary, rows):
+    """results.json, or results.invalid.json when a quarter or more of the cases hit a harness error (then exit 3)."""
+    n = sum(1 for r in rows if r.get('harness'))
+    summary['harness_errors'] = n
+    summary['out_of_budget'] = sum(1 for r in rows if r.get('out_of_budget'))   # a time limit hit, not a wrong answer
+    th = [r['thinking_chars'] for r in rows if r.get('thinking_chars') is not None]
+    summary['thinking_chars_avg'] = round(sum(th) / len(th)) if th else None
+    if ENV:
+        summary['env'] = ENV
+    invalid = n > 0 and n * 4 >= len(rows)
+    if invalid:
+        summary['invalid'] = f'{n} of {len(rows)} cases hit a harness error, not a model failure'
+    (d / ('results.invalid.json' if invalid else 'results.json')).write_text(
+        json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    if invalid:
+        (d / 'results.json').unlink(missing_ok=True)   # an older valid result must not stand in for this run
+    print(json.dumps(summary), flush=True)
+    if invalid:
+        print(f"INVALID RUN: {summary['invalid']}; first: {next(r['harness'] for r in rows if r.get('harness'))}", flush=True)
+    return invalid
 
 
 def ask(mini, job):
@@ -347,6 +467,8 @@ def run_mini(args):
     mini.CURRENT['tools'] = args.tools_model or ''  # mini's own router picks the model per request
     mini.prepare_home()
     local_engines.add_providers(mini.PI_HOME / 'models.json')  # mlxlm/, mtplx/, ds4/... next to ollama/
+    dry_model(args, mini)
+    preflight(mini, args.model, state)
     CASES = [c for c in (cases.MINI_LANG if args.cases == 'lang' else cases.MINI) if not args.only or c['id'] in args.only.split(',')]
 
     def one(c):
@@ -358,15 +480,21 @@ def run_mini(args):
         if c.get('workspace'):
             job['workspace'] = str(folder)
         t = time.time()
+        _seen.lines = []
         try:
             reply, err = ask(mini, job), ''
         except Exception as e:
             reply, err = '', str(e)[:300]
+        harness, budget = harness_error(err), out_of_budget(err)
+        _seen.lines = None
         keep_case(d, c['id'], mini, job, folder)
         ok, why = grade(c['check'], reply, folder, mini.SILENT)
         if err:
             ok, why = False, ['error: ' + err]
-        row = dict(id=c['id'], model=job['_model'], ok=ok, why=why, reply=reply[:2000], seconds=round(time.time() - t, 1))
+        if harness:
+            ok, why = False, ['harness error: ' + harness[:200], *why]
+        row = dict(id=c['id'], model=job['_model'], ok=ok, why=why, reply=reply[:2000], seconds=round(time.time() - t, 1), harness=harness,
+                   out_of_budget=budget, thinking_chars=thinking_chars(d, c['id']))
         print(f'{c["id"]:18} {"PASS" if ok else "FAIL"} {row["seconds"]:6.1f}s  {"; ".join(why)[:80]}  | {reply[:80]!r}', flush=True)
         return row
 
@@ -379,9 +507,10 @@ def run_mini(args):
                    seconds_per_request=round(sum(r['seconds'] for r in rows) / len(rows), 1),
                    slowest_request=max(r['seconds'] for r in rows), concurrency=args.concurrency, tag=args.tag, tools_model=args.tools_model,
                    wall_seconds=round(time.time() - t0, 1))
-    (d / 'results.json').write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    invalid = save_results(d, summary, rows)
     shutil.rmtree(state, ignore_errors=True)
-    print(json.dumps(summary), flush=True)
+    if invalid:
+        sys.exit(HARNESS_EXIT)
 
 
 def run_family(args):
@@ -403,6 +532,8 @@ def run_family(args):
     mini.prepare_home()
     local_engines.add_providers(mini.PI_HOME / 'models.json')  # mlxlm/, mtplx/, ds4/... next to ollama/
     mini.CURRENT['tools'] = args.tools_model or ''
+    dry_model(args, mini)
+    preflight(mini, args.model, state)
     tasks = [t for t in family.TASKS if not args.only or t['id'] in args.only.split(',')]
 
     def one(task):
@@ -411,10 +542,13 @@ def run_family(args):
         job = dict(title='Family', room='family' + slug(task['id']).replace('-', ''), author='Aiko', text=task['text'],
                    ambient=False, history=[], _model=args.model, workspace=str(folder))
         t = time.time()
+        _seen.lines = []
         try:
             reply, err = ask(mini, job), ''
         except Exception as e:
             reply, err = '', str(e)[:300]
+        harness, budget = harness_error(err), out_of_budget(err)
+        _seen.lines = None
         keep_case(d, task['id'], mini, job, folder)
         reply = plain(reply)
         steps = None
@@ -432,7 +566,10 @@ def run_family(args):
             changed = family.untouched(folder, task)
             if changed:
                 why.append('changed files it should not: ' + ', '.join(changed[:5]))
-        row = dict(id=task['id'], lang=task['lang'], model=job['_model'], ok=not why, why=why, reply=reply[:2000],
+        if harness:
+            why = ['harness error: ' + harness[:200], *why]
+        row = dict(id=task['id'], lang=task['lang'], model=job['_model'], ok=not why, why=why, reply=reply[:2000], harness=harness,
+                   out_of_budget=budget, thinking_chars=thinking_chars(d, task['id']),
                    seconds=round(time.time() - t, 1), files=sorted(str(p.relative_to(folder)) for p in folder.rglob('*') if p.is_file()))
         if steps is not None:
             row |= dict(steps=[[st, ok] for st, ok in steps], points=sum(ok for _, ok in steps), out_of=len(steps))
@@ -447,9 +584,10 @@ def run_family(args):
                    passed=sum(r['points'] for r in rows) if hard else sum(r['ok'] for r in rows),
                    total=sum(r['out_of'] for r in rows) if hard else len(rows), jobs_complete=sum(r['ok'] for r in rows), seconds_per_job=round(sum(r['seconds'] for r in rows) / len(rows), 1),
                    slowest_job=max(r['seconds'] for r in rows), concurrency=args.concurrency, wall_seconds=round(time.time() - t0, 1))
-    (d / 'results.json').write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    invalid = save_results(d, summary, rows)
     shutil.rmtree(state, ignore_errors=True)
-    print(json.dumps(summary), flush=True)
+    if invalid:
+        sys.exit(HARNESS_EXIT)
 
 
 class CalendarClient:
@@ -551,6 +689,8 @@ def run_calendar(args):
     mini.CURRENT['tools'] = args.tools_model or ''
     mini.prepare_home()
     local_engines.add_providers(mini.PI_HOME / 'models.json')
+    dry_model(args, mini)
+    preflight(mini, args.model, state)
     tasks = [c for c in family_calendar.CASES if not args.only or c['id'] in args.only.split(',')]
     dead_url, dead_token = mini.URL, mini.TOKEN
     rows = []
@@ -560,6 +700,7 @@ def run_calendar(args):
         cal = CalendarClient(build, secret)
         t = time.time()
         reply, err = '', ''
+        _seen.lines = []
         try:
             if c.get('seed'):
                 c['seed'](cal)
@@ -574,6 +715,8 @@ def run_calendar(args):
             reply = ask(mini, job)
         except Exception as e:
             err = str(e)[:300]
+        harness, budget = harness_error(err), out_of_budget(err)
+        _seen.lines = None
         folder = state / 'scratch' / c['id']
         folder.mkdir(parents=True, exist_ok=True)
         try:
@@ -594,17 +737,21 @@ def run_calendar(args):
                 why += c['check'](cal, reply)
             except Exception as e:
                 why.append(f'check failed: {e}')
-        row = dict(id=c['id'], model=args.model, ok=not why, why=why, reply=reply[:2000], seconds=round(time.time() - t, 1))
+        if harness:
+            why = ['harness error: ' + harness[:200], *why]
+        row = dict(id=c['id'], model=args.model, ok=not why, why=why, reply=reply[:2000], seconds=round(time.time() - t, 1), harness=harness,
+                   out_of_budget=budget, thinking_chars=thinking_chars(d, c['id']))
         cal.close()
         rows.append(row)
         print(f"{c['id']:12} {'PASS' if row['ok'] else 'FAIL'} {row['seconds']:6.1f}s  {'; '.join(why)[:90]}  | {reply[:70]!r}", flush=True)
     summary = dict(job='calendar', model=args.model, tools_model=args.tools_model, tag=args.tag, passed=sum(r['ok'] for r in rows),
                    total=len(rows), seconds_per_request=round(sum(r['seconds'] for r in rows) / max(1, len(rows)), 1),
                    slowest_request=max((r['seconds'] for r in rows), default=0), wall_seconds=round(time.time() - t0, 1))
-    (d / 'results.json').write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1))
+    invalid = save_results(d, summary, rows)
     shutil.rmtree(state, ignore_errors=True)
     shutil.rmtree(build.parent, ignore_errors=True)
-    print(json.dumps(summary), flush=True)
+    if invalid:
+        sys.exit(HARNESS_EXIT)
 
 
 def regrade(args):
@@ -733,13 +880,17 @@ def main():
     sub.add_parser('regrade', help='grade the saved runs again with the current checks')
     for sp in (t, c, m, f, k):
         sp.add_argument('--no-lock', action='store_true')
+    for sp in (m, f, k):   # 2026-12-08: the whole harness with a fake model (benches/fake_model.py): seconds, no GPU
+        sp.add_argument('--dry-run', action='store_true', help='run every case against a fake model that answers at once')
     args = p.parse_args()
     if args.cmd == 'report':
         return report(args)
     if args.cmd == 'regrade':
         return regrade(args)
     # a hosted model (deepseek/, benches/deepseek_proxy.py) uses no GPU: it runs beside the local queue, so no lock and no unloading
-    remote = (getattr(args, 'model', '') or '').startswith('deepseek/')
+    remote = (getattr(args, 'model', '') or '').startswith('deepseek/') or getattr(args, 'dry_run', False)
+    if getattr(args, 'dry_run', False):
+        args.tag = (args.tag + '-' if args.tag else '') + 'dry-run'   # never in the place of a real result
     lock = None if args.no_lock or remote else take_lock()
     if not remote:
         unload_all()
