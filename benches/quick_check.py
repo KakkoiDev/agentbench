@@ -25,6 +25,7 @@ benches/local_engines.py, or an Ollama tag):
     .venv/bin/python benches/quick_check.py MODEL [MODEL ...]     MODEL: an Ollama tag (inkling-2-mini:26b-a5b-iq3) or an
                                                                     engine id (mlxvlm/inkling-2-mini-mlx-3bit)
     .venv/bin/python benches/quick_check.py report                  the table of every model checked so far
+    .venv/bin/python benches/quick_check.py MODEL --parallel-only   only the parallel-work test, added to an earlier check
     queue:  .venv/bin/python results/bench_queue.py add script "benches/quick_check.py MODEL"
 
 Writes results/quick-check/<model>.json (one per model; a rerun replaces it) and results/quick-check/README.md (the table).
@@ -40,6 +41,7 @@ import bench_env   # noqa: E402
 
 OUT = ROOT / 'results/quick-check'
 LONG = '--long' in sys.argv
+PARALLEL_ONLY = '--parallel-only' in sys.argv   # add the parallel-work test to a model already checked (~2 min)
 THINK_OFF = '--think-off' in sys.argv   # the 12 questions with thinking off (results saved as MODEL@think-off)
 SMARTS_EFFORT = 'none' if THINK_OFF else 'low'   # also a ~96k-token prompt: peak memory and reading speed near the full window
 OLLAMA = 11434
@@ -453,6 +455,26 @@ def agent_task(srv):
 
 # ---------------------------------------------------------------- the check and the table
 
+def add_parallel(model):
+    """The parallel-work test alone, written into the model's existing result (checks from before 2026-12-08 lack it)."""
+    path = OUT / f"{model.replace('/', '-').replace(':', '-')}.json"
+    if not path.exists():
+        return check(model)
+    res = json.loads(path.read_text())
+    srv = Server(model)
+    srv.start()
+    try:
+        srv.stream([{'role': 'user', 'content': 'Say OK.'}], 20, effort='none', timeout=900)
+        res['parallel'] = parallel(srv)
+    finally:
+        srv.stop()
+    p = res['parallel']
+    res.setdefault('score', {})['parallel_right'] = f"{sum(x.get('right', 0) for x in p)}/{sum(x['n'] for x in p if 'right' in x)}"
+    path.write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps(dict(model=model, parallel=p)), flush=True)
+    return res
+
+
 def check(model):
     srv, t0 = Server(model), time.time()
     res = dict(model=model + ('@think-off' if THINK_OFF else ''), when=time.strftime('%Y-%m-%d %H:%M'))
@@ -602,5 +624,5 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     if args[0] != 'report':
         for m in [a for a in args if not a.startswith('--')]:
-            check(m)
+            add_parallel(m) if PARALLEL_ONLY else check(m)
     report()

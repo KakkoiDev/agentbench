@@ -201,6 +201,13 @@ MODELS = {
     'llamacpp/swift-inkling-2-mini-iq3': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/swift-inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                       args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+    # 2026-12-08 (owner: "make sure all our models are smoked and go through hardening"): the other Inkling retrains on
+    # llama.cpp too (their Ollama files), where every think-proxy technique works
+    'llamacpp/prime-inkling-2-mini-iq3': dict(path=str(M / 'gguf/prime-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    'llamacpp/caveling-2-mini-iq3': dict(path=str(M / 'gguf/caveling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    # LFM2.5-8B-A1B (Liquid AI, 8.3B total / 1.5B active MoE, reasoning; owner 2026-12-08 "download now the liquid model"):
+    # Liquid's own Q4_K_M; card sampling temperature 0.2
+    'llamacpp/lfm2.5-8b-a1b': dict(path=str(M / 'gguf/lfm2.5-8b-a1b-q4_k_m.gguf'), reasoning=True, ctx=131072, args=['-np', '4', '-kvu']),
     'llamacpp/inkling-2-mini-iq3-ngram': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),

@@ -158,3 +158,13 @@ They are worth revisiting if the cheap techniques stall.
 
 Sources for the techniques: s1 (budget forcing), DEER (convergence exit), NoWait, NoThinking, Chain of Draft,
 ThoughtTerminator, SEAL (control vectors), short-m@k; see the research notes of 2026-12-08 for links and figures.
+
+## Status, 2026-12-08 evening
+
+Built: think-proxy (`benches/think_proxy.py`, with short-m@k fan-out), the think-less-v1 runner (`benches/think_less.py`),
+the parallel-work test in the quick check, and `benches/harden.py`: smoke plus quick hardening for one model (dev items,
+1 seed; baseline, concise, and on llama.cpp cap-4k, nothink, nowait, fan-out), writing `profiles/<model>.json`.
+Every model we have is queued through it (#60–#72). Combinations and held-out confirmation come after.
+
+Learned on TwIL-8B: llama.cpp leaves a pre-filled `<think>` open, so the close must carry `</think>`; one request
+decodes at ~27 tok/s on the M6 (a dense 8B reads all 5.3 GB a token), four at once at 68 tok/s in total.
