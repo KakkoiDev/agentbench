@@ -16,6 +16,7 @@ The profile (JSON, every key optional) holds the model's techniques:
   think.loop_repeats    the same sentence this many times in the thinking closes it the same way (ThoughtTerminator-like)
   think.nothink         the assistant turn starts with a finished, empty thinking block (NoThinking), for templates that
                         have no switch for it (Flint)
+  fanout                {"k": 4, "m": 1}: short-m@k, the same request k times at once, the first m answers kept (m > 1: voted)
   think.end_tag         the template's end-of-thinking tag, put after the close (default "</think>")
 
 How "closing" works: the request is sent again with the conversation plus an assistant turn holding the thinking so far
@@ -45,6 +46,20 @@ def looping(reasoning, repeats):
         if seen[s] >= repeats:
             return s[:80]
     return None
+
+
+def final_answer(r):
+    """What a fan-out votes on: the tool calls, the last "Answer: ..." line, the last number, or the answer's last line."""
+    if r['tool_calls']:
+        return json.dumps([r['tool_calls'][i]['function'] for i in sorted(r['tool_calls'])], sort_keys=True)
+    text = r['content'].strip()
+    m = re.findall(r'Answer:\s*(.+)', text)
+    if m:
+        return m[-1].strip().strip('*.$ ').lower()
+    nums = re.findall(r'-?\d[\d,]*\.?\d*', text)
+    if nums:
+        return nums[-1].replace(',', '').rstrip('.')
+    return (text.splitlines() or [''])[-1].strip().lower()
 
 
 class Proxy:
@@ -87,7 +102,7 @@ class Proxy:
             body['messages'] = msgs
         return body
 
-    def stream(self, body, stop_thinking=None):
+    def stream(self, body, stop_thinking=None, cancel=None):
         """One streamed upstream call, gathered: reasoning, content, tool calls, finish reason, usage. stop_thinking(reasoning)
         returns a reason to stop while the model is still thinking (then the call is cut there)."""
         out = dict(reasoning='', content='', tool_calls={}, finish=None, usage=None, cut=None)
@@ -111,6 +126,9 @@ class Proxy:
                         t['function']['name'] += f.get('name') or ''
                         t['function']['arguments'] += f.get('arguments') or ''
                     out['finish'] = ch.get('finish_reason') or out['finish']
+                if cancel is not None and cancel.is_set():   # another branch of a fan-out already answered
+                    out['cut'] = 'cancelled'
+                    break
                 if stop_thinking and not out['content'] and not out['tool_calls'] and out['reasoning']:
                     why = stop_thinking(out['reasoning'])
                     if why:
@@ -120,8 +138,55 @@ class Proxy:
 
     def complete(self, body):
         t0 = time.time()
-        th = self.profile.get('think') or {}
         shaped = self.shape(body)
+        fan = self.profile.get('fanout') or {}
+        k, m = int(fan.get('k') or 1), int(fan.get('m') or 1)
+        if k > 1:
+            result = self.fanout(shaped, k, min(m, k))
+        else:
+            result = self.attempt(shaped)
+        result['seconds'] = round(time.time() - t0, 1)
+        if self.log:
+            rec = dict(when=time.strftime('%F %T'), model=body.get('model'), seconds=result['seconds'], reasoning_chars=len(result['reasoning']),
+                       content_chars=len(result['content']), tool_calls=len(result['tool_calls']), completion_tokens=result['completion_tokens'],
+                       closed=result['cut'], finish=result['finish'], fanout=result.get('fanout'))
+            with LOG_LOCK, open(self.log, 'a') as f:
+                f.write(json.dumps(rec) + '\n')
+        return result
+
+    def fanout(self, shaped, k, m):
+        """short-m@k: the same request k times at once (different seeds); the first m to finish are kept, the rest cancelled;
+        with m > 1 their final answers are voted on, ties going to the shortest thinking (shorter chains are more often
+        right). Uses the server's parallel slots for one task: lower latency, often better accuracy."""
+        cancel, done, lock, all_ = threading.Event(), [], threading.Lock(), []
+        base_seed = shaped.get('seed') or int(time.time())
+
+        def branch(i):
+            r = self.attempt(dict(shaped, seed=base_seed + i), cancel)
+            with lock:
+                all_.append(r)
+                if r['cut'] != 'cancelled' and len(done) < m:
+                    done.append(r)
+                    if len(done) >= m:
+                        cancel.set()
+        ts = [threading.Thread(target=branch, args=(i,), daemon=True) for i in range(k)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        if not done:
+            raise RuntimeError('fan-out: no branch finished')
+        votes = {}
+        for r in done:
+            votes.setdefault(final_answer(r), []).append(r)
+        best = max(votes.values(), key=lambda rs: (len(rs), -min(len(r['reasoning']) for r in rs)))
+        pick = min(best, key=lambda r: len(r['reasoning']))
+        return dict(pick, completion_tokens=sum(r['completion_tokens'] for r in all_),
+                    fanout=dict(k=k, m=m, finished=len(done), agree=len(best), answers=[a[:40] for a in votes]))
+
+    def attempt(self, shaped, cancel=None):
+        """One answer with the thinking techniques (cap, loop closing, nothink)."""
+        th = self.profile.get('think') or {}
         cap, loops = th.get('cap_tokens'), th.get('loop_repeats')
         close = th.get('close') or 'Okay, I have thought enough; time to answer.'
         # llama.cpp renders a pre-filled reasoning_content as an open "<think>…" and the model goes on thinking (TwIL,
@@ -142,26 +207,22 @@ class Proxy:
 
         first = None
         if prefill is None:
-            first = self.stream(shaped, stop if (cap or loops) else None)
+            first = self.stream(shaped, stop if (cap or loops) else None, cancel)
+            if first['cut'] == 'cancelled':
+                return dict(first, completion_tokens=len(first['reasoning'] + first['content']) // 4)
         if first is None or first['cut']:
             reasoning = (first['reasoning'].rstrip() + '\n\n' + close + end) if first else prefill
             cont = dict(shaped, messages=shaped['messages'] + [{'role': 'assistant', 'content': '', 'reasoning_content': reasoning}])
-            second = self.stream(cont)
+            second = self.stream(cont, cancel=cancel)
             shown = reasoning[:-len(end)]   # the client sees the thinking without the tag
-            result = dict(second, reasoning=shown + (second['reasoning'] or ''), cut=first['cut'] if first else 'nothink')
+            result = dict(second, reasoning=shown + (second['reasoning'] or ''),
+                          cut='cancelled' if second['cut'] == 'cancelled' else (first['cut'] if first else 'nothink'))
             usage = [u for u in ((first or {}).get('usage'), second.get('usage')) if u]
         else:
             result, usage = first, [first['usage']] if first['usage'] else []
-        result['seconds'] = round(time.time() - t0, 1)
         result['completion_tokens'] = sum(u.get('completion_tokens') or 0 for u in usage)
         if first and first['cut'] and not first['usage']:   # a cut stream ends before its usage: ~4 characters a token
             result['completion_tokens'] += len(first['reasoning']) // 4
-        if self.log:
-            rec = dict(when=time.strftime('%F %T'), model=body.get('model'), seconds=result['seconds'], reasoning_chars=len(result['reasoning']),
-                       content_chars=len(result['content']), tool_calls=len(result['tool_calls']), completion_tokens=result['completion_tokens'],
-                       closed=result['cut'], finish=result['finish'])
-            with LOG_LOCK, open(self.log, 'a') as f:
-                f.write(json.dumps(rec) + '\n')
         return result
 
     def response(self, body, result):

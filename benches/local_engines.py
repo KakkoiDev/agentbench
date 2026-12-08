@@ -191,6 +191,9 @@ MODELS = {
     # fork's architecture name ('zaya') that upstream llama.cpp ('zaya1') does not load. -np 4 -kvu: four requests at
     # once for the smoke's parallel-work test, sharing one 64k cache (131k x 4 slots ran Metal out of memory).
     'llamacpp/twil-8b': dict(path=str(M / 'gguf/twil-8b-q4_k_m-balanced.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
+    # the same weights at 4.1 GB (mradermacher's imatrix IQ3_M, from the balanced safetensors): decoding one request reads
+    # every weight, and the M6 does ~146 GB/s, so a smaller file writes faster (owner 2026-12-08: "27 tok/s only? i hoped for 60")
+    'llamacpp/twil-8b-iq3m': dict(path=str(M / 'gguf/twil-8b-i1-iq3_m.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
