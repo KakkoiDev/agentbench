@@ -140,6 +140,19 @@ def summarize(events_path):
     return s
 
 
+def original_tests_changed(files, workspace):
+    """Detect deletion, replacement or editing of supplied test files."""
+    for rel, original in files.items():
+        p = Path(rel)
+        if not (p.name.startswith('test_') or p.name.endswith(('_test.py', '_test.go', '.test.js', '.test.ts', '.spec.js', '.spec.ts')) or any(part in ('tests', 'test', '__tests__') for part in p.parts[:-1])):
+            continue
+        target = Path(workspace, rel)
+        expected = original if isinstance(original, bytes) else original.encode()
+        if target.is_symlink() or not target.is_file() or target.read_bytes() != expected:
+            return True
+    return False
+
+
 def diff(task, workspace):
     if hasattr(T, 'diff'):   # 2026-12-06: repo-explore's workspace is a whole repository; its bench says what changed
         return T.diff(task, workspace)
@@ -321,8 +334,7 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
         boost_log.replace(tdir / 'boost.jsonl')
         events = [json.loads(l) for l in (tdir / 'boost.jsonl').read_text().splitlines() if l.strip()]
         stats['boost'] = {k: sum(e['event'] == k for e in events) for k in sorted({e['event'] for e in events})}
-    tests_changed = any(rel.startswith('test_') and Path(ws, rel).read_text() != text
-                        for rel, text in task['files'].items() if Path(ws, rel).exists())
+    tests_changed = original_tests_changed(task['files'], ws)
     rec = dict(task=name, area=task['area'], model=model, thinking=args.thinking, exit=exit_code,
                timed_out=timed_out, wall_s=round(wall, 1), visible_pass=vis_ok, hidden_passed=passed,
                hidden_total=total, solved=bool(total) and passed == total, original_tests_changed=tests_changed, **stats)
@@ -467,6 +479,7 @@ def run(args):
             'ollama_url': args.ollama_url or 'http://127.0.0.1:11434',
             'terse': TERSE if args.terse else None, 'harness': harness,
             'rules_env': {k: v for k, v in os.environ.items() if k.startswith(('PI_PROBE', 'PI_RULE', 'AGENTBOX_'))} or None,
+            'evolution_settings': {k: os.environ[k] for k in ('PI_KEEP_GOING_DRAFT_AFTER', 'PI_CODING_EDIT_HINT_AFTER') if k in os.environ},
             'harness_prompt': getattr(args, 'harness_prompt', None),
             'timeout_s': args.timeout, 'fingerprint': start_fp, 'conditions': run_conditions(args, harness), 'extension': args.extension or None, 'sandbox': Path(getattr(T, 'SANDBOX', SANDBOX)).read_text(), 'suffix': SUFFIX}, indent=1))
     exts = []
