@@ -3,6 +3,7 @@
  "made": "benches/harden.py (dev items; no held-out check yet)",
  "rule": "most items right, then fastest",
  "best": "cap-2k",
+ "serve": "llamacpp/twil-8b",
  "kept": [
   "cap-2k"
  ],
@@ -12,6 +13,7 @@
    "thinking_chars": 271766,
    "mean_seconds": 139.0,
    "seeds": 2,
+   "serve": "llamacpp/twil-8b",
    "keep": false,
    "items_vs_baseline": 0,
    "thinking_cut": -0.05
@@ -21,6 +23,7 @@
    "thinking_chars": 178992,
    "mean_seconds": 87.0,
    "seeds": 2,
+   "serve": "llamacpp/twil-8b",
    "keep": true,
    "items_vs_baseline": 1,
    "thinking_cut": 0.31
@@ -29,13 +32,15 @@
    "passed": "40/44",
    "thinking_chars": 257828,
    "mean_seconds": 162.3,
-   "seeds": 2
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b"
   },
   "nothink": {
    "passed": "38/44",
    "thinking_chars": 1364,
    "mean_seconds": 25.4,
    "seeds": 2,
+   "serve": "llamacpp/twil-8b",
    "keep": false,
    "items_vs_baseline": -2,
    "thinking_cut": 0.99
@@ -45,6 +50,7 @@
    "thinking_chars": 5537,
    "mean_seconds": 8.2,
    "seeds": 2,
+   "serve": "llamacpp/twil-8b",
    "keep": false,
    "items_vs_baseline": -3,
    "thinking_cut": 0.98

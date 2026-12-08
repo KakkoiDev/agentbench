@@ -14,7 +14,9 @@ hardening for quick estimation"; docs/25-think-less-training-bench.md).
                     "Wait", "Hmm", ...); fanout-k4-m1 and fanout-k4-m1-cap-2k when the server takes 4 requests at once
                     (short-m@k: one task on all slots)
      per model      effort-low where the template takes reasoning_effort (TwIL)
-3. The profile is the config with the most items right, and among those the fastest (owner, 2026-12-08: "i want best
+3. The speed stage: the most accurate config again with fan-out (when the server has 4 slots) and on each faster
+   variant of the same model (SPEED_VARIANTS: a smaller file, speculative decoding), at the same seeds.
+4. The profile is the config with the most items right, and among those the fastest (owner, 2026-12-08: "i want best
    speed while having best accuracy"); it is written to profiles/<model>.json (think-proxy --profile reads it) with every
    config's numbers and the doc-25 keep rule's verdicts. Combinations and the held-out
    confirmation are the full training bench's job, not this quick estimate.
@@ -37,6 +39,12 @@ SAMPLING = {   # the model card's settings (Ollama Modelfiles carry their own)
     'llamacpp/twil-8b-iq3m': {'temperature': 1.0, 'top_p': 0.95},
     'llamacpp/lfm2.5-8b-a1b': {'temperature': 0.2},
     'llamacpp/flint-1.1-q3': {'temperature': 1.0, 'top_p': 0.95, 'top_k': 20},
+}
+# The speed stage's other ways to serve the same model: a smaller file of the same weights, or speculative decoding
+# (the same answers, written faster). Only what is on disk; a variant that loses an item is not used.
+SPEED_VARIANTS = {
+    'llamacpp/twil-8b': ['llamacpp/twil-8b-iq3m'],
+    'llamacpp/flint-1.1-q3': ['llamacpp/flint-1.1-q3-ngram'],
 }
 EXTRA = {   # techniques only some templates have
     'llamacpp/twil-8b': {'effort-low': {'chat_template_kwargs': {'reasoning_effort': 'low'}}},
@@ -78,33 +86,57 @@ def smoke(model):
     return subprocess.run([PY, 'benches/quick_check.py', model, *flag], cwd=ROOT).returncode
 
 
-def write_profile(model):
-    d = TL.OUT / slug(model)
-    runs = {p.stem: json.loads(p.read_text()) for p in d.glob('*.json') if '.' not in p.stem}
+def runs_of(model):
+    """The think-less runs of the model and of its speed variants (name -> run, with the served model)."""
+    out = {}
+    for m in [model] + SPEED_VARIANTS.get(model, []):
+        for p in (TL.OUT / slug(m)).glob('*.json'):
+            if '.dry-run' in p.name or '.held' in p.name:
+                continue
+            r = json.loads(p.read_text())
+            if m != model and '@' not in p.stem:
+                continue   # the variant's own hardening runs are its own business
+            out[p.stem if m == model else f'{p.stem} [{m}]'] = r | {'serve': m}
+    return out
+
+
+def ranked(model):
+    runs = runs_of(model)
     base = runs.get('baseline')
+    if not base:
+        return None, runs, []
+    same = [(n, r) for n, r in runs.items() if r['seeds'] == base['seeds'] and r['summary']['errors'] * 4 < r['summary']['of']]
+    # the owner, 2026-12-08: "i want best speed while having best accuracy": the most items right, then the fastest
+    return base, runs, sorted(same, key=lambda nr: (-nr[1]['summary']['passed'], nr[1]['summary']['mean_seconds']))
+
+
+def pick(model):
+    """(config name, profile) of the model's own most accurate, fastest config (the speed stage starts from it)."""
+    _, _, order = ranked(model)
+    own = [(n, r) for n, r in order if r['serve'] == model and '+fanout' not in n]
+    return (own[0][0], own[0][1]['profile']) if own else None
+
+
+def write_profile(model):
+    base, runs, order = ranked(model)
     if not base:
         return None
     table, kept = {}, []
     for name, r in runs.items():
         s = r['summary']
-        row = dict(passed=f"{s['passed']}/{s['of']}", thinking_chars=s['thinking_chars'], mean_seconds=s['mean_seconds'], seeds=r['seeds'])
+        row = dict(passed=f"{s['passed']}/{s['of']}", thinking_chars=s['thinking_chars'], mean_seconds=s['mean_seconds'],
+                   seeds=r['seeds'], serve=r['serve'])
         if name != 'baseline' and r['seeds'] == base['seeds']:
             ok, acc, cut = TL.keep(base, r)
             row |= dict(keep=ok, items_vs_baseline=acc, thinking_cut=round(cut, 2))
             if ok:
                 kept.append((cut, acc, name))
         table[name] = row
-    # the owner, 2026-12-08: "i want best speed while having best accuracy": the most items right, then the fastest
-    same = [(n, r) for n, r in runs.items() if r['seeds'] == base['seeds'] and r['summary']['errors'] * 4 < r['summary']['of']]
-    name, r = min(same, key=lambda nr: (-nr[1]['summary']['passed'], nr[1]['summary']['mean_seconds']))
+    name, r = order[0]
     prof = dict(model=model, made='benches/harden.py (dev items; no held-out check yet)', rule='most items right, then fastest',
-                best=name, kept=[k[2] for k in sorted(kept, reverse=True)], configs=table, profile=r['profile'])
+                best=name, serve=r['serve'], kept=[k[2] for k in sorted(kept, reverse=True)], configs=table, profile=r['profile'])
     PROFILES.mkdir(exist_ok=True)
-    path = PROFILES / f'{slug(model)}.json'
-    old = json.loads(path.read_text()) if path.exists() else {}
-    if old.get('pinned'):   # chosen by the owner: the run's numbers are kept beside it, the profile is not replaced
-        prof = old | dict(configs=table, kept=prof['kept'], best_measured=prof['best'])
-    path.write_text(json.dumps(prof, indent=1))
+    (PROFILES / f'{slug(model)}.json').write_text(json.dumps(prof, indent=1))
     return prof
 
 
@@ -125,24 +157,46 @@ def main():
         if a.startswith('--seeds='):
             seeds = int(a.split('=', 1)[1])
     only = next((a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--only=')), None)
-    for name, (prof, par) in configs(model).items():
-        if only and name not in only:
-            continue
-        if (TL.OUT / slug(model) / f'{name}.json').exists() and not dry:
-            continue
-        cmd = [PY, 'benches/think_less.py', 'run', model, '--config', name, '--set', json.dumps(prof), '--seeds', str(seeds)]
+    def run(target, name, prof, par):
+        if (TL.OUT / slug(target) / f'{name}.json').exists() and not dry:
+            return 0
+        cmd = [PY, 'benches/think_less.py', 'run', target, '--config', name, '--set', json.dumps(prof), '--seeds', str(seeds)]
         cmd += ['--parallel', str(par)] if par else []
         cmd += ['--dry-run'] if dry else []
-        print('harden:', name, flush=True)
+        print('harden:', target, name, flush=True)
         rc = subprocess.run(cmd, cwd=ROOT).returncode
         if rc:
             print(f'{name} failed (exit {rc})', flush=True)
+        return rc
+
+    for name, (prof, par) in configs(model).items():
+        if only and name not in only:
+            continue
+        rc = run(model, name, prof, par)
+        if rc:
             return rc
         if dry:
-            break   # one config proves the pipeline
+            return 0   # one config proves the pipeline
+    # The speed stage (owner, 2026-12-08: "i want best speed while having best accuracy", "make this part of hardening
+    # techniques"): the most accurate config again with fan-out on the server's slots, and on each faster variant of the
+    # model, at the same seeds; the profile then takes the most accurate of all, the fastest among equals.
+    best = pick(model)
+    if best and '--no-speed' not in sys.argv:
+        name, prof = best
+        if slots(model) >= 4 and 'fanout' not in prof and name != 'baseline':
+            rc = run(model, f'{name}+fanout', prof | {'fanout': {'k': 4, 'm': 1}}, 1)
+            if rc:
+                return rc
+        for v in SPEED_VARIANTS.get(model, []):
+            if not Path(LE.MODELS[v]['path']).exists():
+                print(f'speed: {v} is not on disk, skipped', flush=True)
+                continue
+            rc = run(v, f'{name}@{model.split("/", 1)[1]}', prof, 1 if 'fanout' in prof else None)
+            if rc:
+                return rc
     if not dry:
         p = write_profile(model)
-        print(json.dumps(dict(model=model, best=p and p['best'], kept=p and p['kept'])), flush=True)
+        print(json.dumps(dict(model=model, best=p and p['best'], serve=p and p['serve'], kept=p and p['kept'])), flush=True)
     return 0
 
 
