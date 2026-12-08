@@ -17,7 +17,7 @@ mini: paused only while a phase step runs, resumed between steps (resume_benches
 names with the phase in them (…-fast-screen, …-fast-r1), so every round keeps its own.
     cd ~/Code/colibri-poc && nohup .venv/bin/python results/fast_loop.py screen >> results/fast-loop.out 2>&1 &
 """
-import concurrent.futures, json, os, signal, subprocess, sys, time
+import concurrent.futures, json, os, re, signal, subprocess, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,6 +38,21 @@ HELDOUT = {b: t[-1] for b, t in BENCHES.items()}
 DEV = {b: t[:-1] for b, t in BENCHES.items()}
 SCREEN = {b: [t[0], t[2]] for b, t in DEV.items()}   # the same 8 tasks for every model
 # seconds per task: about twice the 90th percentile of passing Inkling runs (updated from the analysis of past runs)
+def conc(model):
+    """mini's benches send up to 3 requests at once, but never more than Ollama serves at once (2026-12-08: Ollama's
+    parallel requests now follow memory, see Minimaton's ops/ollama-fit.py; 3 requests queued behind one slot each
+    waited out the others' time and hit mini's limit)."""
+    if model.startswith(('mlx', 'mlxvlm/', 'llamacpp/')):
+        return '3'
+    try:
+        pid = subprocess.run(['lsof', '-nP', '-iTCP:11434', '-sTCP:LISTEN', '-t'], capture_output=True, text=True).stdout.split()[0]
+        env = subprocess.run(['ps', 'eww', '-o', 'command=', '-p', pid], capture_output=True, text=True).stdout
+        slots = int(re.search(r'OLLAMA_NUM_PARALLEL=(\d+)', env)[1]) if 'OLLAMA_NUM_PARALLEL=' in env else 1
+    except (IndexError, ValueError, TypeError):
+        slots = 1
+    return str(max(1, min(3, slots)))
+
+
 CAPS = {'agentic-v1': 900, 'agentic-v2': 1200, 'agentic-v3': 1800, 'agentic-v4': 1800}
 GENERAL_LIMIT = 5   # items per general-v1 suite (20 in all)
 
@@ -136,11 +151,11 @@ def model_phase(model, phase, kind):
         return
     t = f'{slug}-fast-{phase}'
     mini = [
-        ('family standard', [PY, 'dropbox_bench.py', 'family', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--concurrency', '3', '--tag', f'{t}-standard']),
-        ('family hard', [PY, 'dropbox_bench.py', 'family', '--suite', 'hard', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--concurrency', '3', '--tag', f'{t}-hard']),
+        ('family standard', [PY, 'dropbox_bench.py', 'family', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--concurrency', conc(model), '--tag', f'{t}-standard']),
+        ('family hard', [PY, 'dropbox_bench.py', 'family', '--suite', 'hard', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--concurrency', conc(model), '--tag', f'{t}-hard']),
         ('calendar', [PY, 'dropbox_bench.py', 'calendar', '--model', BQ.pi_model(model), '--tag', t]),
-        ('mini lang', [PY, 'dropbox_bench.py', 'mini', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--cases', 'lang', '--concurrency', '3', '--tag', f'lang-{t}']),
-        ('mini en', [PY, 'dropbox_bench.py', 'mini', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--cases', 'en', '--concurrency', '3', '--tag', f'en-{t}']),
+        ('mini lang', [PY, 'dropbox_bench.py', 'mini', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--cases', 'lang', '--concurrency', conc(model), '--tag', f'lang-{t}']),
+        ('mini en', [PY, 'dropbox_bench.py', 'mini', '--mini-py', BQ.V33, '--model', BQ.pi_model(model), '--cases', 'en', '--concurrency', conc(model), '--tag', f'en-{t}']),
         ('general', [PY, 'general_bench.py', 'run', '--model', BQ.pi_model(model), '--name', f'fast-{phase}', '--limit', str(GENERAL_LIMIT)]),
     ]
     if kind == 'screen':   # screening: the two family suites and general; mini and calendar wait for the rounds

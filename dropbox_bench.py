@@ -261,6 +261,11 @@ def load_mini(state, mini_py=None):
                DROPBOX_MINI_WORKSPACE=str(state / 'root' / 'files'), DROPBOX_MINI_ROOT=str(state / 'root'),  # a stand-in DropBox folder: mini's sandbox shields ROOT, so it must not contain STATE
                DROPBOX_MINI_PROFILE=str(Path(mini_py).parent / 'mini-sandbox.sb' if mini_py else DROPBOX / 'mini' / 'mini-sandbox.sb'),
                DROPBOX_MINI_SKILLS=str(state / 'skills'), DROPBOX_MINI_TIMEOUT=os.environ.get('BENCH_MINI_TIMEOUT', '600'))  # streamed models are ~3x slower: they get more time (best result, not speed)
+    # 2026-12-08: the extensions Minimaton gives mini (main.go defaultMiniExtensions), from the installed agentbox: until now
+    # the bench's mini ran with none. local-model-guard brings the deadline notes (mini sets AGENTBOX_DEADLINE).
+    pc = Path.home() / '.local/lib/node_modules/agentbox/extensions/pi-core'
+    env.setdefault('DROPBOX_MINI_EXTENSIONS', os.environ.get('DROPBOX_MINI_EXTENSIONS') or
+                   ','.join(str(pc / e / 'index.ts') for e in ('local-model-guard', 'coding-boost') if (pc / e / 'index.ts').exists()))
     # 2026-12-04: mini's sandbox reads nothing in the home folder but its state folder (where DropBox keeps the skills);
     # the skills from ~/.local/share/dropbox were unreadable to the bench's mini, so it had no skills at all (the
     # calendar bench: it searched the disk for a calendar tool). A copy inside the bench's state folder, as in DropBox.

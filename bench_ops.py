@@ -81,6 +81,34 @@ def drift(start, model, url='http://127.0.0.1:11434'):
     return {k: (start.get(k), now.get(k)) for k in start if start.get(k) != now.get(k)}
 
 
+SERVICE_GB = {8188: 7, 9001: 5}   # ComfyUI (SD1.5 / ACE-Step loaded), Penpot (Colima VM 4 GB + the keeper's browser)
+
+
+def wake(port):
+    """ComfyUI (8188) and Penpot (9001) run on demand (lean Mac): wake them before the check instead of failing it.
+    2026-12-08: after a reboot the smoke run found both asleep and skipped media-v2 and penpot as 'nothing answers'.
+    Not when memory is short (the admin, same day: "parallel processing is good, but lets guard against going over
+    available memory"): returns why it was not woken, or ''."""
+    status = {8188: 'http://127.0.0.1:8188/on-demand/status', 9001: 'http://127.0.0.1:9010/status'}.get(port)
+    if not status:
+        return ''
+    try:   # the supervisors' own status: asking the service itself would wake it
+        if json.load(urllib.request.urlopen(status, timeout=5)).get('state') == 'awake':
+            return ''
+    except (OSError, ValueError):
+        return ''   # no supervisor: the check below says whether it answers
+    need, (free, _) = SERVICE_GB.get(port, 0), memory()
+    if free < need:
+        return f'not started: {free:.0f} GB memory free, it needs about {need} GB next to what runs now'
+    try:
+        if port == 8188:     # comfy-on-demand.py: a real request wakes it and waits until ComfyUI answers
+            urllib.request.urlopen('http://127.0.0.1:8188/object_info/CheckpointLoaderSimple', timeout=240).read()
+        elif port == 9001:   # penpot on-demand supervisor: /wake answers once Penpot and its MCP connection are ready
+            urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:9010/wake', data=b'', method='POST'), timeout=300).read()
+    except OSError:
+        pass   # the check below reports it
+
+
 def doctor(model, bench=None, ports=(), url='http://127.0.0.1:11434', need_gb=None):
     """Blockers (each with a fix) and warnings before a run. Returns (blockers, warnings)."""
     blockers, warnings = [], []
@@ -120,8 +148,12 @@ def doctor(model, bench=None, ports=(), url='http://127.0.0.1:11434', need_gb=No
         except Exception as e:  # noqa: BLE001 - the proxy module is optional in a fresh checkout
             warnings.append((f'cannot read DeepSeek spending ({e})', ''))
     for port in ports:
+        why = wake(port)
+        if why:
+            blockers.append((f'port {port} ({bench or "the bench"}): {why}', 'stop other models or apps, or run it when the GPU queue is idle'))
+            continue
         try:
-            urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=3).read()
+            urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=10).read()
         except urllib.error.HTTPError:
             pass   # answers: up
         except OSError:
