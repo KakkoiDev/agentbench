@@ -95,7 +95,11 @@ def write_profile(model):
                 kept=[k[2] for k in sorted(kept, reverse=True)], configs=table,
                 profile=runs[best[2]]['profile'] if best else base['profile'])
     PROFILES.mkdir(exist_ok=True)
-    (PROFILES / f'{slug(model)}.json').write_text(json.dumps(prof, indent=1))
+    path = PROFILES / f'{slug(model)}.json'
+    old = json.loads(path.read_text()) if path.exists() else {}
+    if old.get('pinned'):   # chosen by the owner: the run's numbers are kept beside it, the profile is not replaced
+        prof = old | dict(configs=table, kept=prof['kept'], best_measured=prof['best'])
+    path.write_text(json.dumps(prof, indent=1))
     return prof
 
 

@@ -304,6 +304,7 @@ def main():
     ap.add_argument('--log')
     a = ap.parse_args()
     profile = json.loads(Path(a.profile).read_text()) if a.profile else {}
+    profile = profile.get('profile', profile)   # profiles/<model>.json keeps the techniques under "profile"
     port, _ = serve(a.upstream, profile, a.port, a.log)
     print(f'think-proxy on http://127.0.0.1:{port}/v1 -> {a.upstream}', flush=True)
     threading.Event().wait()
