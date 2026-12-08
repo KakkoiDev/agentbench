@@ -468,7 +468,7 @@ def run(args):
         # 2026-12-07 (agentbox 0.5.0): the kits part (reuse-first rules and kit tools in every session) stays off for the
         # benches measured before it, so their results stay comparable; on for the app ladder, which is built for it
         kits = '1' if args.bench == 'app-ladder' or os.environ.get('BENCH_KITS') == '1' else '0'
-        harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, env=dict(os.environ, AGENTBOX_KITS=kits)).stdout)
+        harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, env=dict(os.environ, AGENTBOX_KITS=kits, AGENTBOX_STAY_INSIDE=os.environ.get('AGENTBOX_STAY_INSIDE', '1'))).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
         if args.harness in ('agentbox-build', 'agentbox-build-noreuse'):   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)

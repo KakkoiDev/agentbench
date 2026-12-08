@@ -265,7 +265,7 @@ def load_mini(state, mini_py=None):
     # the bench's mini ran with none. local-model-guard brings the deadline notes (mini sets AGENTBOX_DEADLINE).
     pc = Path.home() / '.local/lib/node_modules/agentbox/extensions/pi-core'
     env.setdefault('DROPBOX_MINI_EXTENSIONS', os.environ.get('DROPBOX_MINI_EXTENSIONS') or
-                   ','.join(str(pc / e / 'index.ts') for e in ('local-model-guard', 'coding-boost') if (pc / e / 'index.ts').exists()))
+                   ','.join(str(pc / e / 'index.ts') for e in ('local-model-guard', 'coding-boost', 'stay-inside') if (pc / e / 'index.ts').exists()))
     # 2026-12-04: mini's sandbox reads nothing in the home folder but its state folder (where DropBox keeps the skills);
     # the skills from ~/.local/share/dropbox were unreadable to the bench's mini, so it had no skills at all (the
     # calendar bench: it searched the disk for a calendar tool). A copy inside the bench's state folder, as in DropBox.
