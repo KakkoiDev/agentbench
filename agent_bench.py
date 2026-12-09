@@ -77,6 +77,17 @@ def write_atomic(path, text):
 GGUF_CTX = 32768   # the context Ollama gives GGUF (llama.cpp runner) models here; MLX/safetensors models get their full length
 
 
+def ollama_provider_compat(cfg):
+    """2026-12-09 (#96): Ollama's OpenAI API ignores max_completion_tokens, which pi sends by default, so pi turns on
+    Ollama had no output limit (a runaway call ran until the context was full). Tell pi to send max_tokens.
+    Returns True when the config changed."""
+    p = cfg.get('providers', {}).get('ollama')
+    if p is None or (p.get('compat') or {}).get('maxTokensField') == 'max_tokens':
+        return False
+    p['compat'] = {**(p.get('compat') or {}), 'maxTokensField': 'max_tokens'}
+    return True
+
+
 def sync_context_windows(models_json, ollama_url):
     """Give pi every installed Ollama model with the context Ollama really serves. Found 2026-11-24: GGUF models run
     at 32,768 tokens; past that Ollama silently drops the oldest messages, the task included (qwen3.8 27b mtp's
@@ -89,7 +100,7 @@ def sync_context_windows(models_json, ollama_url):
     cfg = json.loads(Path(models_json).read_text())
     models = cfg.setdefault('providers', {}).setdefault('ollama', {}).setdefault('models', [])
     by_id = {m['id']: m for m in models}
-    changed = False
+    changed = ollama_provider_compat(cfg)
     for name in names:
         try:
             req = urllib.request.Request(ollama_url.rstrip('/') + '/api/show', data=json.dumps({'model': name}).encode())
