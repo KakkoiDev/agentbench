@@ -9,6 +9,8 @@ The detailed accounts behind this page: [inkling-3bit-mlx.md](inkling-3bit-mlx.m
 [inkling-overthinking.md](inkling-overthinking.md) (harness fixes, overthinking), [qwen4-on-32gb.md](qwen4-on-32gb.md)
 (memory tricks for a big MoE), [fast-harness-loop.md](fast-harness-loop.md) (harness rounds), [bench-practice.md](bench-practice.md)
 (the bench levels), [22-watchlist.md](22-watchlist.md) (engine features to recheck).
+Copy-paste recipes for all of it (thinking less, the smoke test, the new-model checklist, agent failures, routing,
+the queue, the VM, publishing): [26-recipes.md](26-recipes.md).
 
 ## The pipeline (GPU time per model)
 
