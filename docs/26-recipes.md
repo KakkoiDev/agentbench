@@ -185,16 +185,32 @@ for l in open('results/agentic-v1-lfm-base-r1/bugfix-inventory/pi.jsonl'):
 EOF
 ```
 Patterns seen and what they mean:
-- **Many runs end in seconds** with no edit: the model stops with a plan or a JSON "analysis" instead of acting (LFM:
-  6 of 20 runs under 15 s; it wrote "We'll first locate inventory.py..." and ended its turn). Harness candidates: say the
-  task folder in the prompt, do not accept a plan as the final answer (keep-going), lower thinking.
+- **Many runs end in seconds with a "plan"**: check whether the plan is really a **tool call written as text**. LFM
+  wrote `{"commands": [{"keystrokes": "ls -la\n"}]}` or `{"analysis": ...}` as its answer (agent-terminal training data);
+  pi saw text, took it as the final answer, and the run ended (0 of 20 tasks). Replay the first request to measure it
+  (recipe 5.4). Fix: think-proxy's `tools` key (recipe 5.4), not prompt rules (a "call tools, never JSON" rule: 0 of 8).
 - **Blocked tool calls**: the model searched outside its folder (`find /Users/...`) and stay-inside blocked it. Tell it
   its working folder explicitly.
 - **stopReason "error", errorMessage "terminated"**: the stream was cut (see 8.3), not the model's fault.
 - **Same tool call repeated**: compare `input_hash` in the trace (8.4).
 
+### 5.4 Tool calls written as text: measure, then force
+Replay the run's first request (`results/<run>/<task>/system-prompt.txt` holds pi's system prompt and the task) 8 times
+straight to the server and count native tool calls. LFM2.5 on llama.cpp: 0/8 with pi's prompt, 5/8 with a one-line
+system prompt, 1/8 with `tool_choice: "required"` (not enforced for its call syntax). Then serve the agent runs through
+think-proxy with a `tools` key:
+```json
+{"sampling": {"temperature": 0.2},
+ "tools": {"call_start": "<|tool_call_start|>[", "call_end": "<|tool_call_end|>", "syntax": "pythonic"}}
+```
+A JSON answer to a request with tools is asked again on `/completion` with the model's own thinking and the call start
+already written; the call it writes (`read(path='a.py')`) is parsed with `ast.literal_eval` into a real tool call. LFM:
+7/8 on the replay; a two-task smoke made 7 and 23 tool calls and ended with real summaries. The same key moves thinking
+that leaked into the answer (`... </think> answer`) back to the reasoning. Put it under the profile's `agent` key and run
+`benches/engine_agent.py MODEL BENCHES NAME --profile profiles/<model>.json ...` (the proxy log lands in the run folder).
+
 ### 5.3 Temperature is not the first suspect
-LFM at llama.cpp's default 0.8 vs the card's 0.2: agent tasks 0/20 vs 0/16 so far, the same failure pattern. Check it,
+LFM at llama.cpp's default 0.8 vs the card's 0.2: agent tasks 0/20 vs 0/20, the same failure (5.4). Check it,
 but look at the transcript first.
 
 ---
