@@ -4,8 +4,12 @@ rebenching liquid ... optimize it as much as possible"). agent_bench.py reaches 
 
     .venv/bin/python benches/engine_agent.py MODEL BENCH[,BENCH...] NAME [agent_bench.py options...]
     e.g. benches/engine_agent.py llamacpp/lfm2.5-8b-a1b agentic-v1,agentic-v2 lfm-base --thinking high --mode best --harness agentbox
+
+--profile FILE (2026-12-09): pi talks to the model through a think-proxy with this profile (a JSON file; a profiles/<model>.json
+uses its "agent" key, else its "profile"); the proxy's log goes to results/<bench>-<NAME>/proxy.jsonl. LFM needs it: under
+pi's system prompt it wrote its tool calls as JSON text and every run ended there (the proxy's tools key).
 """
-import subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,16 +21,35 @@ def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
     model, benches, name, rest = sys.argv[1], sys.argv[2].split(','), sys.argv[3], sys.argv[4:]
+    profile = None
+    if '--profile' in rest:
+        i = rest.index('--profile')
+        d = json.loads(Path(rest[i + 1]).read_text())
+        profile = d.get('agent') or d.get('profile', d)
+        rest = rest[:i] + rest[i + 2:]
     if '--dry-run' in rest:
-        print('would serve', model, 'and run', benches, rest)
+        print('would serve', model, 'and run', benches, rest, 'through think-proxy ' + json.dumps(profile) if profile else '')
         return 0
     stop = LE.serve(model)
     rc = 0
+    engine = model.split('/', 1)[0]
     try:
         for b in benches:
             print('engine_agent:', model, b, flush=True)
-            r = subprocess.run([str(ROOT / '.venv/bin/python'), 'agent_bench.py', 'run', '--bench', b, '--name', name,
-                                '--model', model, *rest], cwd=ROOT)
+            env, stop_proxy = dict(os.environ), None
+            if profile:
+                import think_proxy
+                out = ROOT / 'results' / f'{b}-{name}'
+                out.mkdir(parents=True, exist_ok=True)
+                port, stop_proxy = think_proxy.serve(f"http://127.0.0.1:{LE.ENGINES[engine]['port']}/v1", profile, 0, str(out / 'proxy.jsonl'))
+                env['ENGINE_URL_' + engine.upper()] = f'http://127.0.0.1:{port}/v1'
+                (out / 'proxy-profile.json').write_text(json.dumps(profile, indent=1))
+            try:
+                r = subprocess.run([str(ROOT / '.venv/bin/python'), 'agent_bench.py', 'run', '--bench', b, '--name', name,
+                                    '--model', model, *rest], cwd=ROOT, env=env)
+            finally:
+                if stop_proxy:
+                    stop_proxy()
             rc = rc or r.returncode
     finally:
         stop()

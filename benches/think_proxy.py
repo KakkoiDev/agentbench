@@ -18,6 +18,13 @@ The profile (JSON, every key optional) holds the model's techniques:
                         have no switch for it (Flint)
   fanout                {"k": 4, "m": 1}: short-m@k, the same request k times at once, the first m answers kept (m > 1: voted)
   think.end_tag         the template's end-of-thinking tag, put after the close (default "</think>")
+  tools                 {"call_start": "<|tool_call_start|>[", "call_end": "<|tool_call_end|>", "syntax": "pythonic"}: when the
+                        request has tools and the answer is JSON text instead of a call (LFM2.5 under pi's system prompt
+                        wrote {"commands": [{"keystrokes": ...}]} or {"analysis": ...} in 8 of 8 replays, and pi took that
+                        as the final answer), the turn is asked again on llama.cpp's /completion with the model's own
+                        thinking and call_start already written, and the call it writes is parsed into a real tool call
+                        (an unknown tool or unparsable text: asked again (tries, default 3; max_tokens, default 4000), then the text is kept);
+                        thinking that leaked into the answer ('... </think> answer') goes back to the reasoning
 
 How "closing" works: the request is sent again with the conversation plus an assistant turn holding the thinking so far
 and the close text as its reasoning, which llama.cpp continues (assistant prefill). Ollama cannot continue such a turn
@@ -27,7 +34,7 @@ any OpenAI-compatible server.
 Each request is logged (--log, JSON lines): thinking characters, tokens, whether and why thinking was closed, seconds.
 Responses are buffered and sent whole (streamed clients get the same chunks at the end): fine for benches and agents.
 """
-import argparse, json, re, threading, time, urllib.request
+import argparse, ast, json, re, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -62,6 +69,49 @@ def final_answer(r):
     return (text.splitlines() or [''])[-1].strip().lower()
 
 
+JSON_WORDS = {'true': True, 'false': False, 'null': None}
+
+
+class _JsonWords(ast.NodeTransformer):
+    def visit_Name(self, node):
+        return ast.copy_location(ast.Constant(JSON_WORDS[node.id]), node) if node.id in JSON_WORDS else node
+
+
+def parse_pythonic(text):
+    """LFM's tool-call syntax, `read(path='a.py'), bash(command='ls')`, as [{'name', 'arguments'}]; None unless every part is
+    a plain name called with keyword literals (no code is ever run: ast.literal_eval only)."""
+    text = (text or '').strip()
+    if not text:
+        return None
+    try:
+        tree = ast.parse('[' + text + ']', mode='eval').body
+        calls = []
+        for c in tree.elts:
+            if not isinstance(c, ast.Call) or not isinstance(c.func, ast.Name) or c.args or any(k.arg is None for k in c.keywords):
+                return None
+            calls.append({'name': c.func.id, 'arguments': {k.arg: ast.literal_eval(_JsonWords().visit(k.value)) for k in c.keywords}})
+        return calls or None
+    except (SyntaxError, ValueError, TypeError, RecursionError, MemoryError):
+        return None
+
+
+def needs_call(body, result):
+    """The request offers tools, the answer has no call, and its text is JSON (a call or a plan written out instead of made)."""
+    return bool(body.get('tools')) and not result.get('tool_calls') and (result.get('content') or '').lstrip().startswith(('{', '['))
+
+
+def split_thinking(result, end_tag='</think>'):
+    """Thinking that leaked into the answer (LFM's last turn: 'thinking </think> answer'): moved back to the reasoning."""
+    content = result.get('content') or ''
+    if end_tag not in content:
+        return
+    before, _, after = content.rpartition(end_tag)
+    start = end_tag.replace('/', '', 1)
+    before = before.replace(start, '').strip()
+    result['reasoning'] = '\n'.join(x for x in ((result.get('reasoning') or '').strip(), before) if x)
+    result['content'] = after.strip()
+
+
 class Proxy:
     def __init__(self, upstream, profile, log=None):
         self.upstream, self.profile, self.log = upstream.rstrip('/'), profile, log
@@ -72,6 +122,34 @@ class Proxy:
         req = urllib.request.Request(self.upstream + path, json.dumps(body).encode(), {'Content-Type': 'application/json',
                                                                                         'Authorization': 'Bearer proxy'})
         return urllib.request.urlopen(req, timeout=timeout)
+
+    def _raw(self, path, body, timeout=1800):
+        """llama.cpp's own endpoints (/apply-template, /completion, /tokenize): beside /v1."""
+        base = self.upstream[:-3] if self.upstream.endswith('/v1') else self.upstream
+        req = urllib.request.Request(base + path, json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer proxy'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+
+    def force_call(self, shaped, result):
+        """The turn again with the model's thinking and the call start already written; (calls, tokens) or (None, tokens)."""
+        t = self.profile['tools']
+        prompt = self._raw('/apply-template', {'messages': shaped['messages'], 'tools': shaped['tools']})['prompt']
+        prompt += t.get('think_start', '<think>') + (result.get('reasoning') or '').strip() + t.get('think_end', '</think>') + '\n' + t['call_start']
+        names = {x.get('function', {}).get('name') for x in shaped['tools']}
+        tokens = 0
+        for i in range(int(t.get('tries', 3))):
+            req = {'prompt': prompt, 'n_predict': int(t.get('max_tokens', 4000)), 'stop': [t['call_end'], '<|im_end|>'], 'seed': int(time.time()) + i}
+            if shaped.get('temperature') is not None:
+                req['temperature'] = shaped['temperature']
+            c = self._raw('/completion', req)
+            tokens += c.get('tokens_predicted') or 0
+            text = (c.get('content') or '').strip()
+            if t['call_start'].rstrip().endswith('[') and text.endswith(']'):
+                text = text[:-1]
+            calls = parse_pythonic(text) if t.get('syntax', 'pythonic') == 'pythonic' else None
+            if calls and all(x['name'] in names for x in calls):
+                return calls, tokens
+        return None, tokens
 
     def logit_bias(self):
         """The profile's words as llama.cpp token ids (each token of each word, once)."""
@@ -145,11 +223,20 @@ class Proxy:
             result = self.fanout(shaped, k, min(m, k))
         else:
             result = self.attempt(shaped)
+        if self.profile.get('tools'):
+            split_thinking(result, (self.profile.get('think') or {}).get('end_tag', '</think>'))
+        if self.profile.get('tools') and needs_call(shaped, result):
+            calls, tokens = self.force_call(shaped, result)
+            result['completion_tokens'] = (result.get('completion_tokens') or 0) + tokens
+            result['forced'] = 'call' if calls else 'failed'
+            if calls:
+                result.update(content='', finish='tool_calls', tool_calls={i: {'id': None, 'type': 'function', 'function': {
+                    'name': c['name'], 'arguments': json.dumps(c['arguments'], ensure_ascii=False)}} for i, c in enumerate(calls)})
         result['seconds'] = round(time.time() - t0, 1)
         if self.log:
             rec = dict(when=time.strftime('%F %T'), model=body.get('model'), seconds=result['seconds'], reasoning_chars=len(result['reasoning']),
                        content_chars=len(result['content']), tool_calls=len(result['tool_calls']), completion_tokens=result['completion_tokens'],
-                       closed=result['cut'], finish=result['finish'], fanout=result.get('fanout'))
+                       closed=result['cut'], finish=result['finish'], fanout=result.get('fanout'), forced=result.get('forced'))
             with LOG_LOCK, open(self.log, 'a') as f:
                 f.write(json.dumps(rec) + '\n')
         return result

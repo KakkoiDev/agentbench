@@ -6,7 +6,7 @@ per engine to a bench's private pi config, so a bench can run `--model mlxlm/<id
 answers, and returns a function that stops it; the bench queue (results/resume_queue.py) wraps a
 model's benches in it, so only one big model is in memory at a time.
 """
-import json, os, signal, subprocess, time, urllib.error, urllib.request
+import json, os, re, signal, subprocess, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -279,7 +279,10 @@ def add_providers(models_json):
         ids = [k.split('/', 1)[1] for k in MODELS if k.startswith(engine + '/')]
         if not ids:
             continue
-        cfg['providers'][engine] = {'api': 'openai-completions', 'apiKey': api_key(engine), 'baseUrl': f"http://127.0.0.1:{e['port']}/v1",
+        # 2026-12-09: ENGINE_URL_<ENGINE> (e.g. ENGINE_URL_LLAMACPP) points pi at a think-proxy in front of the server
+        # (benches/engine_agent.py --profile): the model's harness fixes, such as LFM's forced tool calls
+        url = os.environ.get('ENGINE_URL_' + re.sub(r'\W', '_', engine).upper()) or f"http://127.0.0.1:{e['port']}/v1"
+        cfg['providers'][engine] = {'api': 'openai-completions', 'apiKey': api_key(engine), 'baseUrl': url,
                                     'compat': dict({'supportsStore': False, 'supportsStrictMode': False}, **effort_compat(engine)),
                                     'models': [dict({'id': i, 'reasoning': MODELS[f'{engine}/{i}'].get('reasoning', False)}, **window(engine, i),
                                                     **effort_levels(engine, i)) for i in ids]}
