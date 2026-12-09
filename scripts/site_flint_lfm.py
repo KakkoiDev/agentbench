@@ -22,7 +22,8 @@ MODELS = {   # the two models: what they are, and the result names of their runs
     "lfm": dict(name="LFM2.5-8B-A1B", full="Liquid AI LFM2.5-8B-A1B, 8.3B MoE with 1.5B active, Q4_K_M GGUF (5.2 GB)",
                 quick=[("llama.cpp", "llamacpp-lfm2.5-8b-a1b"), ("llama.cpp, temperature 0.2", "llamacpp-lfm2.5-8b-a1b-t02")],
                 think="llamacpp-lfm2.5-8b-a1b",
-                agent=[("llama.cpp, thinking high", "lfm-base-r1"), ("llama.cpp, thinking high, temperature 0.2", "lfm-t02-r1")]),
+                agent=[("llama.cpp, thinking high", "lfm-base-r1"), ("llama.cpp, thinking high, temperature 0.2", "lfm-t02-r1"),
+                       ("llama.cpp, temperature 0.2, tool calls fixed (think-proxy tools)", "lfm-tools-r1")]),
 }
 AGENT_BENCHES = ["agentic-v1", "agentic-v2", "agentic-v3", "agentic-v4"]
 
