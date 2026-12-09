@@ -113,8 +113,10 @@ def call_in_text(text, names):
 
 
 def needs_call(body, result):
-    """The request offers tools, the answer has no call, and its text is JSON (a call or a plan written out instead of made)."""
-    return bool(body.get('tools')) and not result.get('tool_calls') and (result.get('content') or '').lstrip().startswith(('{', '['))
+    """The request offers tools, the answer has no call, and its text is JSON (a call or a plan written out instead of made)
+    or empty (#84: 4 empty turns ended their runs)."""
+    text = (result.get('content') or '').strip()
+    return bool(body.get('tools')) and not result.get('tool_calls') and (not text or text.startswith(('{', '[')))
 
 
 def split_thinking(result, end_tag='</think>'):

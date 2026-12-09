@@ -73,6 +73,9 @@ class NeedsCall(unittest.TestCase):
     def test_json_text_with_tools(self):
         self.assertTrue(TP.needs_call({'tools': TOOLS}, {'content': '\n\n{\n  "analysis": "First list files"', 'tool_calls': {}}))
 
+    def test_empty_answer_with_tools(self):   # #84: 4 turns came back empty and ended their runs
+        self.assertTrue(TP.needs_call({'tools': TOOLS}, {'content': '  \n', 'tool_calls': {}}))
+
     def test_final_summary_is_kept(self):
         self.assertFalse(TP.needs_call({'tools': TOOLS}, {'content': 'I added transfer() and the tests pass.', 'tool_calls': {}}))
 
