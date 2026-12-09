@@ -81,6 +81,33 @@ class NeedsCall(unittest.TestCase):
         self.assertFalse(TP.needs_call({'tools': TOOLS}, {'content': '{', 'tool_calls': {0: {}}}))
 
 
+class CallInText(unittest.TestCase):
+    """When forcing fails, a text answer shaped {"tool": {args}} (LFM's big edits, Python quotes inside) is the call."""
+    NAMES = {'read', 'bash', 'edit'}
+
+    def test_python_quoted_edit(self):
+        text = """\n{\n  "edit": {\n    "path": "s.py",\n    "oldText": 'def f():\\n    return 1',\n    "newText": 'def f():\\n    return 2'\n  }\n}"""
+        self.assertEqual(TP.call_in_text(text, self.NAMES), [{'name': 'edit', 'arguments': {'path': 's.py', 'oldText': 'def f():\n    return 1', 'newText': 'def f():\n    return 2'}}])
+
+    def test_bash_with_json_words(self):
+        self.assertEqual(TP.call_in_text('{"bash": {"command": "ls", "background": false}}', self.NAMES),
+                         [{'name': 'bash', 'arguments': {'command': 'ls', 'background': False}}])
+
+    def test_plans_and_unknown_tools_are_not_calls(self):
+        for text in ('{"analysis": "first list files"}', '{"commands": [{"keystrokes": "ls"}]}', '{"edit": [{"oldText": "a"}]}',
+                     '{"read": {"path": "a"}, "bash": {"command": "ls"}}', 'not json', '{"write": {"path": "a"}}'):
+            self.assertIsNone(TP.call_in_text(text, self.NAMES), text)
+
+    def test_end_to_end_after_failed_forcing(self):
+        fake = Fake('{"read": {"path": "a.py"}}', ['nope', 'nope', 'nope'])
+        port, stop = TP.serve(fake.url, {'tools': LFM})
+        try:
+            r = ask(port, {'model': 'm', 'tools': TOOLS, 'messages': [{'role': 'user', 'content': 'x'}]})
+        finally:
+            stop()
+        self.assertEqual(r['choices'][0]['message']['tool_calls'][0]['function']['name'], 'read')
+
+
 class LeakedThinking(unittest.TestCase):
     """LFM's last turn came back as 'thinking </think> answer' in the content (2026-12-09 smoke): the user saw the thinking."""
     def test_split_at_the_end_tag(self):

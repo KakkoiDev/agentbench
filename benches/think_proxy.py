@@ -23,7 +23,8 @@ The profile (JSON, every key optional) holds the model's techniques:
                         wrote {"commands": [{"keystrokes": ...}]} or {"analysis": ...} in 8 of 8 replays, and pi took that
                         as the final answer), the turn is asked again on llama.cpp's /completion with the model's own
                         thinking and call_start already written, and the call it writes is parsed into a real tool call
-                        (an unknown tool or unparsable text: asked again (tries, default 3; max_tokens, default 4000), then the text is kept);
+                        (an unknown tool or unparsable text: asked again (tries, default 3; max_tokens, default 4000); then a text answer
+                        shaped {"tool": {args}} is taken as that call, else the text is kept);
                         thinking that leaked into the answer ('... </think> answer') goes back to the reasoning
 
 How "closing" works: the request is sent again with the conversation plus an assistant turn holding the thinking so far
@@ -95,6 +96,22 @@ def parse_pythonic(text):
         return None
 
 
+def call_in_text(text, names):
+    """A text answer shaped {"tool": {args}} with one known tool (LFM's big edits, often with Python quotes inside) as
+    [{'name', 'arguments'}]; None for anything else (plans, terminal commands, several tools, unknown tools)."""
+    try:
+        node = ast.parse((text or '').strip(), mode='eval').body
+        d = ast.literal_eval(_JsonWords().visit(node))
+    except (SyntaxError, ValueError, TypeError, RecursionError, MemoryError):
+        return None
+    if not isinstance(d, dict) or len(d) != 1:
+        return None
+    (name, args), = d.items()
+    if name not in names or not isinstance(args, dict) or not args:
+        return None
+    return [{'name': name, 'arguments': args}]
+
+
 def needs_call(body, result):
     """The request offers tools, the answer has no call, and its text is JSON (a call or a plan written out instead of made)."""
     return bool(body.get('tools')) and not result.get('tool_calls') and (result.get('content') or '').lstrip().startswith(('{', '['))
@@ -149,7 +166,8 @@ class Proxy:
             calls = parse_pythonic(text) if t.get('syntax', 'pythonic') == 'pythonic' else None
             if calls and all(x['name'] in names for x in calls):
                 return calls, tokens
-        return None, tokens
+            result['forced_text'] = text[:200] + (' … ' + text[-200:] if len(text) > 400 else text[200:400])
+        return call_in_text(result.get('content'), names), tokens
 
     def logit_bias(self):
         """The profile's words as llama.cpp token ids (each token of each word, once)."""
@@ -236,7 +254,8 @@ class Proxy:
         if self.log:
             rec = dict(when=time.strftime('%F %T'), model=body.get('model'), seconds=result['seconds'], reasoning_chars=len(result['reasoning']),
                        content_chars=len(result['content']), tool_calls=len(result['tool_calls']), completion_tokens=result['completion_tokens'],
-                       closed=result['cut'], finish=result['finish'], fanout=result.get('fanout'), forced=result.get('forced'))
+                       closed=result['cut'], finish=result['finish'], fanout=result.get('fanout'), forced=result.get('forced'),
+                       forced_text=result.get('forced_text') if result.get('forced') == 'failed' else None)
             with LOG_LOCK, open(self.log, 'a') as f:
                 f.write(json.dumps(rec) + '\n')
         return result
