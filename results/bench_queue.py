@@ -7,6 +7,7 @@ results/pipeline.py. Only the worker starts runs, so two waiting commands can ne
     bench_queue.py add ... --hold                   add it held: the worker skips it until it is released
     (a script with a --dry-run runs it first and is not queued if it fails; --no-dry-run skips that)
     bench_queue.py release ID                       a held entry waits again (runs when its turn comes)
+    bench_queue.py hold ID...                       waiting entries are held (kept, skipped until released)
     bench_queue.py list                             the running entry and what waits, with time estimates
     bench_queue.py cancel ID                        remove a waiting entry
     bench_queue.py stop                             stop the worker and the running entry (it waits again, first in line)
@@ -122,6 +123,21 @@ def release(i):
 
 
 
+def hold(ids):
+    """2026-12-09 (owner: "liquid and flint are clearly the best, lets focus on those 2"): waiting entries are set
+    aside, not cancelled; release brings each back."""
+    out = []
+    with locked() as q:
+        for i in ids:
+            e = next((x for x in q['entries'] if x['id'] == i), None)
+            if not e or e['state'] != 'waiting':
+                out.append(f"#{i} is not waiting" if e else f'no entry #{i}')
+                continue
+            e['state'] = 'held'
+            out.append(f'#{i} held (bench_queue.py release {i})')
+    return '\n'.join(out)
+
+
 def log(*a):
     print(time.strftime('%F %T'), 'queue:', *a, flush=True)
 
@@ -140,6 +156,12 @@ def worker():
     def on_term(*_):
         if child and child.poll() is None:
             os.killpg(child.pid, signal.SIGTERM)
+        for f in (RES / '.queue-servers').glob('*'):   # model servers the run started (local_engines.serve notes them)
+            try:
+                os.killpg(int(f.name), signal.SIGTERM)
+            except (ProcessLookupError, ValueError, PermissionError):
+                pass
+            f.unlink(missing_ok=True)
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, on_term)
     try:
@@ -277,6 +299,8 @@ def main():
         e, started = add(a[1], a[2], first='--next' in a, hold='--hold' in a)
         print(f"queued #{e['id']}: {e['what']} {e['models']}" + (' (held: bench_queue.py release ' + str(e['id']) + ')' if e['state'] == 'held'
                                                                   else '' if started else ' (the worker was already running)'))
+    elif a[0] == 'hold' and len(a) > 1:
+        print(hold([int(x) for x in a[1:]]))
     elif a[0] == 'release':
         print(release(int(a[1].lstrip('#'))))
     elif a[0] == 'list':

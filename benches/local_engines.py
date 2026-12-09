@@ -10,6 +10,7 @@ import json, os, signal, subprocess, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+QUEUE_SERVERS = Path(__file__).resolve().parents[1] / 'results/.queue-servers'
 LOGS = ROOT / 'results' / 'engine-logs'
 
 E = ROOT / 'engines'
@@ -208,6 +209,10 @@ MODELS = {
     # LFM2.5-8B-A1B (Liquid AI, 8.3B total / 1.5B active MoE, reasoning; owner 2026-12-08 "download now the liquid model"):
     # Liquid's own Q4_K_M; card sampling temperature 0.2
     'llamacpp/lfm2.5-8b-a1b': dict(path=str(M / 'gguf/lfm2.5-8b-a1b-q4_k_m.gguf'), reasoning=True, ctx=131072, args=['-np', '4', '-kvu']),
+    # 2026-12-09 (owner: "optimize it as much as possible"): the card's temperature as the server's default; pi sends no
+    # sampling, so the plain entry runs agents at llama.cpp's 0.8
+    'llamacpp/lfm2.5-8b-a1b-t02': dict(path=str(M / 'gguf/lfm2.5-8b-a1b-q4_k_m.gguf'), reasoning=True, ctx=131072,
+                                       args=['-np', '4', '-kvu', '--temp', '0.2']),
     'llamacpp/inkling-2-mini-iq3-ngram': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),
@@ -321,8 +326,16 @@ def serve(model, timeout=900):
             'mtp_enabled': True, 'max_context_window': 65536, 'is_pinned': True, 'is_default': True}}}))
     proc = subprocess.Popen(e['cmd'](m), cwd=cwd, env=dict(os.environ, **e.get('env', {})),
                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    # 2026-12-09: a server started for a queued run is noted, so bench_queue.py stop stops it too (its own session kept
+    # it out of the run's process group: stopping #64 left Inkling's llama-server holding 16 GB)
+    mark = QUEUE_SERVERS / str(proc.pid) if os.environ.get('BENCH_QUEUE_ENTRY') else None
+    if mark:
+        QUEUE_SERVERS.mkdir(parents=True, exist_ok=True)
+        mark.write_text(model)
 
     def stop():
+        if mark:
+            mark.unlink(missing_ok=True)
         try:
             os.killpg(proc.pid, signal.SIGTERM)
             proc.wait(timeout=30)

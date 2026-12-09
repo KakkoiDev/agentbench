@@ -226,7 +226,10 @@ def window_and_speed(srv):
         cut = hay.rfind('\n', 0, int(len(hay) * depth)) + 1
         prompt = hay[:cut] + f'DEPLOY_CODENAME = "{value}"\n' + hay[cut:] + '\n\nIn the code above, what is the value of DEPLOY_CODENAME? Answer with the value only.'
         try:
-            r = srv.stream([{'role': 'user', 'content': prompt}], 60, effort='none', timeout=1200)
+            # 2026-12-09: llama.cpp templates (Flint's) ignore effort none: 60 tokens ended inside the thinking, an empty
+            # answer (Flint 0/3 on llama.cpp, 3/3 on Ollama; with room it answers at 4k and 32k). Thinking models get room.
+            room = 4000 if srv.kind == 'engine' and (LE.MODELS.get(srv.model) or {}).get('reasoning') else 60
+            r = srv.stream([{'role': 'user', 'content': prompt}], room, effort='none', timeout=1200)
         except Exception as e:
             res['recall'].append(dict(tokens=tokens, depth=depth, error=str(e)[:200]))
             continue
