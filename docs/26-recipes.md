@@ -193,7 +193,8 @@ row), so a fix cannot be judged on one round. The ladder gives a verdict in minu
 |---|---|---|---|
 | 1 | one-line fixes with the failing test in sight; one function from a docstring | 60 s | ~2.5 min |
 | 2 | two bugs in a file, a feature from a spec, a short parser, a fix across two files, a tie-break | 120 s | ~6 min |
-| 3-5 | written when rung 2 is passed (owner's plan); `ladder.py` stops at the first rung that does not exist | 3-5 min | |
+| 3 | an LRU cache, a Roman-numeral converter both ways, a grouped report from CSV text, moving a function to a new module, discount rules that interact | 180 s | ~10 min |
+| 4-5 | still to write; `ladder.py` stops at the first rung that does not exist | 4-5 min | |
 
 A rung is passed when **each** of its runs solves at least 4 of 5 (`--need`, `--runs`). Same grading as the agent
 benches: hidden tests decide, visible tests guide.
