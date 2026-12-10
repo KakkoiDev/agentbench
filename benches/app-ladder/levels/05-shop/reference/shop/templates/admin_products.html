@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Products</h1>
+<p><a href="/admin/products/new">New product</a> · <a href="/admin/orders">Orders</a> · <a href="/admin/discounts">Discount codes</a></p>
+<table>
+<tr><th>Product</th><th>Price</th><th>Stock</th><th></th></tr>
+{% for p in products %}
+<tr data-testid="admin-product" data-slug="{{ p.slug }}">
+  <td><a href="/admin/products/{{ p.slug }}/edit">{{ p.name }}</a> <small>{{ p.slug }}</small></td>
+  <td>{{ money(p.price_cents) }}</td>
+  <td><span data-testid="admin-stock">{{ p.stock }}</span>
+    <form class="inline" method="post" action="/admin/products/{{ p.slug }}/stock"><input name="stock" size="4" value="{{ p.stock }}"><button>Set</button></form>
+    {% if stock_error and stock_error[0] == p.slug %}<span class="error" data-testid="error-stock">{{ stock_error[1] }}</span>{% endif %}
+  </td>
+  <td><form class="inline" method="post" action="/admin/products/{{ p.slug }}/delete"><button>Delete</button></form></td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

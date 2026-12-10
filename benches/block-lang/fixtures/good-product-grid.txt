@@ -1,0 +1,8 @@
+```ui
+root = Page("Kitchen and Home", [grid])
+grid = Grid([tote, mug, towel, jar], 2)
+tote = Card("Canvas Tote", [Image("A canvas tote bag", "1:1"), Text("¥2,800"), Button("Add to cart", @ToAssistant("Add Canvas Tote to my cart"))])
+mug = Card("Ceramic Mug", [Image("A white ceramic mug", "1:1"), Text("¥1,650"), Button("Add to cart", @ToAssistant("Add Ceramic Mug to my cart"))])
+towel = Card("Linen Towel", [Image("A folded linen towel", "1:1"), Text("¥1,200"), Button("Add to cart", @ToAssistant("Add Linen Towel to my cart"))])
+jar = Card("Glass Jar", [Image("A glass storage jar", "1:1"), Text("¥900"), Button("Add to cart", @ToAssistant("Add Glass Jar to my cart"))])
+```

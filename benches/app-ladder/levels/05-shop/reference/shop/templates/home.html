@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="get" action="/">
+  <input name="q" value="{{ q }}" placeholder="Search" data-testid="search">
+  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  <button>Search</button>
+</form>
+<nav><a href="/">All</a>
+{% for c in categories %} · <a href="/?category={{ c.slug }}" data-testid="category-link">{{ c.name }}</a>{% endfor %}
+</nav>
+{% if products %}
+<div class="grid">
+{% for p in products %}
+  <div class="card" data-testid="product" data-slug="{{ p.slug }}">
+    <a href="/product/{{ p.slug }}" data-testid="product-name">{{ p.name }}</a>
+    <div data-testid="product-price">{{ money(p.price_cents) }}</div>
+    <small>{{ stock_label(p.stock) }}</small>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<p data-testid="no-results">No products match.</p>
+{% endif %}
+{% endblock %}

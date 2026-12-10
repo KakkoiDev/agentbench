@@ -36,6 +36,14 @@ SUFFIX = ("\n\nWork only in the current folder; it is a fresh copy made for you.
           "When you are finished, reply with a short summary of what you changed.")
 
 
+def bench_agentbox():
+    """The agentbox the benches use: BENCH_AGENTBOX_BIN, else the path in results/bench-agentbox, else `agentbox` on PATH."""
+    f = ROOT / 'results/bench-agentbox'
+    path = os.environ.get('BENCH_AGENTBOX_BIN') or (f.read_text().strip() if f.exists() else '')
+    path = os.path.expanduser(path)
+    return ['node', path] if path and Path(path).exists() else ['agentbox']
+
+
 def pi_home(ollama_url=''):
     """A private pi config for the bench, so the user's own pi settings and sessions are not used or changed.
 
@@ -69,6 +77,17 @@ def write_atomic(path, text):
 GGUF_CTX = 32768   # the context Ollama gives GGUF (llama.cpp runner) models here; MLX/safetensors models get their full length
 
 
+def ollama_provider_compat(cfg):
+    """2026-12-09 (#96): Ollama's OpenAI API ignores max_completion_tokens, which pi sends by default, so pi turns on
+    Ollama had no output limit (a runaway call ran until the context was full). Tell pi to send max_tokens.
+    Returns True when the config changed."""
+    p = cfg.get('providers', {}).get('ollama')
+    if p is None or (p.get('compat') or {}).get('maxTokensField') == 'max_tokens':
+        return False
+    p['compat'] = {**(p.get('compat') or {}), 'maxTokensField': 'max_tokens'}
+    return True
+
+
 def sync_context_windows(models_json, ollama_url):
     """Give pi every installed Ollama model with the context Ollama really serves. Found 2026-11-24: GGUF models run
     at 32,768 tokens; past that Ollama silently drops the oldest messages, the task included (qwen3.8 27b mtp's
@@ -81,7 +100,7 @@ def sync_context_windows(models_json, ollama_url):
     cfg = json.loads(Path(models_json).read_text())
     models = cfg.setdefault('providers', {}).setdefault('ollama', {}).setdefault('models', [])
     by_id = {m['id']: m for m in models}
-    changed = False
+    changed = ollama_provider_compat(cfg)
     for name in names:
         try:
             req = urllib.request.Request(ollama_url.rstrip('/') + '/api/show', data=json.dumps({'model': name}).encode())
@@ -172,6 +191,35 @@ def diff(task, workspace):
     return ''.join(out)
 
 
+def _tmp_shape(name):
+    """A /tmp name's shape as a sandbox regex body: a random suffix (`-x7Kq2a`: 6+ letters and digits, or 5 with a digit) and
+    each run of digits become patterns; the rest is matched exactly."""
+    m = re.match(r'^(.*?[-_.])([A-Za-z0-9]{5,})$', name)
+    head, tail = (m.group(1), m.group(2)) if m and (len(m.group(2)) >= 6 or re.search(r'[0-9]', m.group(2))) else (name, None)
+    lit = lambda t: ''.join(c if c.isalnum() or c in '-_/ ' else f'[{c}]' if c not in '"\\^]' else '.' for c in t)
+    body = re.sub(r'[0-9]+', lambda _: '\x00', head)
+    body = '[0-9]+'.join(lit(part) for part in body.split('\x00'))
+    return body + ('[A-Za-z0-9]+' if tail else '')
+
+
+def tmp_deny_rules(names):
+    """The sandbox rules that close what was in /tmp when a run started. One rule per name made the profile too big for
+    sandbox-exec (2026-12-11: 4,465 entries, "data object length 66119 exceeds maximum (65535)"); names of one shape
+    (agentbox-build-<random>, ...) share one regex rule, and a name alone of its shape keeps its exact rule."""
+    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    groups = {}
+    for n in sorted(names):
+        groups.setdefault(_tmp_shape(n), []).append(n)
+    rules = []
+    for shape, members in sorted(groups.items()):
+        if len(members) >= 2:
+            rules.append(f'(deny file-read* file-write* (regex #"^/private/tmp/{shape}(/|$)"))')
+        else:
+            n = members[0]
+            rules.append(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))')
+    return '\n'.join(rules)
+
+
 def run_sandbox(home, model, key, base=None):
     """The task's sandbox profile with network narrowed to the model's own server (2026-11-25: DeepSeek's agentic-v5 rerun,
     allowed every localhost port, asked the local Ollama to recall an exercise's tests; a local model could as well have
@@ -194,9 +242,7 @@ def run_sandbox(home, model, key, base=None):
     # its task folder afterwards (tmp_sweep).
     tmp = run_tmp(key)
     TMP_BEFORE[key] = (time.time(), set(os.listdir('/private/tmp')))
-    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
-    closed = '\n'.join(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))'
-                       for n in sorted(TMP_BEFORE[key][1]))
+    closed = tmp_deny_rules(TMP_BEFORE[key][1])
     text += f'''
 (deny file-read* file-write* (subpath "/private/var/folders"))
 (allow file-read-metadata (literal "/private/var/folders"))
@@ -271,11 +317,13 @@ def attempt(args, task, name, tdir, home, exts, extra_env=None, model=None, star
            '-D', f'HOME={Path.home()}', '-D', f'REPO={ROOT}', 'pi', '-p', '--model', model, '--thinking', args.thinking, '--offline',
            '--no-session', '--no-approve', '--no-context-files', '--no-extensions', '--no-skills',
            '--no-prompt-templates', *[x for e in exts for x in ('-e', e)], *(['--append-system-prompt', '\n\n'.join(x for x in (TERSE if args.terse else None, getattr(args, 'harness_prompt', None)) if x)] if args.terse or getattr(args, 'harness_prompt', None) else []), '--mode', 'json', (instruction or task['instruction']) + SUFFIX]
-    if args.harness == 'agentbox-build':   # the build driver (copied with agentbox's package) runs pi once per step, in the same sandbox
+    if args.harness in ('agentbox-build', 'agentbox-build-noreuse'):   # the build driver (copied with agentbox's package) runs pi once per step, in the same sandbox
         comp = next(e for e in exts if e.endswith('codex-compaction/index.ts'))
         i = cmd.index('pi')
         cmd = [*cmd[:i], 'node', str(Path(comp).parents[2] / 'lib' / 'build-main.mjs'), '--', *cmd[i:-3]]   # without --mode json PROMPT
         extra_env = {**(extra_env or {}), 'AGENTBOX_BUILD_REQUEST': (instruction or task['instruction']) + SUFFIX}
+        if args.harness == 'agentbox-build-noreuse':   # 2026-12-07: the same build without its REUSE step (the A/B of what REUSE brings)
+            extra_env['AGENTBOX_BUILD_REUSE'] = '0'
     # 2026-11-30: a bench's tools may need settings from outside the sandbox (penpot-v1: Penpot's MCP address and key): ENV in tasks.py
     env = dict(os.environ, PI_OFFLINE='1', PI_CODING_AGENT_DIR=str(home), TMPDIR=str(run_tmp(key)) + '/', **{k: v.replace('{tmp}', str(run_tmp(key))) for k, v in getattr(T, 'ENV', {}).items()}, **(extra_env or {}))   # {tmp}: the run's own temp folder (aider-polyglot's Go caches)
     if exts:  # the extensions' own logs of what they did, kept with the run (written where the sandbox allows)
@@ -459,12 +507,27 @@ def run(args):
             sys.exit(msg)
         print('WARNING: ' + msg, flush=True)
     harness = None
-    if args.harness in ('agentbox', 'agentbox-build', 'agentbox-graph'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
-        cmd = ['agentbox', 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
-        harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
+    if args.harness in ('agentbox', 'agentbox-build', 'agentbox-build-noreuse', 'agentbox-graph'):   # 2026-11-25: run the model exactly as agentbox would (its extensions and prompt lines)
+        # 2026-12-07: agentbox 0.5.0 was installed mid-campaign (owner: "install and deploy"); its keep-going changed. The benches
+        # of the running campaign (quick checks, thinking fixes, screens) keep the agentbox they started with: 0.4.1, frozen in
+        # ~/.local/share/agentbench-pinned. The app ladder uses the agentbox on PATH (its own development copy in reuse_ab.py).
+        # BENCH_AGENTBOX=path: the one on PATH for every bench.
+        # 2026-12-07 later: the Inkling campaign was cancelled (owner: Flint is superior); the benches' agentbox is now named
+        # in results/bench-agentbox (a path to bin/agentbox.mjs; empty or missing: the one on PATH). BENCH_AGENTBOX_BIN overrides.
+        cmd = [*bench_agentbox(), 'harness', '--model', args.model, '--json'] + (['--thinking', args.thinking] if args.thinking != 'off' else [])
+        # 2026-12-07 (agentbox 0.5.0): the kits part (reuse-first rules and kit tools in every session) stays off for the
+        # benches measured before it, so their results stay comparable; on for the app ladder, which is built for it
+        kits = '1' if args.bench == 'app-ladder' or os.environ.get('BENCH_KITS') == '1' else '0'
+        # 2026-12-10: the owner's own agentbox config (extensions such as web, a default model) must not reach the benches:
+        # an empty config unless BENCH_AGENTBOX_CONFIG names one
+        empty = ROOT / 'results' / 'bench-agentbox-config.json'
+        if not empty.exists():
+            empty.write_text('{}\n')
+        cfg = os.environ.get('BENCH_AGENTBOX_CONFIG') or str(empty)
+        harness = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, env=dict(os.environ, AGENTBOX_KITS=kits, AGENTBOX_CONFIG=cfg, AGENTBOX_STAY_INSIDE=os.environ.get('AGENTBOX_STAY_INSIDE', '1'))).stdout)
         args.extension = ','.join([e['path'] for e in harness['extensions']] + [e for e in args.extension.split(',') if e])
         args.harness_prompt = '\n\n'.join(pr['text'] for pr in harness['prompts']) or None
-        if args.harness == 'agentbox-build':   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)
+        if args.harness in ('agentbox-build', 'agentbox-build-noreuse'):   # 2026-12-06: agentbox build (plan, red/green/refactor per todo, a judge after each step)
             args.extension = ','.join([args.extension, harness['build']['compaction']])
         if args.harness == 'agentbox-graph':   # 2026-12-06: the same, plus the code-graph tools (graphify: code_explain/query/path)
             args.extension = ','.join([args.extension, harness['tools']['repo-graph']])
@@ -606,7 +669,7 @@ def main():
     r.add_argument('--escalate-model', default='', help='another pi model (e.g. ollama/qwen3.8:27b-mlx) for one more run when visible tests still fail')
     r.add_argument('--pair', action='store_true', help='two runs at once, then each sees the other\'s changes and test result and revises its own (2 rounds)')
     r.add_argument('--mode', choices=['timed', 'best'], default='timed', help='best: each model\'s best possible result: --timeout is a safety cap (give hours), never shorter than a task\'s own limit')
-    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build', 'agentbox-graph'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`)')
+    r.add_argument('--harness', choices=['bare', 'agentbox', 'agentbox-build', 'agentbox-build-noreuse', 'agentbox-graph'], default='bare', help='bare: pi as it comes; agentbox: with agentbox\'s extensions and prompt lines for the model (`agentbox harness`); agentbox-build-noreuse: build mode without its REUSE step')
     r.add_argument('--check', action='store_true', help='dry run: the tasks, a time estimate from earlier runs and the doctor\'s findings; no model call (2026-11-30)')
     r.add_argument('--skip-doctor', action='store_true', help='run even when bench_ops.doctor finds a blocker')
     r.add_argument('--extension', default='', help='pi extensions to load for the run, comma-separated, e.g. ~/Code/pi-core/local-model-guard/index.ts')

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 data-testid="product-name">{{ p.name }}</h1>
+<p data-testid="product-price">{{ money(p.price_cents) }}</p>
+<p data-testid="product-stock">{{ stock_label(p.stock) }}</p>
+<p data-testid="product-description">{{ p.description }}</p>
+<form method="post" action="/cart/add">
+  <input type="hidden" name="slug" value="{{ p.slug }}">
+  <label>Quantity <input name="quantity" type="number" min="1" value="1"></label>
+  <button data-testid="add-to-cart" {% if p.stock <= 0 %}disabled{% endif %}>Add to cart</button>
+</form>
+{% endblock %}

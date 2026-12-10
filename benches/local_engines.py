@@ -6,10 +6,11 @@ per engine to a bench's private pi config, so a bench can run `--model mlxlm/<id
 answers, and returns a function that stops it; the bench queue (results/resume_queue.py) wraps a
 model's benches in it, so only one big model is in memory at a time.
 """
-import json, os, signal, subprocess, time, urllib.error, urllib.request
+import json, os, re, signal, subprocess, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+QUEUE_SERVERS = Path(__file__).resolve().parents[1] / 'results/.queue-servers'
 LOGS = ROOT / 'results' / 'engine-logs'
 
 E = ROOT / 'engines'
@@ -62,7 +63,8 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     # without curl). 2026-12-07 (owner: apply the DFlash2 drafter technique to Inkling 2): PR #33073 (merged 2026-11-26) runs
     # incoai/Inkling-2-Mini-DFlash2 as --spec-type draft-dflash2; also has n-gram (prompt-lookup) drafting, which mlx-vlm lacks.
     # Serves the same GGUF files Ollama has (models/gguf/ links into ~/models/ollama/blobs). benches/general/dflash2_check.py
-    'llamacpp': dict(port=8099, cmd=lambda m: [str(Path.home() / 'Code/llama.cpp-dflash2/src/build/bin/llama-server'), '-m', m['path'],
+    # bin: a model that needs another build (Majorana-1: Syzygy's llama.cpp-mach fork, ~/Code/llama.cpp-mach, Metal, no curl)
+    'llamacpp': dict(port=8099, cmd=lambda m: [m.get('bin') or str(Path.home() / 'Code/llama.cpp-dflash2/src/build/bin/llama-server'), '-m', m['path'],
                                                '-c', str(m.get('ctx', 131072)), '-ngl', '99', '-fa', 'on', '--jinja', '-np', '1',
                                                '--host', '127.0.0.1', '--port', '8099'] + m.get('args', [])),
     'ds4': dict(port=8095, cwd=E / 'ds4', cmd=lambda m: [str(E / 'ds4/ds4-server'), '-m', m['path'], '--ssd-streaming', '--ctx', str(m.get('ctx', 16384)),
@@ -151,6 +153,10 @@ MODELS = {
                                                    args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '5']),
     'mlxvlm/inkling-2-mini-mlx-3bit-dspark8': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-dspark8'), reasoning=True, ctx=131072,
                                                    args=['--draft-model', 'inkling-2-mini-mlx-3bit', '--draft-kind', 'dflash', '--draft-block-size', '8']),
+    # 2026-12-07 (owner: "test all the thinking fixes"): Chris0105's AntiLoop v3 LoRA (attention-only, r=32, trained on the
+    # official model against reasoning and tool-call loops) added beside the 3-bit's attention (variants/lora_attn.py)
+    'mlxvlm/inkling-2-mini-mlx-3bit-antiloop': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-antiloop'), reasoning=True, ctx=131072,
+                                                    variants=['benches/general/variants/lora_attn.py']),
     'mlxvlm/inkling-2-mini-mlx-3bit-steer': dict(path=str(M / 'mlx/inkling-2-mini-mlx-3bit-steer'), reasoning=True, ctx=131072,
                                                  variants=['benches/general/variants/steer.py']),
     # 2026-12-04: Qwen4 35B-A3B (mlx-community 4-bit, text only) with its 11.5 GB n-gram table read from disk (mlx-vlm's
@@ -174,9 +180,44 @@ MODELS = {
     # prefill reserve fit ~7/8 of the working set): every token re-read them from the SSD, 0.05 tok/s (smoke test 2026-11-22)
     # 2026-12-07: the Ollama iq3 build (ISTA-DASLab GSQ-RCO IQ3_S) under llama.cpp: plain, with the DFlash2 drafter
     # (block 8 = 7 drafted tokens, as its card was measured), and with n-gram prompt-lookup drafting
+    # 2026-12-07 (owner: Flint is the star model; "first we run all the improvement tests to make sure the model is as
+    # fast, accurate and low on memory as we can get it"): the same UD-Q3_K_XL file as Ollama's flint-1.1 tag, under
+    # llama.cpp master: plain, n-gram prompt-lookup drafting (no Flint drafter exists, no MTP head), KV cache at 8 bits
+    'llamacpp/flint-1.1-q3': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True),
+    'llamacpp/flint-1.1-q3-ngram': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
+    'llamacpp/flint-1.1-q3-kvq8': dict(path=str(M / 'gguf/flint-1.1-ud-q3_k_xl.gguf'), reasoning=True, args=['-ctk', 'q8_0', '-ctv', 'q8_0']),
+    # 2026-12-08 (owner: "test it on a promising 8 billion params model"; "twil and zaya1"): two 8B thinking models for the
+    # think-less training bench, on the local llama.cpp master (ZAYA1's architecture landed upstream on 2026-11-18; no
+    # Ollama support). TwIL-8B (webAI, Granite 4.2 8B base): the "balanced" variant, trained for shorter reasoning; its
+    # template takes enable_thinking and reasoning_effort. ZAYA1-8B (Zyphra) waits: the only GGUF (1bit-MONSTER's) uses a
+    # fork's architecture name ('zaya') that upstream llama.cpp ('zaya1') does not load. -np 4 -kvu: four requests at
+    # once for the smoke's parallel-work test, sharing one 64k cache (131k x 4 slots ran Metal out of memory).
+    'llamacpp/twil-8b': dict(path=str(M / 'gguf/twil-8b-q4_k_m-balanced.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
+    # the same weights at 4.1 GB (mradermacher's imatrix IQ3_M, from the balanced safetensors): decoding one request reads
+    # every weight, and the M6 does ~146 GB/s, so a smaller file writes faster (owner 2026-12-08: "27 tok/s only? i hoped for 60")
+    'llamacpp/twil-8b-iq3m': dict(path=str(M / 'gguf/twil-8b-i1-iq3_m.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
+    # Majorana-1 (2026-12-11, owner: "download now, smoke it"): Inkling-2-Mini at 1.716 bits/weight, 5.71 GB, runs only on
+    # SyzygyResearch/llama.cpp-mach (78a537e, Metal: 7 of its 12 ops on the GPU, the rest on the CPU). Sample at 1.0 (its README).
+    'llamacpp/majorana-1': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
+                                bin=str(Path.home() / 'Code/llama.cpp-mach/build/bin/llama-server'), args=['--temp', '1.0']),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+    # Swift Inkling 2 Mini (ukisai, retrained for fewer thinking tokens; the drafter was trained on the original)
+    'llamacpp/swift-inkling-2-mini-iq3': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    'llamacpp/swift-inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
+                                                      args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+    # 2026-12-08 (owner: "make sure all our models are smoked and go through hardening"): the other Inkling retrains on
+    # llama.cpp too (their Ollama files), where every think-proxy technique works
+    'llamacpp/prime-inkling-2-mini-iq3': dict(path=str(M / 'gguf/prime-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    'llamacpp/caveling-2-mini-iq3': dict(path=str(M / 'gguf/caveling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    # LFM2.5-8B-A1B (Liquid AI, 8.3B total / 1.5B active MoE, reasoning; owner 2026-12-08 "download now the liquid model"):
+    # Liquid's own Q4_K_M; card sampling temperature 0.2
+    'llamacpp/lfm2.5-8b-a1b': dict(path=str(M / 'gguf/lfm2.5-8b-a1b-q4_k_m.gguf'), reasoning=True, ctx=131072, args=['-np', '4', '-kvu']),
+    # 2026-12-09 (owner: "optimize it as much as possible"): the card's temperature as the server's default; pi sends no
+    # sampling, so the plain entry runs agents at llama.cpp's 0.8
+    'llamacpp/lfm2.5-8b-a1b-t02': dict(path=str(M / 'gguf/lfm2.5-8b-a1b-q4_k_m.gguf'), reasoning=True, ctx=131072,
+                                       args=['-np', '4', '-kvu', '--temp', '0.2']),
     'llamacpp/inkling-2-mini-iq3-ngram': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['--spec-type', 'ngram-mod']),
     'ds4/glm-5.3-flash-q2': dict(path=str(M / 'ds4/GLM-5.3-Flash-Q2.gguf'), reasoning=True, cache='6GB'),
     'ds4/qwen3.8-flash-next-q2': dict(path=str(M / 'ds4/Qwen3.8-Flash-Next-Q2.gguf'), reasoning=True),
@@ -243,7 +284,10 @@ def add_providers(models_json):
         ids = [k.split('/', 1)[1] for k in MODELS if k.startswith(engine + '/')]
         if not ids:
             continue
-        cfg['providers'][engine] = {'api': 'openai-completions', 'apiKey': api_key(engine), 'baseUrl': f"http://127.0.0.1:{e['port']}/v1",
+        # 2026-12-09: ENGINE_URL_<ENGINE> (e.g. ENGINE_URL_LLAMACPP) points pi at a think-proxy in front of the server
+        # (benches/engine_agent.py --profile): the model's harness fixes, such as LFM's forced tool calls
+        url = os.environ.get('ENGINE_URL_' + re.sub(r'\W', '_', engine).upper()) or f"http://127.0.0.1:{e['port']}/v1"
+        cfg['providers'][engine] = {'api': 'openai-completions', 'apiKey': api_key(engine), 'baseUrl': url,
                                     'compat': dict({'supportsStore': False, 'supportsStrictMode': False}, **effort_compat(engine)),
                                     'models': [dict({'id': i, 'reasoning': MODELS[f'{engine}/{i}'].get('reasoning', False)}, **window(engine, i),
                                                     **effort_levels(engine, i)) for i in ids]}
@@ -290,8 +334,16 @@ def serve(model, timeout=900):
             'mtp_enabled': True, 'max_context_window': 65536, 'is_pinned': True, 'is_default': True}}}))
     proc = subprocess.Popen(e['cmd'](m), cwd=cwd, env=dict(os.environ, **e.get('env', {})),
                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    # 2026-12-09: a server started for a queued run is noted, so bench_queue.py stop stops it too (its own session kept
+    # it out of the run's process group: stopping #64 left Inkling's llama-server holding 16 GB)
+    mark = QUEUE_SERVERS / str(proc.pid) if os.environ.get('BENCH_QUEUE_ENTRY') else None
+    if mark:
+        QUEUE_SERVERS.mkdir(parents=True, exist_ok=True)
+        mark.write_text(model)
 
     def stop():
+        if mark:
+            mark.unlink(missing_ok=True)
         try:
             os.killpg(proc.pid, signal.SIGTERM)
             proc.wait(timeout=30)
@@ -309,4 +361,15 @@ def serve(model, timeout=900):
             stop()
             raise RuntimeError(f'{model}: server did not answer within {timeout}s')
         time.sleep(3)
+    while engine == 'llamacpp':   # 2026-12-08: llama.cpp lists its model before it has loaded it (503 "Loading model")
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{e['port']}/health", timeout=3).read()
+            break
+        except Exception:
+            if proc.poll() is not None:
+                raise RuntimeError(f'{model}: server exited with {proc.returncode}; see {log.name}')
+            if time.time() - t0 > timeout:
+                stop()
+                raise RuntimeError(f'{model}: model not loaded within {timeout}s')
+            time.sleep(2)
     return stop

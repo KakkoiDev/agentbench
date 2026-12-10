@@ -1,0 +1,11 @@
+{
+  "title": "Todo list",
+  "kind": "web",
+  "minutes": 60,
+  "milestones": {
+    "m1": "add and list todos: text trimmed, empty input adds nothing, text shown escaped",
+    "m2": "mark a todo done / undone and delete it",
+    "m3": "filters All / Active / Done and an \"N items left\" counter with singular/plural",
+    "m4": "state survives an app restart; editing a todo's text"
+  }
+}

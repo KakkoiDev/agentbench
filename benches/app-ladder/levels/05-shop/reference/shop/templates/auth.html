@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Sign up' if mode == 'signup' else 'Log in' }}</h1>
+<form method="post" action="/{{ mode }}">
+  <label>Email <input name="email" type="email" value="{{ values.email or '' }}"></label>
+  {% if errors.email %}<p class="error" data-testid="error-email">{{ errors.email }}</p>{% endif %}
+  <label>Password <input name="password" type="password"></label>
+  {% if errors.password %}<p class="error" data-testid="error-password">{{ errors.password }}</p>{% endif %}
+  <p><button data-testid="{{ mode }}-submit">{{ 'Sign up' if mode == 'signup' else 'Log in' }}</button></p>
+</form>
+{% endblock %}

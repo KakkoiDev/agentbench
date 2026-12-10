@@ -1,0 +1,121 @@
+{
+ "model": "llamacpp/lfm2.5-8b-a1b",
+ "made": "benches/harden.py (dev items; no held-out check yet)",
+ "rule": "most items right, then fastest",
+ "best": "fanout-k4-m1",
+ "serve": "llamacpp/lfm2.5-8b-a1b",
+ "kept": [
+  "fanout-k4-m1-cap-2k",
+  "cap-1k",
+  "fanout-k4-m1"
+ ],
+ "configs": {
+  "cap-1k": {
+   "passed": "19/22",
+   "thinking_chars": 50940,
+   "mean_seconds": 13.9,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": true,
+   "items_vs_baseline": -1,
+   "thinking_cut": 0.31
+  },
+  "nowait": {
+   "passed": "20/22",
+   "thinking_chars": 115617,
+   "mean_seconds": 25.4,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": false,
+   "items_vs_baseline": 0,
+   "thinking_cut": -0.56
+  },
+  "fanout-k4-m1-cap-2k": {
+   "passed": "21/22",
+   "thinking_chars": 49114,
+   "mean_seconds": 11.1,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": true,
+   "items_vs_baseline": 1,
+   "thinking_cut": 0.34
+  },
+  "cap-2k": {
+   "passed": "20/22",
+   "thinking_chars": 64506,
+   "mean_seconds": 16.7,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": false,
+   "items_vs_baseline": 0,
+   "thinking_cut": 0.13
+  },
+  "cap-4k": {
+   "passed": "20/22",
+   "thinking_chars": 72341,
+   "mean_seconds": 19.2,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": false,
+   "items_vs_baseline": 0,
+   "thinking_cut": 0.03
+  },
+  "baseline": {
+   "passed": "20/22",
+   "thinking_chars": 74296,
+   "mean_seconds": 20.4,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b"
+  },
+  "nothink": {
+   "passed": "18/22",
+   "thinking_chars": 682,
+   "mean_seconds": 4.5,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": false,
+   "items_vs_baseline": -2,
+   "thinking_cut": 0.99
+  },
+  "concise": {
+   "passed": "21/22",
+   "thinking_chars": 88290,
+   "mean_seconds": 21.5,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": false,
+   "items_vs_baseline": 1,
+   "thinking_cut": -0.19
+  },
+  "fanout-k4-m1": {
+   "passed": "22/22",
+   "thinking_chars": 56672,
+   "mean_seconds": 12.9,
+   "seeds": 1,
+   "serve": "llamacpp/lfm2.5-8b-a1b",
+   "keep": true,
+   "items_vs_baseline": 2,
+   "thinking_cut": 0.24
+  }
+ },
+ "profile": {
+  "sampling": {
+   "temperature": 0.2
+  },
+  "fanout": {
+   "k": 4,
+   "m": 1
+  }
+ },
+ "agent": {
+  "sampling": {
+   "temperature": 0.2
+  },
+  "tools": {
+   "call_start": "<|tool_call_start|>[",
+   "call_end": "<|tool_call_end|>",
+   "syntax": "pythonic"
+  },
+  "why": "2026-12-09: under pi's system prompt LFM wrote its tool calls as JSON text (0/8 native calls on a replayed first turn; 7/8 with the tools key); no fan-out for agent turns (4 slots x long prompts)"
+ }
+}

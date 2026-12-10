@@ -1,0 +1,10 @@
+Here is the login form.
+
+```ui
+root = Page("Log In", [form])
+form = Form([email, password, remember, login])
+email = Input("Email", "email", "you@example.com")
+password = Input("Password", "password")
+remember = Checkbox("Remember me")
+login = Button("Log In", @ToAssistant("Log me in"))
+```

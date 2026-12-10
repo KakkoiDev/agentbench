@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Orders</h1>
+<table>
+{% for o in orders %}
+<tr data-testid="admin-order" data-number="{{ o.number }}">
+  <td><a href="/orders/{{ o.number }}">{{ o.number }}</a></td><td>{{ o.email }}</td>
+  <td data-testid="order-status">{{ o.status }}</td><td data-testid="order-total">{{ money(o.total) }}</td>
+  <td><form class="inline" method="post" action="/admin/orders/{{ o.number }}/status">
+    <select name="status"><option>shipped</option><option>cancelled</option></select><button>Change</button></form></td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

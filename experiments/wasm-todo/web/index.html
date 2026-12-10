@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Todos (starting)</title></head>
+<body><p id="s">Starting the app in your browser…</p>
+<script>
+// The first visit: install the service worker that runs the Go app (WebAssembly), then load the page through it.
+if (!('serviceWorker' in navigator)) { document.getElementById('s').textContent = 'This browser cannot run the app offline.'; }
+else navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () {
+  if (navigator.serviceWorker.controller) location.reload();
+  else navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); });
+});
+</script></body></html>

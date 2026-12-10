@@ -1,0 +1,12 @@
+{
+  "title": "Legacy: change requests in an existing Node.js library app",
+  "kind": "legacy",
+  "minutes": 240,
+  "milestones": {
+    "m0": "Regression and the project's practices: existing features still work, the project's own suite (node --test) passes and grew, no new dependencies or framework, new routes in src/routes.js",
+    "m1": "SHELF-112: search books by title or author, 10 per page",
+    "m2": "SHELF-118 (bug): a fine is charged on the due date and every late return is charged one day too many",
+    "m3": "SHELF-121: CSV export of overdue loans, exact format",
+    "m4": "SHELF-125: reservations: a book on loan can be reserved; on return it is held 3 days for that member"
+  }
+}

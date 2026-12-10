@@ -1,0 +1,12 @@
+{
+  "title": "Weather app",
+  "kind": "web",
+  "minutes": 120,
+  "milestones": {
+    "m1": "search a city: its current temperature and condition from the weather API",
+    "m2": "5-day forecast with min/max per day",
+    "m3": "°C/°F toggle with exact conversion and rounding",
+    "m4": "errors: unknown city -> \"City not found\", API failure -> \"Weather service unavailable\", no crash",
+    "m5": "caching (same city within 10 minutes: no new API call) and recent searches (last 5, newest first, no duplicates, survive restart)"
+  }
+}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Checkout</h1>
+<table>
+{% for l in lines %}<tr><td>{{ l.name }} × {{ l.quantity }}</td><td>{{ money(l.total_cents) }}</td></tr>{% endfor %}
+<tr><td>Subtotal</td><td data-testid="summary-subtotal">{{ money(t.subtotal) }}</td></tr>
+<tr><td>Discount{% if code %} (<span data-testid="applied-code">{{ code }}</span>){% endif %}</td><td data-testid="summary-discount">{{ money(t.discount) }}</td></tr>
+<tr><td>Shipping</td><td data-testid="summary-shipping">{{ money(t.shipping) }}</td></tr>
+<tr><td>Tax</td><td data-testid="summary-tax">{{ money(t.tax) }}</td></tr>
+<tr><th>Total</th><th data-testid="summary-total">{{ money(t.total) }}</th></tr>
+</table>
+<form method="post" action="/cart/code">
+  <label>Discount code <input name="code" value="{{ values.code or code or '' }}"></label>
+  {% if errors.code %}<p class="error" data-testid="error-code">{{ errors.code }}</p>{% endif %}
+  <button>Apply</button>
+</form>
+<form method="post" action="/checkout">
+  <label>Name <input name="name" value="{{ values.name or '' }}"></label>
+  {% if errors.name %}<p class="error" data-testid="error-name">{{ errors.name }}</p>{% endif %}
+  <label>Email <input name="email" value="{{ values.email or '' }}"></label>
+  {% if errors.email %}<p class="error" data-testid="error-email">{{ errors.email }}</p>{% endif %}
+  <label>Address <textarea name="address">{{ values.address or '' }}</textarea></label>
+  {% if errors.address %}<p class="error" data-testid="error-address">{{ errors.address }}</p>{% endif %}
+  <p><button data-testid="place-order">Place order</button></p>
+</form>
+{% endblock %}

@@ -11,6 +11,9 @@ contenders. Runner: `results/fast_loop.py`.
    `results/smoke-setup.json`): on disk, its window, its server loads, a known answer with thinking off, and 2 GSM8K
    items through pi and agentbox as the benches run them. A model that fails gets no benches until fixed.
 2. **Screen**: all models on a small fixed sample. Clear losers stop here.
+2b. **Agent ladder** (2026-12-10): `benches/ladder.py MODEL`, 1- to 5-minute agent tasks climbed until a rung is not
+   passed, with every failure sorted into harness signals and model quirks (docs/26-recipes.md recipe 5.0). Harness
+   fixes are found and checked here in minutes; the hour-long rounds below only confirm them.
 3. **Harness rounds**: the contenders (one or two) on the first and middle benches; after each round the failures
    are read and the harness (agentbox; mini's harness for the assistant benches) is fixed. Repeat until a round brings
    nothing.

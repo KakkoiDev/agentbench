@@ -1,0 +1,5 @@
+```ui
+root = Page("Profile", [card])
+card = Card("Ada Lovelace", [Image("Portrait of Ada Lovelace", "1:1"), Badge("Mathematician"), Text("Wrote the first published algorithm for a machine."), actions])
+actions = Row([Button("Follow", @ToAssistant("Follow Ada Lovelace")), Button("Wikipedia", @OpenUrl("https://en.wikipedia.org/wiki/Ada_Lovelace"), "outline")])
+```
