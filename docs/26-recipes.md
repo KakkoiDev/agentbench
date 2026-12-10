@@ -194,7 +194,8 @@ row), so a fix cannot be judged on one round. The ladder gives a verdict in minu
 | 1 | one-line fixes with the failing test in sight; one function from a docstring | 60 s | ~2.5 min |
 | 2 | two bugs in a file, a feature from a spec, a short parser, a fix across two files, a tie-break | 120 s | ~6 min |
 | 3 | an LRU cache, a Roman-numeral converter both ways, a grouped report from CSV text, moving a function to a new module, discount rules that interact | 180 s | ~10 min |
-| 4-5 | still to write; `ladder.py` stops at the first rung that does not exist | 4-5 min | |
+| 4 | an expression evaluator from a grammar, room bookings that must not overlap, undo/redo over a document, text justification, all-or-nothing stock transactions | 240 s | ~15 min |
+| 5 | a CSV reader with quoting, a build order with cycle detection, a rounding bug two files below its symptom, a sliding-window rate limiter, a feature across three modules | 300 s | ~20 min |
 
 A rung is passed when **each** of its runs solves at least 4 of 5 (`--need`, `--runs`). Same grading as the agent
 benches: hidden tests decide, visible tests guide.
@@ -219,7 +220,22 @@ regression test in agentbox and a dated line saying which run showed it.
   found on agentic-v2). What is left is the model's: about 20 s of thinking per turn at any thinking level (Ollama
   ignores the level for LFM; off and a 20 s cut did no better), and wrong reasoning (10% off 600 "should be 60").
 
+- Rung 3 (twice): 0-1/5. One harness bug (the cd hint missed a `cd` on its own line of a multi-line command), one lt
+  change (a replace range running past the end of the file is now cut to the last line); the rest is the model: long
+  thinking, timeouts mid-thought, visible pass but hidden fail. Rung 2-3 is LFM's level.
+
+**Inkling 2 Mini NVFP4 on the same harness (2026-12-10, tag l1): 49/50, every rung passed.** 5,5 / 5,5 / 5,5 / 5,4 / 5,5.
+No harness signal on any run; 250-1,900 output tokens on most tasks against LFM's 1,500-17,000. The one miss
+(ladder-4m stock-transactions) was the task's fault: its text contradicted itself and Inkling spent all 240 s (30k
+characters of thinking) reconciling it; the text now has a worked example. A top score says the ladder is too easy for
+the model: go to the agentic benches.
+
 **Traps.**
+- **Validate each new rung and check its task file.** `tasks.py` validation proves each task can be solved and starts
+  broken (ladder-5m's first rounding bug could not happen at 8% tax); `ladder.py` also refuses a rung whose file lacks
+  the helpers agent_bench needs, instead of recording a crash as a failed rung.
+- **A model's long thinking on one task can be the task's fault.** Read the thinking before blaming the model: an
+  instruction that contradicts itself looks like overthinking.
 - **Two runs per rung, at least.** Single runs of the same harness differ by a task or two.
 - **Ollama may ignore the thinking level.** LFM thought as much at low as at high. Compare the thinking characters
   per turn (`long thinking turn` in the report) before believing a level changed anything.
