@@ -4,8 +4,12 @@ quick smoke test that every model goes through to evaluate basic intelligence, m
 a model, one model on the GPU at a time (run it as a queue job). Only a model that beats the current leader here earns
 the slow benches (smoke, screen, full) and our improvement work (docs/model-playbook.md).
 
-What it measures, all through the model's OpenAI-compatible server (Ollama, mlx-vlm, mlx-lm, llama.cpp: any engine in
-benches/local_engines.py, or an Ollama tag):
+Two stages (2026-12-11, owner: "does it work, then quick tests (including, does it handle parallel requests)"):
+  1. works    a few minutes: the model loads, answers "Say OK." and 17*23 right, each within WORKS_LIMIT_S (2 min), then
+              two requests sent at once both come back right. A model that fails stops here, with the reason in the
+              table (Majorana-1 on llama.cpp-mach: 0.5 tok/s prompt reading); none of the slow tests below run.
+  2. quick tests, ~15 minutes, all through the model's OpenAI-compatible server (Ollama, mlx-vlm, mlx-lm, llama.cpp: any
+     engine in benches/local_engines.py, or an Ollama tag):
 
   memory    the server's phys_footprint once loaded (idle) and its peak over the whole check (GB)
   speed     prompt reading at ~4k and ~32k tokens (tok/s, time to the first token with thinking off, fresh prompts so no
@@ -16,8 +20,9 @@ benches/local_engines.py, or an Ollama tag):
             sandbox (no network, writes only in a temp folder), one tool call, one exact-JSON answer, Japanese -> English
             and French; also the tokens and seconds each answer took (a model that thinks 10x longer is 10x slower in use)
   parallel  1, 2 and 4 requests at once (different word problems, thinking off): total writing tok/s, seconds per
-            request, answers right; a level the server cannot take at once (llama.cpp -np, Ollama's parallel setting) or
-            that would leave under 2 GB free is skipped and says why (2026-12-08, owner: "make sure the initial smoke
+            request, answers right; a level above what the server takes at once (llama.cpp -np, Ollama's parallel
+            setting, mlx 1) still runs, marked queued (the extra requests wait their turn: does it serve them all right?);
+            a level that would leave under 2 GB free is skipped and says why (2026-12-08, owner: "make sure the initial smoke
             contains a parallel work test"; parallel requests follow memory)
   agent     one real coding-agent task (agentic-v1 bugfix-inventory, agentbox, thinking high, 10 min cap): solved or not
 
@@ -228,7 +233,8 @@ def window_and_speed(srv):
         try:
             # 2026-12-09: llama.cpp templates (Flint's) ignore effort none: 60 tokens ended inside the thinking, an empty
             # answer (Flint 0/3 on llama.cpp, 3/3 on Ollama; with room it answers at 4k and 32k). Thinking models get room.
-            room = 4000 if srv.kind == 'engine' and (LE.MODELS.get(srv.model) or {}).get('reasoning') else 60
+            # 2026-12-11: LFM2.5 on Ollama answered '' at 60 tokens (0/3; 3/3 on llama.cpp with room): every model gets room
+            room = 4000
             r = srv.stream([{'role': 'user', 'content': prompt}], room, effort='none', timeout=1200)
         except Exception as e:
             res['recall'].append(dict(tokens=tokens, depth=depth, error=str(e)[:200]))
@@ -372,6 +378,74 @@ def smarts(srv):
     return rows
 
 
+# ---------------------------------------------------------------- stage 1: does it work
+
+# 2026-12-11 (owner: "make sure our way of checking models: does it work, then quick tests (including, does it handle
+# parallel requests)"). Majorana-1 on the llama.cpp-mach fork loaded fine but read prompts at 0.5 tok/s; the old check went
+# straight into 32k-token prompts and would have spent hours before failing. A few minutes answer "does it work" first.
+WORKS_LIMIT_S = 120   # seconds each answer may take (wall clock); a model slower than this is not usable for our work
+WORKS_ITEMS = [   # (question, check, what a wrong answer means)
+    ('Say OK.', lambda a: bool(a.strip()), 'no answer'),
+    ('What is 17*23? Answer with the number only.', lambda a: last_number(a) == '391', 'wrong answer'),
+]
+
+
+def works(srv):
+    """Stage 1: the model answers two short questions right, each within WORKS_LIMIT_S, then two requests sent at once
+    both come back right. Thinking models get room to finish thinking (some templates ignore effort none)."""
+    # room to finish: a model may think or show working first (LFM2.5 on Ollama: 200 tokens cut its working); the time
+    # limit bounds the cost
+    room = 4000
+    out = dict(ok=False, items=[], limit_s=WORKS_LIMIT_S)
+
+    def ask(q):
+        t = time.time()
+        try:
+            r = srv.stream([{'role': 'user', 'content': q}], room, effort='none', timeout=WORKS_LIMIT_S)
+        except Exception as e:
+            secs = round(time.time() - t, 1)
+            return dict(q=q, ok=False, seconds=secs, why=('too slow: ' if secs >= WORKS_LIMIT_S * 0.95 or 'timed out' in str(e) else '') + str(e)[:160])
+        secs = round(time.time() - t, 1)
+        if secs > WORKS_LIMIT_S:
+            return dict(q=q, ok=False, seconds=secs, why=f'too slow: {secs} s (limit {WORKS_LIMIT_S} s)')
+        a = (r['content'] or '').strip()
+        return dict(q=q, seconds=secs, tokens=r.get('completion_tokens'), full=a, answer=a[-80:], ok=True,
+                    tok_s=round((r.get('completion_tokens') or 0) / max(secs, 0.01), 1))
+
+    for q, good, wrong in WORKS_ITEMS:
+        x = ask(q)
+        if x['ok'] and not good(x.pop('full')):
+            x.update(ok=False, why=f"{'no answer' if not x['answer'] else wrong}: {x['answer']!r}")
+        out['items'].append(x)
+        print(srv.model, 'works', x, flush=True)
+        if not x['ok']:
+            out['why'] = f"{q!r}: {x['why']}"
+            return out
+    # two requests at once: a server that errors, hangs or mixes answers up when work overlaps fails here
+    (q1, a1), (q2, a2) = PARALLEL_ITEMS[:2]
+    res = [None, None]
+    t = time.time()
+    ts = [threading.Thread(target=lambda i, q: res.__setitem__(i, ask(q + ' Show brief working, then end with "Answer: <number>".')), args=(i, q))
+          for i, q in enumerate((q1, q2))]
+    for th in ts:
+        th.start()
+    for th in ts:
+        th.join()
+    # complete answers, not right ones: whether the server works is asked here, how smart the model is in the quick tests
+    # (LFM2.5 got one of these wrong at its own sampling)
+    fulls = [r.pop('full', '') for r in res]
+    bad = [r.get('why') or f"incomplete answer: {r.get('answer')!r}" for r, f in zip(res, fulls)
+           if not r['ok'] or not re.search(r'answer:\s*\S*\d', f, re.I)]
+    out['together'] = dict(ok=not bad, seconds=round(time.time() - t, 1), answers=[r.get('answer') for r in res],
+                           right=sum(last_number(f) == a for f, a in zip(fulls, (a1, a2))))
+    print(srv.model, 'works together', out['together'], flush=True)
+    if bad:
+        out['why'] = 'two requests at once: ' + '; '.join(bad)
+        return out
+    out['ok'] = True
+    return out
+
+
 # ---------------------------------------------------------------- parallel work
 
 PARALLEL_ITEMS = [   # (question, answer): different questions, so no request is served from another's cache
@@ -398,9 +472,6 @@ def parallel(srv, levels=(1, 2, 4)):
     out, cap = [], max_parallel(srv)
     for n in levels:
         free = bench_env.memory()['free_gb']
-        if n > cap:
-            out.append(dict(n=n, skipped=f'the server takes {cap} at once'))
-            continue
         if free < FREE_FLOOR_GB:
             out.append(dict(n=n, skipped=f'{free} GB free (floor {FREE_FLOOR_GB})'))
             continue
@@ -422,7 +493,9 @@ def parallel(srv, levels=(1, 2, 4)):
         done = [r for r in res if 'error' not in r]
         toks = sum(r.get('completion_tokens') or 0 for r in done)
         right = sum(last_number(r['content']) == a for r, (_, a) in zip(res, items) if 'error' not in r)
-        out.append(dict(n=n, wall_s=round(wall, 1), tok_s=round(toks / max(wall, 0.1), 1), tokens=toks, right=right,
+        # above the server's slots the extra requests wait their turn: still run (owner 2026-12-11: does it handle
+        # parallel requests), marked queued so the tok/s is read as one-at-a-time work
+        out.append(dict(n=n, **({'queued': True, 'slots': cap} if n > cap else {}), wall_s=round(wall, 1), tok_s=round(toks / max(wall, 0.1), 1), tokens=toks, right=right,
                         errors=n - len(done), latency_s=sorted(r['total'] for r in done), free_gb_before=free))
         print(srv.model, 'parallel', out[-1], flush=True)
     base = next((x['tok_s'] for x in out if x['n'] == 1 and 'tok_s' in x), None)
@@ -492,6 +565,9 @@ def check(model):
                 if e.code != 503 or attempt == 59:
                     raise
                 time.sleep(10)
+        res['works'] = works(srv)
+        if not res['works']['ok']:
+            raise RuntimeError(f"does not work: {res['works']['why']}")
         time.sleep(2)
         pid = srv.pid()
         res['idle_gb'] = memory_gb(pid) if pid else None
@@ -585,7 +661,7 @@ def par(r):
     p = r.get('parallel')
     if not p:
         return '-'
-    return ' / '.join(str(x['tok_s']) if 'tok_s' in x else 'skip' for x in p) + f" ({(r.get('score') or {}).get('parallel_right', '')} right)"
+    return ' / '.join(f"{x['tok_s']}{' q' if x.get('queued') else ''}" if 'tok_s' in x else 'skip' for x in p) + f" ({(r.get('score') or {}).get('parallel_right', '')} right)"
 
 
 def report():
@@ -593,13 +669,16 @@ def report():
     rows.sort(key=lambda r: (-(r['score']['smarts'] + 2 * r['score']['agent'] + r['score']['recall']), -(r.get('decode_tok_s') or 0)))
     lines = ['# Quick check: every new model, ~15 minutes (benches/quick_check.py)', '',
              'Smarts: 12 auto-graded questions (math 3, logic 2, code run against tests 3, tool call, exact JSON, Japanese, French). '
-             'Recall: a fact found in ~4k / ~32k / ~32k tokens. Parallel: total writing tok/s with 1, 2, 4 requests at once. Agent: agentic-v1 bugfix-inventory, 10 min. '
+             'Works: stage 1, two short answers within 2 min each and two requests at once (- = checked before the gate existed). '
+             'Recall: a fact found in ~4k / ~32k / ~32k tokens. Parallel: total writing tok/s with 1, 2, 4 requests at once (q = queued: above the server\'s slots). Agent: agentic-v1 bugfix-inventory, 10 min. '
              'Memory: the server process, GB. Generated: do not edit.', '',
-             '| Model | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Parallel tok/s (1/2/4) | Median answer s | Answer tokens | Checked |',
-             '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
+             '| Model | Works | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Parallel tok/s (1/2/4) | Median answer s | Answer tokens | Checked |',
+             '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for r in rows:
         sc, pf = r['score'], r.get('prefill') or {}
-        lines.append(f"| {r['model']} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
+        w = r.get('works')
+        works_cell = '-' if w is None else 'yes' if w['ok'] else 'no: ' + w.get('why', '')[:60].replace('|', '/')
+        lines.append(f"| {r['model']} | {works_cell} | {sc['smarts']}/{sc['of']} | {sc['recall']}/3 | {'yes' if sc['agent'] else 'no'} | {r.get('idle_gb')} | {r.get('peak_gb')} | "
                      f"{(pf.get('4k') or {}).get('tok_s', '-')} | {(pf.get('32k') or {}).get('tok_s', '-')} | "
                      f"{(r.get('long') or {}).get('tok_s', '-')}{'' if (r.get('long') or {}).get('ok', True) else ' (recall missed)'} | {r.get('decode_tok_s', '-')} | {par(r)} | "
                      f"{sc.get('median_answer_s')} | {sc.get('mean_answer_tokens')} | {r['when']} |")

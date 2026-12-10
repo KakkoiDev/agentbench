@@ -54,7 +54,12 @@ One change at a time, on the same items, and a held-out check before anything is
 .venv/bin/python benches/quick_check.py MODEL --parallel-only   # only the parallel-work test, on an older check
 ```
 
-What it measures in ~6-15 minutes (results: `results/quick-check/<model>.json`, table in its README):
+The whole check, stage by stage, with how to read each failure: [checking-a-model.md](checking-a-model.md).
+
+**Stage 1, does it work** (1-6 min): "Say OK." and 17*23 right, each within 2 minutes, then two requests at once both
+right. A model that fails stops here, with the reason in the table's Works column (Majorana-1: too slow).
+
+**Stage 2, the quick tests**, ~15 minutes (results: `results/quick-check/<model>.json`, table in its README):
 
 | Part | What | Example (LFM2.5-8B-A1B, t0.2) |
 |---|---|---|
@@ -71,7 +76,9 @@ Read it with care (all found the hard way):
 - **A thinking model needs room in short-answer tests.** The recall test gave 60 tokens; llama.cpp templates (Flint)
   ignore `reasoning_effort: none`, the thinking ate the 60 tokens, the answer was empty: Flint 0/3 on llama.cpp vs 3/3 on
   Ollama. Fixed 2026-12-09 (4000 tokens for thinking engine models).
-- **The parallel test skips levels** the server cannot take (`-np`) or that leave under 2 GB free, and says so.
+- **The parallel test runs every level**: above what the server takes at once (`-np`, Ollama's setting) the requests
+  queue and the table marks the level `q`; only a level that would leave under 2 GB free is skipped (since 2026-12-11;
+  before, levels above the server's slots were skipped).
 - **The agent part is one 10-minute task and says only solved or not.** For the model's quirks run the ladder's first
   rung too (`benches/ladder.py MODEL --to=1`, recipe 5.0): five 1-minute tasks, ~5 minutes, with a report of what went
   wrong and whose fault it is.

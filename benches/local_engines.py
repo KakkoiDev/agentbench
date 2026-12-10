@@ -63,7 +63,8 @@ ENGINES = {   # engine -> port, the command that serves one model, and its envir
     # without curl). 2026-12-07 (owner: apply the DFlash2 drafter technique to Inkling 2): PR #33073 (merged 2026-11-26) runs
     # incoai/Inkling-2-Mini-DFlash2 as --spec-type draft-dflash2; also has n-gram (prompt-lookup) drafting, which mlx-vlm lacks.
     # Serves the same GGUF files Ollama has (models/gguf/ links into ~/models/ollama/blobs). benches/general/dflash2_check.py
-    'llamacpp': dict(port=8099, cmd=lambda m: [str(Path.home() / 'Code/llama.cpp-dflash2/src/build/bin/llama-server'), '-m', m['path'],
+    # bin: a model that needs another build (Majorana-1: Syzygy's llama.cpp-mach fork, ~/Code/llama.cpp-mach, Metal, no curl)
+    'llamacpp': dict(port=8099, cmd=lambda m: [m.get('bin') or str(Path.home() / 'Code/llama.cpp-dflash2/src/build/bin/llama-server'), '-m', m['path'],
                                                '-c', str(m.get('ctx', 131072)), '-ngl', '99', '-fa', 'on', '--jinja', '-np', '1',
                                                '--host', '127.0.0.1', '--port', '8099'] + m.get('args', [])),
     'ds4': dict(port=8095, cwd=E / 'ds4', cmd=lambda m: [str(E / 'ds4/ds4-server'), '-m', m['path'], '--ssd-streaming', '--ctx', str(m.get('ctx', 16384)),
@@ -195,6 +196,10 @@ MODELS = {
     # the same weights at 4.1 GB (mradermacher's imatrix IQ3_M, from the balanced safetensors): decoding one request reads
     # every weight, and the M6 does ~146 GB/s, so a smaller file writes faster (owner 2026-12-08: "27 tok/s only? i hoped for 60")
     'llamacpp/twil-8b-iq3m': dict(path=str(M / 'gguf/twil-8b-i1-iq3_m.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
+    # Majorana-1 (2026-12-11, owner: "download now, smoke it"): Inkling-2-Mini at 1.716 bits/weight, 5.71 GB, runs only on
+    # SyzygyResearch/llama.cpp-mach (78a537e, Metal: 7 of its 12 ops on the GPU, the rest on the CPU). Sample at 1.0 (its README).
+    'llamacpp/majorana-1': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
+                                bin=str(Path.home() / 'Code/llama.cpp-mach/build/bin/llama-server'), args=['--temp', '1.0']),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
