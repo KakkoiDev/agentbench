@@ -387,7 +387,7 @@ TASKS['stock-transactions'] = dict(
     instruction="""stock.py has a Stock class. Add `apply(changes)`: changes is a list of (sku, delta) pairs applied as one transaction:
 - If any change would make a quantity negative, or names an unknown sku with a negative delta, nothing is applied and ValueError is raised (the message names the first bad sku).
 - A positive delta for an unknown sku adds it.
-- Several changes to the same sku count together ("a": -3 then "a": +1 needs only 2 in stock at the end, but the running total must never go below 0 at any step).
+- Changes are applied in order, and a sku's running total must never go below 0 at any step: with 3 "a" in stock, ("a", -3) then ("a", 1) is fine (ends at 1), but ("a", -4) then ("a", 5) is refused.
 - On success, `history` gets one entry: the list of changes as given. Return the new quantities of the skus touched, as a dict.
 Make `python3 -m unittest` pass.""",
     files={
