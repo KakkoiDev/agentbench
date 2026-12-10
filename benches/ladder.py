@@ -4,7 +4,7 @@
 make 2 min test, all the way to 5 min tasks"; then "i want to have this kind of model hardening for every new models to
 detect harness issues and model quirks quickly. add this to the smoke and hardening protocol").
 
-    .venv/bin/python benches/ladder.py MODEL [--runs=2] [--need=4] [--from=1] [--to=5] [--thinking=high]
+    .venv/bin/python benches/ladder.py MODEL [--limit=SECONDS (per task; default the rung's minutes)] [--runs=2] [--need=4] [--from=1] [--to=5] [--thinking=high]
                                              [--agentbox=PATH] [--tag=NAME] [--dry-run]
     .venv/bin/python benches/ladder.py --report RUN_DIR [RUN_DIR...]   # read runs already made, no model call
     queue: .venv/bin/python results/bench_queue.py add script "benches/ladder.py MODEL"
@@ -252,7 +252,7 @@ def main():
         dirs = []
         for k in range(1, runs + 1):
             name = f'{slug(model)}-{tag}-{k}'
-            cmd = [PY, 'benches/engine_agent.py', model, bench, name, *extra, '--timeout', str(n * 60)] + (['--dry-run'] if dry else [])
+            cmd = [PY, 'benches/engine_agent.py', model, bench, name, *extra, '--timeout', str(int(opt('limit', '0')) or n * 60)] + (['--dry-run'] if dry else [])
             print(f'ladder: {bench} run {k}/{runs}', flush=True)
             rc = subprocess.run(cmd, cwd=ROOT).returncode
             if dry:
