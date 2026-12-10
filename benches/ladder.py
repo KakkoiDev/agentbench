@@ -22,7 +22,7 @@ After each run the transcripts are read and every task gets its signals, in two 
 Results: results/ladder-Nm-<model>-<tag>-<run>/ (as any agent bench) and results/ladder/<model>.json (rungs, scores,
 signal counts with an example each).
 """
-import json, re, subprocess, sys, time
+import importlib.util, json, re, subprocess, sys, time
 from collections import Counter
 from pathlib import Path
 
@@ -200,6 +200,23 @@ def slug(model):
     return model.replace('/', '-').replace(':', '-')
 
 
+def rung_problem(bench):
+    """Why benches/<bench>/tasks.py cannot run, or ''. agent_bench needs TASKS and the write_files, run_hidden and
+    run_visible helpers (ladder-5m first shipped without them and the rung was recorded as failed)."""
+    spec = importlib.util.spec_from_file_location(f'{bench}_check', ROOT / 'benches' / bench / 'tasks.py')
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception as e:
+        return f'{type(e).__name__}: {e}'
+    missing = [n for n in ('TASKS', 'write_files', 'run_hidden', 'run_visible') if not hasattr(mod, n)]
+    if missing:
+        return 'missing ' + ', '.join(missing)
+    if len(mod.TASKS) != TASKS_PER_RUNG:
+        return f'{len(mod.TASKS)} tasks, want {TASKS_PER_RUNG}'
+    return ''
+
+
 def main():
     argv = sys.argv[1:]
     if argv[:1] == ['--report']:
@@ -218,11 +235,19 @@ def main():
         extra += ['--agentbox', opt('agentbox', '')]
     dry = '--dry-run' in argv
     summary = dict(model=model, tag=tag, need=f'{need}/{TASKS_PER_RUNG} in each of {runs} runs', rungs=[])
+    prior = OUT / f'{slug(model)}.json'
+    if lo > 1 and prior.exists():   # --from=N climbs on from the rungs already recorded below N
+        summary['rungs'] = [r for r in json.loads(prior.read_text()).get('rungs', []) if r['minutes'] < lo]
     for n in range(lo, hi + 1):
         bench = f'ladder-{n}m'
         if not (ROOT / 'benches' / bench / 'tasks.py').exists():
             print(f'{bench}: no such rung yet (benches/{bench}/tasks.py), stopping', flush=True)
             summary['stopped'] = f'{bench} does not exist'
+            break
+        bad = rung_problem(bench)
+        if bad:
+            print(f'{bench}: broken task file, not run: {bad}', flush=True)
+            summary['stopped'] = f'{bench} broken: {bad}'
             break
         dirs = []
         for k in range(1, runs + 1):
@@ -249,7 +274,10 @@ def main():
             break
     if not dry:
         OUT.mkdir(parents=True, exist_ok=True)
-        top = summary['rungs'] and max((r['minutes'] for r in summary['rungs'] if r['passed']), default=0)
+        passed = {r['minutes'] for r in summary['rungs'] if r['passed']}
+        top = 0
+        while top + 1 in passed:   # the highest rung with every rung below it passed too
+            top += 1
         summary['highest_passed_minutes'] = top
         (OUT / f'{slug(model)}.json').write_text(json.dumps(summary, indent=1))
         print(f'highest rung passed: {top} min -> results/ladder/{slug(model)}.json', flush=True)

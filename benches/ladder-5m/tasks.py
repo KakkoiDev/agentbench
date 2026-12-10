@@ -11,6 +11,7 @@ from pathlib import Path
 _l3 = importlib.util.spec_from_file_location('ladder_3m_tasks', Path(__file__).resolve().parents[1] / 'ladder-3m' / 'tasks.py')
 L3 = importlib.util.module_from_spec(_l3)
 _l3.loader.exec_module(L3)
+write_files, run_hidden, run_visible = L3.write_files, L3.run_hidden, L3.run_visible
 
 LIMIT = 300
 TASKS = {}
