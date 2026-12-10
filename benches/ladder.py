@@ -135,7 +135,8 @@ def diagnose(run_task):
             if "cd'd to" in t and 'outside the task folder' in t:
                 add('model', 'cd outside the task folder', t[-160:])
             own = m.get('toolName') in ('bash', 'run_tests')   # their output is the model's code failing (a test, an import)
-            if m.get('isError') and (not own or re.search(r'Operation not permitted|\[stay-inside\]|did not finish in \d+ s', t)):
+            moved_out = "cd'd to" in t and 'outside the task folder' in t   # the sandbox was right: the model left the folder
+            if m.get('isError') and not moved_out and (not own or re.search(r'Operation not permitted|\[stay-inside\]|did not finish in \d+ s', t)):
                 # only the harness's tools, the sandbox and a hung test run say something about the harness
                 for pat, box, label in TOOL_ERRORS:
                     if own and box == 'harness' and label not in ('blocked by the sandbox', 'test run hung or too slow (stopped)'):
