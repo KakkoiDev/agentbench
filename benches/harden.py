@@ -2,11 +2,14 @@
 """Smoke and quick hardening for one model (2026-12-08, owner: "make sure all our models are smoked and go through
 hardening for quick estimation"; docs/25-think-less-training-bench.md).
 
-    .venv/bin/python benches/harden.py MODEL [--seeds=N] [--only=config,config] [--dry-run]
+    .venv/bin/python benches/harden.py MODEL [--seeds=N] [--only=config,config] [--no-ladder] [--dry-run]
     queue: .venv/bin/python results/bench_queue.py add script "benches/harden.py MODEL"
 
 1. Smoke: benches/quick_check.py, the full check if the model has none, only the parallel-work test if its check is
    from before that test existed.
+1b. The agent ladder: benches/ladder.py (1- to 5-minute agent tasks, climbed until a rung is not passed; harness
+   signals and model quirks per failure in results/ladder/<model>.json). Skipped with --no-ladder or when the model has
+   a ladder summary already.
 2. Quick hardening: think-less-v1 dev items (1 seed, or the seeds of an existing baseline) with each technique the
    model's engine allows, one config at a time; a config already run is not run again:
      every engine   baseline, concise (a short-reasoning rule in the system prompt)
@@ -151,6 +154,14 @@ def main():
         if rc:
             print(f'smoke failed (exit {rc})', flush=True)
             return rc if rc == 3 else 1
+    # The agent ladder (2026-12-10, owner: "i want to have this kind of model hardening for every new models to detect
+    # harness issues and model quirks quickly"): 1- to 5-minute agent tasks, climbed until a rung is not passed; its
+    # report sorts every failure into harness signals and model quirks (benches/ladder.py, docs/26-recipes.md 5.0).
+    if not dry and '--no-ladder' not in sys.argv and not (ROOT / 'results/ladder' / f'{slug(model)}.json').exists():
+        print(f'ladder: {model}', flush=True)
+        rc = subprocess.run([PY, 'benches/ladder.py', model], cwd=ROOT).returncode
+        if rc:
+            print(f'ladder failed (exit {rc}); hardening goes on', flush=True)
     have = TL.OUT / slug(model) / 'baseline.json'
     seeds = json.loads(have.read_text())['seeds'] if have.exists() and not dry else 1
     for a in sys.argv[1:]:

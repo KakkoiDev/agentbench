@@ -31,8 +31,13 @@ One change at a time, on the same items, and a held-out check before anything is
 - [ ] **Card sampling as the server default** when the client sends none (pi sends none): llama.cpp `--temp 0.2` etc.
       in `args`, or a variant entry (`lfm2.5-8b-a1b-t02`). Otherwise llama.cpp samples at its own 0.8.
 - [ ] **Smoke:** `benches/quick_check.py MODEL` (recipe 2). Gate: smarts + agent at least the leader's, fits in memory.
-- [ ] **Harden:** `benches/harden.py MODEL` (recipe 3.8): every thinking technique the engine allows, then the speed
-      stage, then `profiles/<model>.json` with the most accurate, fastest config.
+- [ ] **Agent ladder, rung 1:** `benches/ladder.py MODEL --to=1` (recipe 5.0, ~5 minutes). The fastest way to see the
+      model's quirks and the harness's gaps: every failure is sorted into harness signals and model quirks. Fix the
+      harness signals before anything else; a model that cannot pass rung 1 (one-line fixes) cannot do agent work.
+- [ ] **Harden:** `benches/harden.py MODEL` (recipe 3.8): the full agent ladder (recipe 5.0), every thinking technique
+      the engine allows, then the speed stage, then `profiles/<model>.json` with the most accurate, fastest config.
+- [ ] **Climb the ladder** after each harness change: fix what the report puts in the harness box, run the rung again,
+      move up a rung only when it is passed (recipe 5.0). Only then spend hours on agentic v1-v4.
 - [ ] **Held-out check** of the chosen config against the baseline (recipe 3.9). Not done = not proven.
 - [ ] **Agent benches:** `benches/engine_agent.py` on agentic v1-v4 (recipe 5.1). A model can win the reasoning set and
       fail every agent task (LFM: 22/22 tuned on reasoning, 0/20 agent tasks).
@@ -67,6 +72,9 @@ Read it with care (all found the hard way):
   ignore `reasoning_effort: none`, the thinking ate the 60 tokens, the answer was empty: Flint 0/3 on llama.cpp vs 3/3 on
   Ollama. Fixed 2026-12-09 (4000 tokens for thinking engine models).
 - **The parallel test skips levels** the server cannot take (`-np`) or that leave under 2 GB free, and says so.
+- **The agent part is one 10-minute task and says only solved or not.** For the model's quirks run the ladder's first
+  rung too (`benches/ladder.py MODEL --to=1`, recipe 5.0): five 1-minute tasks, ~5 minutes, with a report of what went
+  wrong and whose fault it is.
 
 ---
 
@@ -164,6 +172,60 @@ A variant that loses an item is not used.
 ---
 
 ## 5. Diagnosing agent failures
+
+### 5.0 The agent ladder: minutes per loop instead of hours
+
+Owner, 2026-12-10: "the loops are too long, we need to have faster iterations. make 1 minute tests, see if it works, fix
+issues and iterate. when 1 min is ok, make 2 min test, all the way to 5 min tasks", then "i want to have this kind of
+model hardening for every new models to detect harness issues and model quirks quickly".
+
+A round of agentic v1-v4 takes 2-4 hours and moves by 0-3 tasks between runs of the same harness (LFM: 0, 3, 0 in a
+row), so a fix cannot be judged on one round. The ladder gives a verdict in minutes:
+
+```sh
+.venv/bin/python benches/ladder.py MODEL                    # climb rungs 1..5 (2 runs each), stop at the first not passed
+.venv/bin/python benches/ladder.py MODEL --to=1             # the smoke: rung 1 only, ~5 minutes
+.venv/bin/python benches/ladder.py MODEL --from=2 --to=2 --agentbox ~/Code/agentbox-main/bin/agentbox.mjs   # one rung, a harness checkout
+.venv/bin/python benches/ladder.py --report results/ladder-2m-*-0910-*   # read runs already made (no model call)
+```
+
+| Rung | Tasks (5 each, `benches/ladder-Nm/tasks.py`) | Limit | A run takes |
+|---|---|---|---|
+| 1 | one-line fixes with the failing test in sight; one function from a docstring | 60 s | ~2.5 min |
+| 2 | two bugs in a file, a feature from a spec, a short parser, a fix across two files, a tie-break | 120 s | ~6 min |
+| 3-5 | written when rung 2 is passed (owner's plan); `ladder.py` stops at the first rung that does not exist | 3-5 min | |
+
+A rung is passed when **each** of its runs solves at least 4 of 5 (`--need`, `--runs`). Same grading as the agent
+benches: hidden tests decide, visible tests guide.
+
+**Reading the report.** Every task's transcript is read and its signals sorted in two boxes (counts, an example each;
+also in `results/ladder/<model>.json`):
+
+| Box | Signals | What to do |
+|---|---|---|
+| harness | wrong path, made-up tool name, bad tool arguments, a test run that hung, blocked by the sandbox, engine error, timed out inside a tool | fix in agentbox (keep-going, small-tools/lt, the sandbox), test-first, then run the rung again |
+| model | calls written as text or JSON, calls left in the thinking, ended on JSON, ended without a passing test run, long thinking turns, timed out while thinking or writing a JSON plan, edits that change nothing, cd outside the task folder, visible pass but hidden fail | a quirk: work around it in the model's profile when a rule can (keep-going's LFM rules came from these), otherwise record it as the model's limit |
+
+Then one change at a time, the same rung twice, and up a rung when it is passed. Every rule found this way gets a
+regression test in agentbox and a dated line saying which run showed it.
+
+**What it found on LFM2.5-8B-A1B (2026-12-10, one afternoon instead of a week):**
+- Rung 1, run 1: 4/5. write-greet: the reply was a JSON plan that never closed (22,675 characters in 60 s). keep-going
+  now stops such a reply and asks again. Runs 2 and 3: 5/5 and 5/5.
+- Rung 2: 2-3/5 over 8 runs. Found and fixed: lt's syntax check missed `return` outside a function (ast.parse; now
+  compile()); old lines left below an edit went unseen (a short file is now shown whole after an edit); edits that
+  change nothing (now an error saying so); run_tests had no time limit (a deadlocked test held it 601 s; now 120 s,
+  found on agentic-v2). What is left is the model's: about 20 s of thinking per turn at any thinking level (Ollama
+  ignores the level for LFM; off and a 20 s cut did no better), and wrong reasoning (10% off 600 "should be 60").
+
+**Traps.**
+- **Two runs per rung, at least.** Single runs of the same harness differ by a task or two.
+- **Ollama may ignore the thinking level.** LFM thought as much at low as at high. Compare the thinking characters
+  per turn (`long thinking turn` in the report) before believing a level changed anything.
+- **A timeout is not a harness signal by itself.** The report says what the run was doing when it was stopped: inside
+  a tool (harness), thinking or writing a JSON plan (model).
+- **Short rungs need a free machine.** Run them through the queue or with the queue stopped; a rung is minutes, so a
+  model loading for another job doubles it.
 
 ### 5.1 Run the agent benches on an engine model
 ```sh
