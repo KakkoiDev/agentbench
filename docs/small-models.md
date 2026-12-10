@@ -98,4 +98,36 @@ What the 1-minute rounds taught:
 - The method costs turns: 7-16 tool calls where the bare model used 3. On 1-minute tasks that cost is the whole
   difference; whether it pays on longer tasks is what the next rounds measure.
 
-Next: every run 5/5 on rung 1 (5 minutes a task) before rung 2.
+### Round 2: 5 minutes a task
+
+| Version | Rung 1 | What went wrong → next change |
+|---|---|---|
+| Card in every call (cards14) | 4/5, 5/5 | a repeated plan with `done: 0` got the whole notebook back; broken JSON taken as the answer → fixed |
+| Card in every call (cards15) | 5/5, (run 2 never started) | the bench's sandbox profile outgrew macOS's 64 KB limit (4,465 test folders in /tmp) → bench and tests fixed |
+| One `step` tool, the other tools hidden (step1) | 5/5, 4/5 | only 8 of 46 calls used step; 71 calls to made-up tool names (read, ls, find) once the real ones were hidden |
+| `step`, tools visible, harness checks every call (step2) | 4/5, 5/5 | still 25 made-up names: pi registers its own ls/read even when off, and the prompt listed them; write-greet deleted the docstring holding the requirement |
+| Only active tools; flat JSON step; edits show removed lines; a todo of actions sent back (step3) | 5/5, 4/5 | fix-vowels passed the tests, kept editing, broke the file; the REMOVED warning flagged corrected code lines and LFM reverted them |
+| REMOVED only for docstrings/comments; "tests pass: finish"; a regression shows the passing version (step4) | 4/5, 4/5 | `{"step": {...}}` JSON not converted; args written as `key: value` text; write-greet misread the docstring |
+| `key: value` args read; nested step JSON; **docstrings pinned as SPEC**, checked when tests pass (step5) | **5/5, 5/5** | rung 1 passed; 6-31 calls a task, no timeouts |
+
+The `step` idea (owner, 2026-12-11: "cant we just give a card filling tool and let the harness fill the card?"): the
+model writes only the thinking half of the card (hypothesis, expect); the harness writes the factual half: what the
+result showed, and for a test run whether it matched the expectation (MATCH / SURPRISE), as a fact in the notebook.
+
+Lesson from step1: **never hide a small model's tools.** It does not fall back to the one tool it can see; it guesses the
+names it knows from training. The harness now fills the card whatever tool the model calls.
+
+What made rung 1 reliable, in the harness, not the model:
+- **Accept the model's own shapes.** LFM writes a step as a call, as flat JSON, as `{"step": ...}`, with args as JSON
+  text or `key: value` lines. Each shape the harness refuses is a wasted turn; each it reads is a step done.
+- **The harness writes the facts.** Test results are summarised and checked against the stated expectation (MATCH /
+  SURPRISE); the notebook keeps them. The model never has to restate what it learned.
+- **The harness pins the spec.** Docstrings the model reads go into the notebook as SPEC lines, and passing tests are
+  not "done" until the code is checked against them. A small model's todo list is a list of actions, not requirements;
+  the spec has to come from the files.
+- **Say when it is finished.** Once the tests pass, the notebook says so and asks for the summary; if a later edit
+  breaks them, the passing version is shown so it is restored, not rewritten from memory.
+- **Never hide tools; never flag a corrected line as lost.** Both made LFM undo good work.
+
+Next: rung 2 (2-minute tasks) with the same method and no time pressure (10 minutes a task), 5/5 in both runs before
+rung 3.
