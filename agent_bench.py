@@ -178,6 +178,35 @@ def diff(task, workspace):
     return ''.join(out)
 
 
+def _tmp_shape(name):
+    """A /tmp name's shape as a sandbox regex body: a random suffix (`-x7Kq2a`: 6+ letters and digits, or 5 with a digit) and
+    each run of digits become patterns; the rest is matched exactly."""
+    m = re.match(r'^(.*?[-_.])([A-Za-z0-9]{5,})$', name)
+    head, tail = (m.group(1), m.group(2)) if m and (len(m.group(2)) >= 6 or re.search(r'[0-9]', m.group(2))) else (name, None)
+    lit = lambda t: ''.join(c if c.isalnum() or c in '-_/ ' else f'[{c}]' if c not in '"\\^]' else '.' for c in t)
+    body = re.sub(r'[0-9]+', lambda _: '\x00', head)
+    body = '[0-9]+'.join(lit(part) for part in body.split('\x00'))
+    return body + ('[A-Za-z0-9]+' if tail else '')
+
+
+def tmp_deny_rules(names):
+    """The sandbox rules that close what was in /tmp when a run started. One rule per name made the profile too big for
+    sandbox-exec (2026-12-11: 4,465 entries, "data object length 66119 exceeds maximum (65535)"); names of one shape
+    (agentbox-build-<random>, ...) share one regex rule, and a name alone of its shape keeps its exact rule."""
+    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    groups = {}
+    for n in sorted(names):
+        groups.setdefault(_tmp_shape(n), []).append(n)
+    rules = []
+    for shape, members in sorted(groups.items()):
+        if len(members) >= 2:
+            rules.append(f'(deny file-read* file-write* (regex #"^/private/tmp/{shape}(/|$)"))')
+        else:
+            n = members[0]
+            rules.append(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))')
+    return '\n'.join(rules)
+
+
 def run_sandbox(home, model, key, base=None):
     """The task's sandbox profile with network narrowed to the model's own server (2026-11-25: DeepSeek's agentic-v5 rerun,
     allowed every localhost port, asked the local Ollama to recall an exercise's tests; a local model could as well have
@@ -200,9 +229,7 @@ def run_sandbox(home, model, key, base=None):
     # its task folder afterwards (tmp_sweep).
     tmp = run_tmp(key)
     TMP_BEFORE[key] = (time.time(), set(os.listdir('/private/tmp')))
-    q = lambda n: '"' + n.replace('\\', '\\\\').replace('"', '\\"') + '"'
-    closed = '\n'.join(f'(deny file-read* file-write* (literal {q("/private/tmp/" + n)}) (subpath {q("/private/tmp/" + n)}))'
-                       for n in sorted(TMP_BEFORE[key][1]))
+    closed = tmp_deny_rules(TMP_BEFORE[key][1])
     text += f'''
 (deny file-read* file-write* (subpath "/private/var/folders"))
 (allow file-read-metadata (literal "/private/var/folders"))
