@@ -129,5 +129,24 @@ What made rung 1 reliable, in the harness, not the model:
   breaks them, the passing version is shown so it is restored, not rewritten from memory.
 - **Never hide tools; never flag a corrected line as lost.** Both made LFM undo good work.
 
-Next: rung 2 (2-minute tasks) with the same method and no time pressure (10 minutes a task), 5/5 in both runs before
-rung 3.
+### Round 3: rung 2 (2-minute tasks, 10 minutes each)
+
+| Version | Rung 2 | What went wrong → next change |
+|---|---|---|
+| step5 (passed rung 1) | 3/5, 3/5 | slug-two-files: 12 rewrites broke the docstring's quoting; 14 replace_lines without start; no test run in 60 calls |
+| missing start found; edits that break a compiling file refused; tests run after each edit (step6) | 2/5, 3/5 | sending a todo of actions back looped: 51 refusals, 158 plan calls |
+| plan accepts any todo, goals of any type (step7) | 2/5, 4/5 | cart-two-bugs: told to check the SPEC, LFM did it in its head ("Our changes satisfy both") |
+| probe each SPEC function with a real call before finishing; MATCH / DIFFERENT on printed values (step8) | 3/5, 3/5 | cart-two-bugs 2/2 now; slug: probes ignored, or made with the visible test's own input |
+| probes need an expectation; awkward inputs suggested from the spec's examples; the task text pinned as spec (step9) | 3/5, 2/5 | cart-two-bugs: tests passed at call 22, then 63 run_tests and 48 plan calls until the time ran out |
+
+Per task over the five rounds (10 runs): stack-feature 10/10, top-word 10/10, cart-two-bugs 5/10, parse-duration 1/10,
+slug-two-files 1/10. Plain LFM at 2 minutes a task: 9/9, 8/9, 4/9, 0/9, 3/9.
+
+What rung 2 taught:
+- **Mechanical help works; instructions loop.** The fixes that stuck do something for the model (find a missing start,
+  refuse a write that breaks the file, run the tests after an edit, compare a printed value with the expectation).
+  The ones that failed tell it to do something (write requirements, check the spec, finish): each became a loop.
+- **Long contexts hurt.** The failing runs are 30-150 calls long, with 8-14k-character thinking turns; the passing ones
+  are 10-30. The research's clean restart (a fresh context with only the notebook) is not tried yet.
+
+
