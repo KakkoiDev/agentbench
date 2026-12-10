@@ -230,7 +230,9 @@ def main():
     runs, need = int(opt('runs', 2)), int(opt('need', 4))
     lo, hi = int(opt('from', 1)), int(opt('to', 5))
     tag = opt('tag', time.strftime('%m%d-%H%M'))
-    extra = ['--thinking', opt('thinking', 'high'), '--mode', 'timed', '--harness', 'agentbox']
+    # --limit: no time pressure; best mode, where --timeout can raise a task's own limit (timed mode keeps the task's 60 s:
+    # the first --limit=300 run, cards13, still stopped at 60 s)
+    extra = ['--thinking', opt('thinking', 'high'), '--mode', 'best' if opt('limit', '') else 'timed', '--harness', 'agentbox']
     if opt('agentbox', ''):
         extra += ['--agentbox', opt('agentbox', '')]
     dry = '--dry-run' in argv
