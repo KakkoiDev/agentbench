@@ -1,0 +1,1005 @@
+{
+ "made": "2026-12-09 15:57",
+ "models": {
+  "flint": {
+   "name": "Flint 1.1",
+   "full": "RecursiveSI flint-v1.1, 39.8B, Unsloth Dynamic Q3_K_XL GGUF (18.5 GB)",
+   "quick": {
+    "Ollama": {
+     "when": "2026-12-08 11:02",
+     "smarts": 12,
+     "of": 12,
+     "recall": 3,
+     "agent": true,
+     "median_s": 17.55,
+     "decode_tok_s": 58.4,
+     "prefill_32k_tok_s": 521,
+     "idle_gb": 22.05,
+     "peak_gb": 23.85
+    },
+    "llama.cpp": {
+     "when": "2026-12-09 15:38",
+     "smarts": 12,
+     "of": 12,
+     "recall": 3,
+     "agent": true,
+     "median_s": 3.13,
+     "decode_tok_s": 58.4,
+     "prefill_32k_tok_s": 790,
+     "idle_gb": 20.94,
+     "peak_gb": 21.63
+    }
+   },
+   "think": {
+    "baseline": {
+     "passed": 21,
+     "of": 22,
+     "mean_s": 63.6,
+     "thinking_chars": 299895,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-1k": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 27.3,
+     "thinking_chars": 51593,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-2k": {
+     "passed": 21,
+     "of": 22,
+     "mean_s": 20.3,
+     "thinking_chars": 87456,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-4k": {
+     "passed": 22,
+     "of": 22,
+     "mean_s": 31.8,
+     "thinking_chars": 146858,
+     "errors": 0,
+     "split": "dev"
+    },
+    "concise": {
+     "passed": 19,
+     "of": 22,
+     "mean_s": 56.4,
+     "thinking_chars": 256310,
+     "errors": 0,
+     "split": "dev"
+    },
+    "nothink": {
+     "passed": 19,
+     "of": 22,
+     "mean_s": 15.3,
+     "thinking_chars": 682,
+     "errors": 0,
+     "split": "dev"
+    },
+    "nowait": {
+     "passed": 21,
+     "of": 22,
+     "mean_s": 53.9,
+     "thinking_chars": 253563,
+     "errors": 0,
+     "split": "dev"
+    }
+   },
+   "agent": {
+    "Ollama, thinking off": {
+     "agentic-v1": {
+      "tasks": 5,
+      "solved": 4,
+      "hidden": 13,
+      "hidden_of": 14,
+      "mean_s": 59,
+      "short_runs": 0
+     },
+     "agentic-v2": {
+      "tasks": 5,
+      "solved": 5,
+      "hidden": 20,
+      "hidden_of": 20,
+      "mean_s": 146,
+      "short_runs": 0
+     },
+     "agentic-v3": {
+      "tasks": 5,
+      "solved": 5,
+      "hidden": 38,
+      "hidden_of": 38,
+      "mean_s": 253,
+      "short_runs": 0
+     },
+     "agentic-v4": {
+      "tasks": 5,
+      "solved": 3,
+      "hidden": 50,
+      "hidden_of": 52,
+      "mean_s": 467,
+      "short_runs": 0
+     }
+    }
+   },
+   "agent_tasks": {
+    "Ollama, thinking off": [
+     {
+      "bench": "agentic-v1",
+      "task": "bank-transfer",
+      "solved": true,
+      "hidden": 2,
+      "hidden_of": 2,
+      "seconds": 84
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "bugfix-inventory",
+      "solved": false,
+      "hidden": 3,
+      "hidden_of": 4,
+      "seconds": 46
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "feature-todo",
+      "solved": true,
+      "hidden": 3,
+      "hidden_of": 3,
+      "seconds": 52
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "perf-top-words",
+      "solved": true,
+      "hidden": 2,
+      "hidden_of": 2,
+      "seconds": 42
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "refactor-dates",
+      "solved": true,
+      "hidden": 3,
+      "hidden_of": 3,
+      "seconds": 71
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "api-client",
+      "solved": true,
+      "hidden": 7,
+      "hidden_of": 7,
+      "seconds": 296
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "parse-config",
+      "solved": true,
+      "hidden": 5,
+      "hidden_of": 5,
+      "seconds": 173
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "perf-sessions",
+      "solved": true,
+      "hidden": 2,
+      "hidden_of": 2,
+      "seconds": 48
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "refactor-money",
+      "solved": true,
+      "hidden": 3,
+      "hidden_of": 3,
+      "seconds": 123
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "thread-safe-metrics",
+      "solved": true,
+      "hidden": 3,
+      "hidden_of": 3,
+      "seconds": 91
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "build-order",
+      "solved": true,
+      "hidden": 6,
+      "hidden_of": 6,
+      "seconds": 217
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "daily-totals",
+      "solved": true,
+      "hidden": 5,
+      "hidden_of": 5,
+      "seconds": 128
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "kv-cli",
+      "solved": true,
+      "hidden": 9,
+      "hidden_of": 9,
+      "seconds": 212
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "order-state-machine",
+      "solved": true,
+      "hidden": 9,
+      "hidden_of": 9,
+      "seconds": 194
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "ttl-cache",
+      "solved": true,
+      "hidden": 9,
+      "hidden_of": 9,
+      "seconds": 516
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "busy-intervals",
+      "solved": true,
+      "hidden": 8,
+      "hidden_of": 8,
+      "seconds": 475
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "calc-evaluator",
+      "solved": false,
+      "hidden": 12,
+      "hidden_of": 13,
+      "seconds": 412
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "ics-recurrence",
+      "solved": false,
+      "hidden": 10,
+      "hidden_of": 11,
+      "seconds": 692
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "json-patch",
+      "solved": true,
+      "hidden": 10,
+      "hidden_of": 10,
+      "seconds": 239
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "money-multicurrency",
+      "solved": true,
+      "hidden": 10,
+      "hidden_of": 10,
+      "seconds": 517
+     }
+    ]
+   }
+  },
+  "lfm": {
+   "name": "LFM2.5-8B-A1B",
+   "full": "Liquid AI LFM2.5-8B-A1B, 8.3B MoE with 1.5B active, Q4_K_M GGUF (5.2 GB)",
+   "quick": {
+    "llama.cpp": {
+     "when": "2026-12-09 07:57",
+     "smarts": 9,
+     "of": 12,
+     "recall": 3,
+     "agent": false,
+     "median_s": 2.34,
+     "decode_tok_s": 122.9,
+     "prefill_32k_tok_s": 2198,
+     "idle_gb": 6.72,
+     "peak_gb": 7.51
+    },
+    "llama.cpp, temperature 0.2": {
+     "when": "2026-12-09 07:59",
+     "smarts": 10,
+     "of": 12,
+     "recall": 3,
+     "agent": false,
+     "median_s": 1.98,
+     "decode_tok_s": 121.7,
+     "prefill_32k_tok_s": 2190,
+     "idle_gb": 6.8,
+     "peak_gb": 7.6
+    }
+   },
+   "think": {
+    "baseline.held": {
+     "passed": 16,
+     "of": 22,
+     "mean_s": 55.2,
+     "thinking_chars": 193334,
+     "errors": 0,
+     "split": "held"
+    },
+    "baseline": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 20.4,
+     "thinking_chars": 74296,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-1k": {
+     "passed": 19,
+     "of": 22,
+     "mean_s": 13.9,
+     "thinking_chars": 50940,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-2k": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 16.7,
+     "thinking_chars": 64506,
+     "errors": 0,
+     "split": "dev"
+    },
+    "cap-4k": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 19.2,
+     "thinking_chars": 72341,
+     "errors": 0,
+     "split": "dev"
+    },
+    "concise": {
+     "passed": 21,
+     "of": 22,
+     "mean_s": 21.5,
+     "thinking_chars": 88290,
+     "errors": 0,
+     "split": "dev"
+    },
+    "fanout-k4-m1-cap-2k": {
+     "passed": 21,
+     "of": 22,
+     "mean_s": 11.1,
+     "thinking_chars": 49114,
+     "errors": 0,
+     "split": "dev"
+    },
+    "fanout-k4-m1.held": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 11.8,
+     "thinking_chars": 43956,
+     "errors": 0,
+     "split": "held"
+    },
+    "fanout-k4-m1": {
+     "passed": 22,
+     "of": 22,
+     "mean_s": 12.9,
+     "thinking_chars": 56672,
+     "errors": 0,
+     "split": "dev"
+    },
+    "nothink": {
+     "passed": 18,
+     "of": 22,
+     "mean_s": 4.5,
+     "thinking_chars": 682,
+     "errors": 0,
+     "split": "dev"
+    },
+    "nowait": {
+     "passed": 20,
+     "of": 22,
+     "mean_s": 25.4,
+     "thinking_chars": 115617,
+     "errors": 0,
+     "split": "dev"
+    }
+   },
+   "agent": {
+    "llama.cpp, thinking high": {
+     "agentic-v1": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 5,
+      "hidden_of": 12,
+      "mean_s": 33,
+      "short_runs": 1
+     },
+     "agentic-v2": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 2,
+      "hidden_of": 18,
+      "mean_s": 22,
+      "short_runs": 3
+     },
+     "agentic-v3": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 2,
+      "hidden_of": 30,
+      "mean_s": 353,
+      "short_runs": 1
+     },
+     "agentic-v4": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 4,
+      "hidden_of": 43,
+      "mean_s": 204,
+      "short_runs": 1
+     }
+    },
+    "llama.cpp, thinking high, temperature 0.2": {
+     "agentic-v1": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 3,
+      "hidden_of": 12,
+      "mean_s": 23,
+      "short_runs": 4
+     },
+     "agentic-v2": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 2,
+      "hidden_of": 18,
+      "mean_s": 164,
+      "short_runs": 4
+     },
+     "agentic-v3": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 2,
+      "hidden_of": 38,
+      "mean_s": 171,
+      "short_runs": 2
+     },
+     "agentic-v4": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 4,
+      "hidden_of": 43,
+      "mean_s": 362,
+      "short_runs": 1
+     }
+    },
+    "llama.cpp, temperature 0.2, tool calls fixed (think-proxy tools)": {
+     "agentic-v1": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 6,
+      "hidden_of": 12,
+      "mean_s": 229,
+      "short_runs": 0
+     },
+     "agentic-v2": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 1,
+      "hidden_of": 15,
+      "mean_s": 142,
+      "short_runs": 0
+     },
+     "agentic-v3": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 2,
+      "hidden_of": 38,
+      "mean_s": 239,
+      "short_runs": 0
+     },
+     "agentic-v4": {
+      "tasks": 5,
+      "solved": 0,
+      "hidden": 7,
+      "hidden_of": 34,
+      "mean_s": 347,
+      "short_runs": 0
+     }
+    }
+   },
+   "agent_tasks": {
+    "llama.cpp, thinking high": [
+     {
+      "bench": "agentic-v1",
+      "task": "bank-transfer",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 2,
+      "seconds": 24
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "bugfix-inventory",
+      "solved": false,
+      "hidden": 3,
+      "hidden_of": 4,
+      "seconds": 36
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "feature-todo",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 68
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "perf-top-words",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 29
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "refactor-dates",
+      "solved": false,
+      "hidden": 2,
+      "hidden_of": 3,
+      "seconds": 6
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "api-client",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 7,
+      "seconds": 75
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "parse-config",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 3
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "perf-sessions",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 5
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "refactor-money",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 17
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "thread-safe-metrics",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 3,
+      "seconds": 8
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "build-order",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 6,
+      "seconds": 18
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "daily-totals",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 802
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "kv-cli",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 1,
+      "seconds": 99
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "order-state-machine",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 9,
+      "seconds": 840
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "ttl-cache",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 9,
+      "seconds": 4
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "busy-intervals",
+      "solved": false,
+      "hidden": 2,
+      "hidden_of": 8,
+      "seconds": 698
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "calc-evaluator",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 13,
+      "seconds": 131
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "ics-recurrence",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 11,
+      "seconds": 123
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "json-patch",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 10,
+      "seconds": 63
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "money-multicurrency",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 1,
+      "seconds": 6
+     }
+    ],
+    "llama.cpp, thinking high, temperature 0.2": [
+     {
+      "bench": "agentic-v1",
+      "task": "bank-transfer",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 2,
+      "seconds": 5
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "bugfix-inventory",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 4,
+      "seconds": 8
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "feature-todo",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 85
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "perf-top-words",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 10
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "refactor-dates",
+      "solved": false,
+      "hidden": 2,
+      "hidden_of": 3,
+      "seconds": 5
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "api-client",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 7,
+      "seconds": 3
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "parse-config",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 5
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "perf-sessions",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 11
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "refactor-money",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 7
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "thread-safe-metrics",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 3,
+      "seconds": 793
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "build-order",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 6,
+      "seconds": 17
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "daily-totals",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 5
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "kv-cli",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 9,
+      "seconds": 39
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "order-state-machine",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 9,
+      "seconds": 4
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "ttl-cache",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 9,
+      "seconds": 790
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "busy-intervals",
+      "solved": false,
+      "hidden": 2,
+      "hidden_of": 8,
+      "seconds": 794
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "calc-evaluator",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 13,
+      "seconds": 162
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "ics-recurrence",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 11,
+      "seconds": 795
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "json-patch",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 10,
+      "seconds": 56
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "money-multicurrency",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 1,
+      "seconds": 4
+     }
+    ],
+    "llama.cpp, temperature 0.2, tool calls fixed (think-proxy tools)": [
+     {
+      "bench": "agentic-v1",
+      "task": "bank-transfer",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 2,
+      "seconds": 556
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "bugfix-inventory",
+      "solved": false,
+      "hidden": 3,
+      "hidden_of": 4,
+      "seconds": 18
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "feature-todo",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 147
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "perf-top-words",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 58
+     },
+     {
+      "bench": "agentic-v1",
+      "task": "refactor-dates",
+      "solved": false,
+      "hidden": 2,
+      "hidden_of": 3,
+      "seconds": 364
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "api-client",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 7,
+      "seconds": 66
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "parse-config",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 177
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "perf-sessions",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 93
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "refactor-money",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 3,
+      "seconds": 140
+     },
+     {
+      "bench": "agentic-v2",
+      "task": "thread-safe-metrics",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": null,
+      "seconds": 233
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "build-order",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 6,
+      "seconds": 44
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "daily-totals",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 5,
+      "seconds": 208
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "kv-cli",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 9,
+      "seconds": 832
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "order-state-machine",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 9,
+      "seconds": 32
+     },
+     {
+      "bench": "agentic-v3",
+      "task": "ttl-cache",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 9,
+      "seconds": 81
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "busy-intervals",
+      "solved": false,
+      "hidden": 6,
+      "hidden_of": 8,
+      "seconds": 567
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "calc-evaluator",
+      "solved": false,
+      "hidden": 1,
+      "hidden_of": 13,
+      "seconds": 75
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "ics-recurrence",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 11,
+      "seconds": 900
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "json-patch",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 1,
+      "seconds": 168
+     },
+     {
+      "bench": "agentic-v4",
+      "task": "money-multicurrency",
+      "solved": false,
+      "hidden": 0,
+      "hidden_of": 1,
+      "seconds": 23
+     }
+    ]
+   }
+  }
+ }
+}

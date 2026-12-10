@@ -204,7 +204,7 @@ def pct(q):
 
 # ---------------------------------------------------------------- page shell
 # 2026-12-03: five places, as the agentbench app; Speed and Intelligence are linked from Results and the footer
-NAV = [("index.html", "Home"), ("results.html", "Results"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("learnings.html", "Learnings")]
+NAV = [("index.html", "Home"), ("results.html", "Results"), ("rankings.html", "Rankings"), ("models.html", "Models"), ("learnings.html", "Learnings"), ("flint-lfm.html", "Flint vs LFM")]
 
 
 def shell(title, body, current, depth=0, desc=""):
