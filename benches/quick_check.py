@@ -560,6 +560,11 @@ def placement_from_log(text):
     if not seen:
         out['why'] = 'no buffer lines in the log'
         return out
+    if cpu + gpu == 0:   # some builds list only empty buffers (not the mapped ones): judge the graph alone
+        out.update(cpu_mib=None, gpu_mib=None, note='weights placement unknown: the log lists only empty buffers')
+        if splits is None:
+            out['why'] = 'no graph splits line in the log'
+            return out
     why = []
     share = cpu / (cpu + gpu) if cpu + gpu else 0
     if share > PLACEMENT_MAX_CPU:
@@ -822,10 +827,19 @@ def report():
     print('\n'.join(lines))
 
 
+FLAGS = ('--long', '--parallel-only', '--placement-only', '--think-off')
+
+
+def unknown_flags(args):
+    return [a for a in args if a.startswith('--') and a not in FLAGS]
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if not args or args[0] in ('-h', '--help'):
         sys.exit(__doc__)
+    if unknown_flags(args):   # an ignored flag runs the full check and replaces the model's result
+        sys.exit(f'unknown flags: {" ".join(unknown_flags(args))} (known: {" ".join(FLAGS)})')
     if args[0] != 'report':
         for m in [a for a in args if not a.startswith('--')]:
             add_parallel(m) if PARALLEL_ONLY else add_placement(m) if PLACEMENT_ONLY else check(m)
