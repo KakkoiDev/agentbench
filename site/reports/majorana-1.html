@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Majorana-1 on the Mac mini: why it runs on the CPU, and the fix</title>
+<meta name="description" content="Majorana-1 (Inkling-2-Mini at 1.716 bits per weight) on a 32 GB Mac mini M6: why it runs only on the CPU, what was measured, and how it could be fixed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../v2.css">
+<script src="../site.js"></script>
+</head>
+<body class="pp" data-theme="auto">
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.body.setAttribute('data-theme',t)}catch(e){}</script>
+<header class="sh">
+<div class="col-wide sh-in">
+<a class="sh-name" href="../index.html"><strong>Mac mini M6 lab</strong><span>Local AI on one 32 GB Mac: what to run, measured</span></a>
+<nav class="sh-nav" aria-label="Site"><a href="../index.html">Home</a><a href="../results.html">Results</a><a href="../rankings.html">Rankings</a><a href="../models.html">Models</a><a href="../learnings.html" aria-current=page>Learnings</a><a href="../flint-lfm.html">Flint vs LFM</a><a href="https://github.com/KakkoiDev/agentbench">Code<span class="sh-ext" aria-hidden="true"> ↗</span></a></nav>
+<div class="theme" role="group" aria-label="Colour theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
+</div>
+</header>
+<main class="col-wide v2" >
+
+<nav class="crumb note" aria-label="Breadcrumb"><a href="../learnings.html">Learnings</a> / Reports / Majorana-1</nav>
+<div class="ptitle"><h1>Majorana-1 on the Mac mini: why it runs on the CPU, and the fix</h1>
+<p class="dek">Majorana-1 (SyzygyResearch) is Inkling-2-Mini packed to 1.716 bits per weight: one 5.7 GB file instead of a
+20 GB build. On the Mac mini M6 it loads and answers correctly, but runs entirely on the CPU. Measured December 2026.</p></div>
+<section class="sec" aria-labelledby="short"><div class="sec-h"><h2 id="short">In short</h2></div><ul class="list">
+<li><strong>The cause:</strong> its weights are trellis code streams, read by two operations (<code>TRELLIS_MM</code>,
+<code>TRELLIS_GET_ROWS</code>) that have GPU code only for NVIDIA (CUDA). Metal and Vulkan have none, so
+97% of the weights stay in CPU memory and every matrix multiply runs on the CPU.</li>
+<li><strong>The result:</strong> it reads a prompt at 0.23 tok/s and writes at 0.11 tok/s.
+Our Inkling NVFP4 build reads at 757 tok/s: about 3,291 times faster. Both Mac builds fail the
+first stage of our <a href="https://github.com/KakkoiDev/agentbench/blob/main/docs/checking-a-model.md">model check</a>.</li>
+<li><strong>Can it be fixed?</strong> Yes, by porting the two trellis operations to Metal. The CPU version is
+369 lines; the CUDA version 3,680 lines of tuned variants (11 kernels).
+A correct port can be checked automatically against the CPU version. How fast it would run is unknown until measured.</li>
+</ul></section>
+<section class="sec" aria-labelledby="where"><div class="sec-h"><h2 id="where">Where the work goes</h2></div>
+<figure class="mmfig"><pre class="mermaid">flowchart LR
+    W[&quot;Majorana-1.gguf&lt;br/&gt;1.716 bits per weight&lt;br/&gt;trellis code streams&quot;] --&gt; T{&quot;GPU code for&lt;br/&gt;TRELLIS_MM and&lt;br/&gt;TRELLIS_GET_ROWS?&quot;}
+    T --&gt;|&quot;CUDA (NVIDIA)&quot;| C[&quot;yes: weights on the GPU&quot;]
+    T --&gt;|&quot;Metal (this Mac)&quot;| N1[&quot;no&quot;]
+    T --&gt;|&quot;Vulkan via MoltenVK&quot;| N2[&quot;no&quot;]
+    N1 --&gt; CPU[&quot;weights stay in CPU memory&lt;br/&gt;every matmul on the CPU&quot;]
+    N2 --&gt; CPU
+    CPU --&gt; R[&quot;far too slow:&lt;br/&gt;the model check stops it&quot;]</pre><figcaption class="note">Both Mac builds end in the same place: the trellis operations have no Apple GPU code, so the weights stay in CPU memory.</figcaption></figure>
+<p>The log's "offloaded 49/49 layers to GPU" is misleading. llama.cpp asks each backend, tensor by tensor,
+whether it can compute that kind of weight; for trellis tensors the GPU answers no, so only the small parts (norms,
+attention pieces, the key-value cache) land on the GPU: 143 MiB of 5,433.</p>
+<figure class="mmfig"><pre class="mermaid">sequenceDiagram
+    participant L as Loader
+    participant G as GPU (Metal or Vulkan)
+    participant C as CPU
+    L-&gt;&gt;G: can you run TRELLIS_MM on this tensor?
+    G--&gt;&gt;L: no kernel
+    L-&gt;&gt;C: keep the tensor in CPU memory
+    Note over G,C: every token, every layer
+    G-&gt;&gt;G: small ops: norms, attention parts, KV cache
+    G-&gt;&gt;C: activations
+    C-&gt;&gt;C: decode 1.7-bit codes in software, then multiply
+    C-&gt;&gt;G: results</pre><figcaption class="note">Per token, the bulk of the work (decoding every weight from its code stream, then multiplying) happens on the CPU.</figcaption></figure>
+</section>
+<section class="sec" aria-labelledby="measured"><div class="sec-h"><h2 id="measured">What was tried and measured</h2></div>
+<div class="tblbox"><table class="mdt"><thead><tr><th scope="col">Step</th><th scope="col">Result</th></tr></thead><tbody><tr><th scope="row">Build the fork with Metal</th><td class="">built (cmake from nix, nothing installed)</td></tr><tr><th scope="row">Build the fork with Vulkan (MoltenVK)</th><td class="">built; sees "Apple M6 (MoltenVK)"</td></tr><tr><th scope="row">Trellis GPU code in the source</th><td class="">CUDA 3 files, CPU 1, <strong>Metal 0, Vulkan 0</strong></td></tr><tr><th scope="row">Op tests, <code>MACH1_*</code> (Syzygy's Mach-1 and Mach-2 models, not Majorana)</th><td class="">Metal 7 of 11 supported, Vulkan 11 of 11; all pass</td></tr><tr><th scope="row">Op tests, <code>TRELLIS_MM</code> and <code>TRELLIS_GET_ROWS</code></th><td class="">the fork has test cases for 2 of 2; Metal and Vulkan: not supported, no kernel to test</td></tr><tr><th scope="row">Load the model (<code>-ngl 99</code>)</th><td class="">"offloaded 49/49 layers to GPU", but 5,290 MiB of weights on the CPU and 143 MiB on the GPU</td></tr><tr><th scope="row">"The capital of France is"</th><td class="">answers "Paris. It was chosen because": reading 0.23 tok/s, writing 0.11 tok/s (7.9 s per token), CPU at 200%</td></tr><tr><th scope="row">Model check, Metal build</th><td class="">stage 1 fail: &#x27;Say OK.&#x27;: too slow: 121.2 s (limit 120 s)</td></tr><tr><th scope="row">Model check, Vulkan build</th><td class="">stage 1 fail: &#x27;Say OK.&#x27;: too slow: 128.6 s (limit 120 s)</td></tr></tbody></table></div>
+<p class="note">An earlier version of this report blamed the fork's <code>MACH1_*</code> operations, 4 of which lack Metal
+code. Majorana does not use them: they serve Syzygy's Mach-1 and Mach-2 models. The Vulkan build runs all 11 of them, and
+Majorana was just as slow.</p></section>
+<section class="sec" aria-labelledby="fix"><div class="sec-h"><h2 id="fix">Can it be fixed?</h2></div>
+<ul class="list">
+<li><strong>The CPU path is slower than it has to be,</strong> but cannot become usable. It is plain scalar C++ that
+decodes every weight again on every token, and llama.cpp picked 2 threads (the M6's performance-core count). More
+threads and NEON vector code might make it several times faster: still under 1 tok/s.</li>
+<li><strong>Metal kernels for the two trellis operations are the real fix.</strong> The work: Metal versions of the
+decode (Hadamard rotation, sign flips, the trellis state lookup), the expert matrix multiply and the embedding gather;
+registering them so the loader puts the weights on the GPU. The fork's op tests already compare a backend against the
+CPU version on random code streams, so each kernel can be checked automatically. The open question is speed:
+decoding 1.7-bit codes costs GPU work on every token that a plain 4-bit model does not pay.</li>
+</ul>
+<figure class="mmfig"><pre class="mermaid">flowchart TD
+    S[&quot;no trellis GPU code&lt;br/&gt;for Metal or Vulkan&quot;] --&gt; A[&quot;Ask Syzygy for Metal kernels&quot;]
+    S --&gt; B[&quot;Faster CPU path:&lt;br/&gt;more threads + NEON&quot;]
+    S --&gt; P[&quot;Port the trellis ops to Metal&quot;]
+    S --&gt; D[&quot;Unpack to MXFP8&quot;]
+    A --&gt; A1[&quot;free; recheck the fork&quot;]
+    B --&gt; B1[&quot;still under 1 tok/s&quot;]
+    P --&gt; P1[&quot;the only route to a usable speed;&lt;br/&gt;speed unknown until measured&quot;]
+    D --&gt; D1[&quot;~26 GB: bigger than&lt;br/&gt;our 20 GB build&quot;]</pre><figcaption class="note">Four routes. Only GPU kernels reach a usable speed; asking Syzygy costs nothing.</figcaption></figure>
+<p><strong>What a fix would buy:</strong> Inkling in about 6 GB instead of 20 GB (NVFP4) or 12 to 13 GB (MLX 3-bit),
+leaving room for a second model or a longer context. <strong>What it would not:</strong> better answers than the Inkling
+builds we already run.</p>
+</section>
+<section class="sec" aria-labelledby="src"><div class="sec-h"><h2 id="src">Sources</h2></div><ul class="list">
+<li>Model: <a href="https://huggingface.co/SyzygyResearch/Majorana-1-GGUF">SyzygyResearch/Majorana-1-GGUF</a>; runtime: <a href="https://github.com/SyzygyResearch/llama.cpp-mach">SyzygyResearch/llama.cpp-mach</a>.</li>
+<li>The full write-up: <a href="https://github.com/KakkoiDev/agentbench/blob/main/docs/majorana-1-on-mac.md">majorana-1-on-mac.md</a>.</li>
+<li>Data: <a href="../data/reports/majorana-1.json">majorana-1.json</a>; page built by <a href="https://github.com/KakkoiDev/agentbench/blob/main/scripts/majorana_report.py">majorana_report.py</a>.</li>
+</ul></section>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+(function(){
+  var t = document.body.getAttribute('data-theme');
+  var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  try { mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral', securityLevel: 'strict' }); } catch (e) {}
+})();
+</script>
+<style>.mmfig{margin:1.2em 0;overflow-x:auto}.mmfig pre.mermaid{background:none;border:0;padding:0;margin:0;white-space:pre}</style>
+
+<footer class="foot">
+<span>Every number is generated from the bench results by <a href="https://github.com/KakkoiDev/agentbench/blob/main/scripts/collect_local_ai.py">collect_local_ai.py</a>; none is typed by hand.</span>
+<span>Data: <a href="../data/local-ai/summary.json">summary.json</a> · <a href="../data/local-ai/runs.json">runs.json</a> · <a href="../data/local-ai/runs.csv">runs.csv</a> · <a href="../llms.txt">llms.txt</a></span>
+<span><a href="../speed.html">Speed</a> · <a href="../intelligence.html">Intelligence</a> · <a href="../local-ai.html">Full research note</a> · <a href="../glm.html">Earlier GLM / Colibri experiments</a></span>
+</footer>
+</main>
+</body>
+</html>
