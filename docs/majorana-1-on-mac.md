@@ -71,27 +71,44 @@ sequenceDiagram
 The CPU path is the fork's reference implementation; the fork's docs say its CPU decoding is "usable but slow" and
 recommend a GPU.
 
-## The options
+## Can it be fixed?
+
+Yes, but not with a setting. The slowness has two layers, and only the second is a real fix.
+
+1. **The CPU path is slower than it has to be (hours of work, still unusable).** The trellis CPU kernel
+   (`ggml-cpu/ops.cpp`, `ggml_compute_forward_trellis_mm`) is plain scalar C++: it decodes every weight from its code
+   stream again on every token, with no NEON SIMD. llama.cpp's default thread count follows the performance cores, and
+   this M6 reports 2 (`hw.perflevel0.physicalcpu`): the server ran at 200% CPU. More threads (`-t 10`) and NEON code
+   might give several times the speed; from 0.11 tok/s that is still well under 1 tok/s. Not tested (the download was
+   deleted); not worth doing for its own sake.
+2. **GPU kernels for the two trellis ops (the real fix, days to weeks).** Port `ggml-cuda/trellis.cu` (3,680 lines:
+   the decode, the expert matmul, the embedding gather) to Metal, register `TRELLIS_MM` and `TRELLIS_GET_ROWS` in the
+   Metal backend so the loader puts the weights on the GPU, and test against the CPU reference with `test-backend-ops`.
+   The speed it would reach is unknown: decoding 1.7-bit trellis codes costs GPU compute that a plain 4-bit model does
+   not pay.
+
+What a fix would buy: Inkling in about 6 GB instead of 20 GB (the NVFP4 build) or 12-13 GB (MLX 3-bit), room for a
+second model or a longer window. What it would not: more quality than the Inkling builds we run today.
 
 ```mermaid
 flowchart TD
-    S["Majorana-1: no trellis kernels<br/>for Metal or Vulkan"] --> B["1. Wait for Syzygy to add<br/>Metal or Vulkan trellis kernels"]
-    S --> C["2. Write Metal kernels for<br/>TRELLIS_MM + TRELLIS_GET_ROWS"]
-    S --> D["3. Unpack to MXFP8<br/>(decode.py materialize)"]
-    S --> E["4. More CPU threads (-t)"]
-    B --> B1["no cost: ask on the GGUF repo's<br/>HF discussions, recheck the fork"]
-    C --> C1["days: port the CUDA kernels,<br/>test against the CPU reference"]
+    S["Majorana-1: no trellis kernels<br/>for Metal or Vulkan"] --> A["Ask Syzygy for Metal kernels<br/>(HF discussion on the GGUF repo)"]
+    S --> B["Faster CPU path:<br/>-t 10 + NEON decode"]
+    S --> C["Port trellis.cu to Metal<br/>(3,680 lines of CUDA)"]
+    S --> D["Unpack to MXFP8<br/>(decode.py materialize)"]
+    A --> A1["no cost; recheck the fork"]
+    B --> B1["hours; maybe several times faster,<br/>still under 1 tok/s"]
+    C --> C1["days to weeks; the only route to a<br/>usable speed; speed unknown"]
     D --> D1["~26 GB: bigger than our 20 GB<br/>NVFP4 Inkling; no point"]
-    E --> E1["at best a few times faster:<br/>still under 1 tok/s"]
-    style B1 fill:#d4edda
+    style A1 fill:#d4edda
+    style B1 fill:#f8d7da
     style D1 fill:#f8d7da
-    style E1 fill:#f8d7da
 ```
 
-**Recommendation:** delete the 5.3 GB download (keep the Mac lean). Keep the fork's source to retest: when Syzygy adds
-Metal or Vulkan trellis kernels (check `grep -rl GGML_OP_TRELLIS ggml/src/ggml-metal ggml/src/ggml-vulkan` after
-`git pull`), rebuild and run `benches/quick_check.py llamacpp/majorana-1` (or `-vulkan`). Option 2 is the only way to
-run it here sooner; it is a kernel-porting project, not a setting.
+**Recommendation:** ask Syzygy whether Metal trellis kernels are planned (free), and recheck the fork
+(`git pull && grep -rl GGML_OP_TRELLIS ggml/src/ggml-metal ggml/src/ggml-vulkan`). Port the kernels ourselves only if
+fitting Inkling in 6 GB matters enough to spend days on it. The download is deleted (lean Mac); re-download when a
+build has the kernels.
 
 ## Files
 
