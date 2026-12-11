@@ -198,8 +198,12 @@ MODELS = {
     'llamacpp/twil-8b-iq3m': dict(path=str(M / 'gguf/twil-8b-i1-iq3_m.gguf'), reasoning=True, ctx=65536, args=['-np', '4', '-kvu']),
     # Majorana-1 (2026-12-11, owner: "download now, smoke it"): Inkling-2-Mini at 1.716 bits/weight, 5.71 GB, runs only on
     # SyzygyResearch/llama.cpp-mach (78a537e, Metal: 7 of its 12 ops on the GPU, the rest on the CPU). Sample at 1.0 (its README).
-    'llamacpp/majorana-1': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
-                                bin=str(Path.home() / 'Code/llama.cpp-mach/build/bin/llama-server'), args=['--temp', '1.0']),
+    # Metal build with the trellis kernels (llama.cpp-mach branch metal-trellis, 2026-12-11): all weights on the GPU.
+    # Flash attention off: the fork's Metal flash attention does not take this model's attention (CPU fallback, 97 graph
+    # splits); off, the whole graph is one GPU split. 36k context: the check's recall test needs 32k; the KV cache costs
+    # ~196 KB a token (128k would need ~26 GB).
+    'llamacpp/majorana-1': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True, ctx=36864,
+                                bin=str(Path.home() / 'Code/llama.cpp-mach/build/bin/llama-server'), args=['--temp', '1.0', '-fa', 'off']),
     # the same file on the fork's Vulkan build through MoltenVK (2026-12-11, owner: "try vulkan build first"): all 11 MACH1
     # ops on the GPU (op tests pass); Metal had 7. Built with nix's vulkan-headers, spirv-headers and shaderc (glslc)
     'llamacpp/majorana-1-vulkan': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
