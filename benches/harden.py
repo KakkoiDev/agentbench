@@ -5,8 +5,8 @@ hardening for quick estimation"; docs/25-think-less-training-bench.md).
     .venv/bin/python benches/harden.py MODEL [--seeds=N] [--only=config,config] [--no-ladder] [--dry-run]
     queue: .venv/bin/python results/bench_queue.py add script "benches/harden.py MODEL"
 
-1. Smoke: benches/quick_check.py, the full check if the model has none, only the parallel-work test if its check is
-   from before that test existed.
+1. Smoke: benches/quick_check.py, the full check if the model has none, else only the parts its check lacks (the
+   parallel-work test, the placement check: where its weights and graph run).
 1b. The agent ladder: benches/ladder.py (1- to 5-minute agent tasks, climbed until a rung is not passed; harness
    signals and model quirks per failure in results/ladder/<model>.json). Skipped with --no-ladder or when the model has
    a ladder summary already.
@@ -80,13 +80,21 @@ def configs(model):
     return {k: (base | v, par) for k, (v, par) in out.items()}
 
 
+def smoke_steps(path):
+    """The quick_check runs a model still needs: the full check, or the parts added since its check (the parallel test,
+    2026-12-08; where the weights and graph run, 2026-12-11)."""
+    if not path.exists():
+        return [[]]
+    r = json.loads(path.read_text())
+    return [flag for key, flag in (('parallel', ['--parallel-only']), ('placement', ['--placement-only'])) if key not in r]
+
+
 def smoke(model):
-    path = ROOT / 'results/quick-check' / f'{slug(model)}.json'
-    if path.exists() and 'parallel' in json.loads(path.read_text()):
-        return 0
-    flag = ['--parallel-only'] if path.exists() else []
-    print(f'smoke: quick_check {model} {" ".join(flag)}', flush=True)
-    return subprocess.run([PY, 'benches/quick_check.py', model, *flag], cwd=ROOT).returncode
+    rc = 0
+    for flag in smoke_steps(ROOT / 'results/quick-check' / f'{slug(model)}.json'):
+        print(f'smoke: quick_check {model} {" ".join(flag)}', flush=True)
+        rc = subprocess.run([PY, 'benches/quick_check.py', model, *flag], cwd=ROOT).returncode or rc
+    return rc
 
 
 def runs_of(model):
