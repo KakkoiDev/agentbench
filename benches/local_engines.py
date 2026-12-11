@@ -209,9 +209,11 @@ MODELS = {
     'llamacpp/majorana-1-vulkan': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
                                        bin=str(Path.home() / 'Code/llama.cpp-mach/build-vulkan/bin/llama-server'), args=['--temp', '1.0'],
                                        env={'VK_ICD_FILENAMES': '/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json'}),
-    'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
+    # flash attention off (2026-12-11): with it on, Metal ran every layer's attention on the CPU (the graph in 98 pieces,
+    # quick_check's placement; 2 with it off), as it did for Majorana-1. A later '-fa' overrides the engine's '-fa on'.
+    'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True, args=['-fa', 'off']),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
-                                                args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
+                                                args=['-fa', 'off', '--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
     # Swift Inkling 2 Mini (ukisai, retrained for fewer thinking tokens; the drafter was trained on the original)
     'llamacpp/swift-inkling-2-mini-iq3': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/swift-inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/swift-inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
