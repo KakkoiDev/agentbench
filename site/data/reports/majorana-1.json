@@ -77,6 +77,51 @@
    "prompt_tokens": 438
   },
   {
+   "log": "8-64bit-windows.log",
+   "commit": "58f360f",
+   "step": "Read a lane's code words as one 64-bit window",
+   "detail": "a shared decoder (tr_dec): the lane's 8 states come from four code words loaded once per tile",
+   "write_tok_s": 19.91,
+   "prompt_tok_s": 96.8,
+   "prompt_tokens": 438
+  },
+  {
+   "log": "9-tiled-matmul.log",
+   "commit": "58f360f",
+   "step": "Tiled matrix-unit matmul for prompts",
+   "detail": "16+ tokens: each 16x16 tile decoded once into threadgroup memory and multiplied against 32 tokens with simdgroup 8x8 matrices; the inputs for 4 tile columns are loaded per barrier",
+   "write_tok_s": 19.91,
+   "prompt_tok_s": 149.06,
+   "prompt_tokens": 438
+  },
+  {
+   "log": "10-cheaper-hadamard.log",
+   "commit": "58f360f",
+   "step": "Cheaper Hadamard transform, tile scale applied once",
+   "detail": "bit-op indexing and two butterfly levels per barrier; the gamma and row-group scale multiply the dot product, not each weight",
+   "write_tok_s": 21.82,
+   "prompt_tok_s": 159.73,
+   "prompt_tokens": 438
+  },
+  {
+   "log": "11-fused-input-rotation.log",
+   "commit": "-",
+   "step": "Input rotation inside the decode kernel (tried)",
+   "detail": "saves a dispatch, but every threadgroup repeats the 2,304-point rotation: writing 22 -> 16 tok/s; removed",
+   "write_tok_s": 16.05,
+   "prompt_tok_s": 159.64,
+   "prompt_tokens": 438
+  },
+  {
+   "log": "12-fused-output-rotation.log",
+   "commit": "2741863",
+   "step": "Output rotation folded into the decode kernel",
+   "detail": "one token takes two dispatches, not three: the last threadgroup to finish a block of rows rotates it (device-scope counter); dense one-token ops 73 -> 52-63 us",
+   "write_tok_s": 22.13,
+   "prompt_tok_s": 159.41,
+   "prompt_tokens": 438
+  },
+  {
    "log": "ceiling-no-decode.log",
    "commit": "73dd6da",
    "step": "Ceiling: the same build with the decode phase skipped",
@@ -89,240 +134,248 @@
  ],
  "check": {
   "model": "llamacpp/majorana-1",
-  "when": "2026-12-11 13:20",
+  "when": "2026-12-11 15:22",
   "works": {
    "ok": true,
    "items": [
     {
      "q": "Say OK.",
-     "seconds": 2.7,
-     "tokens": 46,
+     "seconds": 1.7,
+     "tokens": 36,
      "answer": "OK.",
      "ok": true,
-     "tok_s": 17.0
+     "tok_s": 21.2
     },
     {
      "q": "What is 17*23? Answer with the number only.",
-     "seconds": 3.2,
-     "tokens": 51,
+     "seconds": 2.5,
+     "tokens": 47,
      "answer": "391",
      "ok": true,
-     "tok_s": 15.9
+     "tok_s": 18.8
     }
    ],
    "limit_s": 120,
    "together": {
     "ok": true,
-    "seconds": 26.8,
+    "seconds": 25.3,
     "answers": [
-     " \n4 notebooks \u00d7 230 yen = 920 yen  \nTotal = 391 + 920 = 1311 yen  \n\nAnswer: 1311",
-     " to 14:12 = 4 h 25 min = 265 min.\nSecond train: 265 \u2212 38 = 227 min.\n\nAnswer: 227"
+     "yen  \nNotebooks: 4 \u00d7 230 = 920 yen  \nTotal: 391 + 920 = 1311 yen  \n\nAnswer: 1311",
+     "es = 4\u00d760 + 25 = 265 minutes.\nSecond train: 265 \u2212 38 = 227 minutes.\n\nAnswer: 227"
     ],
     "right": 2
    }
   },
-  "idle_gb": 7.48,
+  "idle_gb": 7.45,
   "prefill": {
    "4k": {
-    "tokens": 3997,
-    "seconds": 49.47,
-    "tok_s": 81
+    "tokens": 4690,
+    "seconds": 32.13,
+    "tok_s": 146
    },
    "32k": {
-    "tokens": 33100,
-    "seconds": 479.39,
-    "tok_s": 69
+    "tokens": 33050,
+    "seconds": 291.01,
+    "tok_s": 114
    }
   },
   "recall": [
    {
-    "tokens": 3997,
+    "tokens": 4690,
     "depth": 0.5,
     "ok": true,
-    "answer": "amber-otter-544"
+    "answer": "amber-otter-2875"
    },
    {
-    "tokens": 33100,
+    "tokens": 33050,
     "depth": 0.2,
     "ok": true,
-    "answer": "cobalt-otter-545"
+    "answer": "cobalt-otter-2876"
    },
    {
-    "tokens": 33053,
+    "tokens": 32127,
     "depth": 0.8,
     "ok": true,
-    "answer": "quartz-otter-546"
+    "answer": "quartz-otter-2877"
    }
   ],
-  "decode_tok_s": 17.9,
+  "decode_tok_s": 22.0,
   "smarts": [
    {
     "id": "minutes",
     "kind": "math",
     "ok": true,
-    "seconds": 9.28,
-    "tokens": 145,
+    "seconds": 5.92,
+    "tokens": 109,
     "answer": "155"
    },
    {
     "id": "arith",
     "kind": "math",
     "ok": true,
-    "seconds": 4.01,
-    "tokens": 63,
+    "seconds": 3.97,
+    "tokens": 76,
     "answer": "1463"
    },
    {
     "id": "boxes",
     "kind": "math",
     "ok": true,
-    "seconds": 5.56,
-    "tokens": 80,
+    "seconds": 4.35,
+    "tokens": 78,
     "answer": "10"
    },
    {
     "id": "youngest",
     "kind": "logic",
     "ok": true,
-    "seconds": 6.35,
-    "tokens": 99,
+    "seconds": 3.62,
+    "tokens": 65,
     "answer": "Carol"
    },
    {
     "id": "letters",
     "kind": "logic",
     "ok": true,
-    "seconds": 16.31,
-    "tokens": 273,
+    "seconds": 12.08,
+    "tokens": 250,
     "answer": "6"
    },
    {
     "id": "ipv4",
     "kind": "code",
     "ok": true,
-    "seconds": 25.83,
-    "tokens": 429,
-    "answer": "import re\n\ndef is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not re.ful"
+    "seconds": 17.81,
+    "tokens": 368,
+    "answer": "def is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if part == \"0\":\n        "
    },
    {
     "id": "intervals",
     "kind": "code",
     "ok": true,
-    "seconds": 20.77,
-    "tokens": 344,
-    "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals = sorted(intervals, key=lambda x: x[0]"
+    "seconds": 14.89,
+    "tokens": 306,
+    "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda "
    },
    {
     "id": "bugfix",
     "kind": "code",
     "ok": true,
-    "seconds": 22.01,
-    "tokens": 340,
-    "answer": "```python\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ranked = sorted(counts, key=lambda w: (-counts"
+    "seconds": 19.19,
+    "tokens": 391,
+    "answer": "```python\ndef top_words(text, k):\n    words = re.findall(r\"[a-zA-Z]+\", text.lower())\n    counts = Counter(words)\n    ranked = sorted(counts, key=lambda w: (-cou"
    },
    {
     "id": "tool",
     "kind": "tools",
     "ok": true,
-    "seconds": 12.83,
-    "tokens": 147,
-    "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\":\\\"Hi Bob,\\\\n\\\\nJust wanted to let you know I'll be 10 minutes late for lunch.\\\\n\\\\nThanks!\\\",\\\"subject\\\":\\\"Lunch"
+    "seconds": 9.01,
+    "tokens": 145,
+    "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\":\\\"Hi Bob,\\\\n\\\\nI'll be 10 minutes late for lunch.\\\\n\\\\nThanks.\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"to\\\":\\\"bob@example.com\\"
    },
    {
     "id": "json",
     "kind": "format",
     "ok": true,
-    "seconds": 7.88,
-    "tokens": 121,
+    "seconds": 5.24,
+    "tokens": 94,
     "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
    },
    {
     "id": "ja",
     "kind": "language",
     "ok": true,
-    "seconds": 10.44,
-    "tokens": 170,
-    "answer": "Tomorrow's meeting starts at 3 p.m."
+    "seconds": 6.16,
+    "tokens": 120,
+    "answer": "The meeting tomorrow starts at 3 p.m."
    },
    {
     "id": "fr",
     "kind": "language",
     "ok": true,
-    "seconds": 5.6,
-    "tokens": 91,
+    "seconds": 4.79,
+    "tokens": 94,
     "answer": "La capitale du Canada est Ottawa."
    }
   ],
   "parallel": [
    {
     "n": 1,
-    "wall_s": 11.3,
-    "tok_s": 17.4,
-    "tokens": 196,
+    "wall_s": 7.4,
+    "tok_s": 21.6,
+    "tokens": 159,
     "right": 1,
     "errors": 0,
     "latency_s": [
-     11.29
+     7.36
     ],
-    "free_gb_before": 4.4,
+    "free_gb_before": 4.3,
     "speedup": 1.0
    },
    {
     "n": 2,
     "queued": true,
     "slots": 1,
-    "wall_s": 27.2,
-    "tok_s": 16.1,
-    "tokens": 439,
+    "wall_s": 22.5,
+    "tok_s": 21.0,
+    "tokens": 472,
     "right": 2,
     "errors": 0,
     "latency_s": [
-     16.97,
-     27.23
+     7.17,
+     22.52
     ],
-    "free_gb_before": 4.4,
-    "speedup": 0.93
+    "free_gb_before": 4.3,
+    "speedup": 0.97
    },
    {
     "n": 4,
     "queued": true,
     "slots": 1,
-    "wall_s": 77.2,
-    "tok_s": 16.6,
-    "tokens": 1286,
+    "wall_s": 52.4,
+    "tok_s": 20.8,
+    "tokens": 1087,
     "right": 3,
     "errors": 0,
     "latency_s": [
-     19.97,
-     55.66,
-     69.84,
-     77.24
+     15.0,
+     29.11,
+     45.79,
+     52.38
     ],
-    "free_gb_before": 4.4,
-    "speedup": 0.95
+    "free_gb_before": 4.3,
+    "speedup": 0.96
    }
   ],
-  "peak_gb": 10.2,
+  "peak_gb": 9.35,
   "agent": {
-   "run": "results/agentic-v1-quick-llamacpp-majorana-1-1796964203",
+   "run": "results/agentic-v1-quick-llamacpp-majorana-1-1796971022",
    "solved": true,
    "hidden": "4/4",
-   "wall_s": 120.7
+   "wall_s": 116.2
   },
-  "minutes": 25.4,
+  "minutes": 16.6,
   "score": {
    "smarts": 12,
    "of": 12,
    "recall": 3,
    "agent": true,
-   "median_answer_s": 10.44,
-   "mean_answer_tokens": 192,
+   "median_answer_s": 6.16,
+   "mean_answer_tokens": 175,
    "parallel_right": "6/7"
+  },
+  "placement": {
+   "cpu_mib": 0.0,
+   "gpu_mib": 5433.15,
+   "splits": 1,
+   "ok": true,
+   "why": null,
+   "log": "results/engine-logs/llamacpp-majorana-1-placement.log"
   }
  },
  "inkling_read_tok_s": 757,
  "cpu_ref_lines": 369,
- "metal_lines": 459,
+ "metal_lines": 724,
  "optests": {
   "TRELLIS_MM": "193/193 pass",
   "TRELLIS_GET_ROWS": "3/3 pass"
@@ -330,28 +383,81 @@
  "kernel_times": [
   {
    "shape": "dense attention 3072x2304, 4-bit HASH",
-   "before_us": 166.97,
-   "after_us": 77.52
+   "us": {
+    "3a5bfc0": 166.97,
+    "73dd6da": 77.52,
+    "2741863": 62.66
+   }
   },
   {
    "shape": "MoE gate+up, 8 of 128 experts, 4-bit HASH",
-   "before_us": 722.7,
-   "after_us": 370.75
+   "us": {
+    "3a5bfc0": 722.7,
+    "73dd6da": 370.75,
+    "2741863": 259.03
+   }
   },
   {
    "shape": "MoE down, 8 of 128 experts, 4-bit HASH",
-   "before_us": 381.49,
-   "after_us": 199.07
+   "us": {
+    "3a5bfc0": 381.49,
+    "73dd6da": 199.07,
+    "2741863": 154.51
+   }
   },
   {
    "shape": "output head piece, 138,224 rows",
-   "before_us": 7680.06,
-   "after_us": 2701.61
+   "us": {
+    "3a5bfc0": 7680.06,
+    "73dd6da": 2701.61,
+    "2741863": 1997.65
+   }
   },
   {
    "shape": "MoE down, NVFP4 experts",
-   "before_us": 6250.42,
-   "after_us": 95.64
+   "us": {
+    "3a5bfc0": 6250.42,
+    "73dd6da": 95.64,
+    "2741863": 102.79
+   }
+  },
+  {
+   "shape": "128 tokens: dense 3072x2304",
+   "us": {
+    "3a5bfc0": 3012.52,
+    "73dd6da": null,
+    "2741863": 582.81
+   }
+  },
+  {
+   "shape": "128 tokens: MoE gate+up, mixed kinds",
+   "us": {
+    "3a5bfc0": 67961.23,
+    "73dd6da": null,
+    "2741863": 12654.5
+   }
+  },
+  {
+   "shape": "128 tokens: MoE down, mixed kinds",
+   "us": {
+    "3a5bfc0": 33307.41,
+    "73dd6da": null,
+    "2741863": 6323.26
+   }
+  }
+ ],
+ "kernel_versions": [
+  {
+   "commit": "3a5bfc0",
+   "label": "step 6"
+  },
+  {
+   "commit": "73dd6da",
+   "label": "step 7"
+  },
+  {
+   "commit": "2741863",
+   "label": "step 12"
   }
  ]
 }

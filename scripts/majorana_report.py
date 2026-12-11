@@ -97,17 +97,20 @@ def collect(results, fork):
     g = next(i for i, l in enumerate(ops_cpu) if l.startswith("void ggml_compute_forward_trellis_get_rows"))
     last = next(i for i in range(g + 1, len(ops_cpu)) if ops_cpu[i].startswith("}"))
     metal = (src / "ggml-metal/kernels/trellis.metal").read_text()
-    pb, pa = perf(ev / "perf-trellis-3a5bfc0.txt"), perf(ev / "perf-trellis-73dd6da.txt")
+    versions = [("3a5bfc0", "step 6"), ("73dd6da", "step 7"), ("2741863", "step 12")]
+    pv = [perf(ev / f"perf-trellis-{c}.txt") for c, _ in versions]
     shapes = [("dense attention 3072x2304, 4-bit HASH", "m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,.*cfg=3,"),
               ("MoE gate+up, 8 of 128 experts, 4-bit HASH", "m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,.*cfg=3,"),
               ("MoE down, 8 of 128 experts, 4-bit HASH", "m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,.*cfg=3,"),
               ("output head piece, 138,224 rows", "m=138224,n=2304"),
-              ("MoE down, NVFP4 experts", "m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,.*cfg=8")]
+              ("MoE down, NVFP4 experts", "m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,.*cfg=8"),
+              ("128 tokens: dense 3072x2304", "m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=128,.*cfg=3,"),
+              ("128 tokens: MoE gate+up, mixed kinds", "m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=128,.*cfg=-1,"),
+              ("128 tokens: MoE down, mixed kinds", "m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=128,.*cfg=-1,")]
     kernel_times = []
     for name, pat in shapes:
-        kb = next((v for k, v in pb.items() if re.match(pat, k)), None)
-        ka = next((v for k, v in pa.items() if re.match(pat, k)), None)
-        kernel_times.append(dict(shape=name, before_us=kb, after_us=ka))
+        us = [next((v for k, v in p.items() if re.match(pat, k)), None) for p in pv]
+        kernel_times.append(dict(shape=name, us=dict(zip([c for c, _ in versions], us))))
     return dict(
         before=dict(cpu_mib=before_mib.get("CPU"), gpu_mib=before_mib.get("Vulkan0"),
                     prompt_tok_s=round(t["prompt_per_second"], 2), write_tok_s=round(t["predicted_per_second"], 2),
@@ -117,6 +120,7 @@ def collect(results, fork):
         steps=steps, check=check, inkling_read_tok_s=ink["prefill"]["4k"]["tok_s"],
         cpu_ref_lines=last - first + 1, metal_lines=len(metal.splitlines()),
         optests=optests(ev / "optests-metal-trellis.log"), kernel_times=kernel_times,
+        kernel_versions=[dict(commit=c, label=l) for c, l in versions],
     )
 
 
@@ -191,9 +195,14 @@ def page(d):
           f"{s['prompt_tok_s']:g} ({s['prompt_tokens']} tokens)"] for i, s in enumerate(steps, 1)] +
         [[E(ceil["step"]), E(ceil["detail"]), f"{ceil['write_tok_s']:g}", f"{ceil['prompt_tok_s']:g} ({ceil['prompt_tokens']} tokens)"]],
         num_cols=(2, 3))
-    kt = table(["Matrix, one token", "Before step 7 (µs)", "After (µs)", "Faster"],
-               [[E(k["shape"]), f"{k['before_us']:,.0f}", f"{k['after_us']:,.0f}", f"{k['before_us'] / k['after_us']:.1f}x"]
-                for k in d["kernel_times"] if k["before_us"] and k["after_us"]], num_cols=(1, 2, 3))
+    kv = d["kernel_versions"]
+    fmt = lambda v: f"{v:,.0f}" if v else "-"
+    first = lambda k: next(k["us"][v["commit"]] for v in kv if k["us"][v["commit"]])   # the 128-token cases start at step 7
+    kt = table(["Matrix (one token unless noted)"] + [f"After {v['label']} (µs)" for v in kv] + ["Faster, first timing to now"],
+               [[E(k["shape"])] + [fmt(k["us"][v["commit"]]) for v in kv]
+                + [f"{first(k) / k['us'][kv[-1]['commit']]:.1f}x"]
+                for k in d["kernel_times"] if k["us"][kv[-1]["commit"]] and any(k["us"].values())],
+               num_cols=tuple(range(1, len(kv) + 2)))
     smarts = c.get("smarts") or []
     check_rows = [["Stage 1: does it work", ("pass: " + ", ".join(f"\"{E(i['q'])}\" {i['seconds']} s" for i in w_items))
                    if works.get("ok") else f"fail: {E(works.get('why'))}"],
@@ -235,7 +244,7 @@ version ({d['cpu_ref_lines']} lines) by its own op tests: <code>TRELLIS_MM</code
 <code>TRELLIS_GET_ROWS</code> {d['optests'].get('TRELLIS_GET_ROWS')}. All {a['offloaded'].split('/')[0]} layers and
 {a['gpu_mib']:,.0f} MiB of weights now sit on the GPU, and the answers match the CPU's.</li>
 <li><strong>The speed:</strong> {steps[0]['write_tok_s']:g} tok/s for the first working version, <strong>{last['write_tok_s']:g}
-tok/s</strong> after six more steps; a {last['prompt_tokens']}-token prompt reads at {last['prompt_tok_s']:g} tok/s. Our
+tok/s</strong> after {len(steps) - 1} more steps (two tried and replaced); a {last['prompt_tokens']}-token prompt reads at {last['prompt_tok_s']:g} tok/s. Our
 Inkling NVFP4 build still reads prompts far faster ({d['inkling_read_tok_s']:,} tok/s), in 20 GB instead of 6.</li>
 <li><strong>The model check:</strong> {'stage 1 passes' if works.get('ok') else 'stage 1 still fails'} (before: it failed).
 Details below.</li>
@@ -292,6 +301,24 @@ weights at once, halved every kernel (step 7). The NVFP4 experts had their own p
 weight, which the GPU emulates in software; 32-bit offsets made them 38x faster.</li>
 </ul>
 {mm("lanes", "Step 7: the same arithmetic, arranged so each lane has 8 independent loads in flight instead of 1.")}
+<ul class="list">
+<li><strong>Prompts: decode once per 32 tokens, multiply on the matrix units.</strong> A threadgroup takes 128 rows; each
+simdgroup decodes one 16x16 tile into threadgroup memory, then multiplies it against 32 tokens with 8x8 simdgroup matrices.
+For expert layers the threadgroup first gathers the tokens routed to its expert. Loading the inputs for 4 tile columns per
+barrier, instead of 1, made the expert kernels 1.8x faster (steps 8 and 9: prompts 81 to 149 tok/s).</li>
+<li><strong>Cheaper rotations.</strong> The Hadamard transforms between phases now index with bit operations and do two
+butterfly levels per barrier; the tile's gamma multiplies a dot product instead of each weight (step 10).</li>
+<li><strong>Fewer dispatches.</strong> A token ran three GPU dispatches per matmul. Skipping the two rotation dispatches
+(wrong answers, timing only) gave 27.5 tok/s instead of 20.4: their cost was mostly fixed latency. Moving the input rotation
+into the decode kernel made every threadgroup repeat it and was slower (step 11, removed). The output rotation moved in
+without repeated work: each threadgroup counts its finished rows on a device counter, and the last one in a block rotates
+the block (step 12).</li>
+<li><strong>What did not help</strong> (each measured on the model's shapes, then reverted): prefetching the next tile's
+code words (slower: more registers), compile-time bit widths for the state extraction, pairing the two 16-bit hash
+multiplies into one vector multiply, and conflict-free codebook reads. Removing the codebook reads or the hash entirely
+changed nothing; removing the code-word and input loads saved 15% and 12%. The decode is now limited by the number of
+weights per token, about 3.9 billion, each needing a few integer operations.</li>
+</ul>
 {kt}
 </section>
 <section class="sec" aria-labelledby="check"><div class="sec-h"><h2 id="check">The model check</h2></div>
@@ -300,9 +327,9 @@ work" (short answers within 2 minutes, two requests at once), then the quick tes
 {table(["Check", "Result"], check_rows)}
 </section>
 <section class="sec" aria-labelledby="left"><div class="sec-h"><h2 id="left">What is left</h2></div><ul class="list">
-<li><strong>Prompts</strong> run at a fifth of their ceiling ({ceil['prompt_tok_s']:g} tok/s with the decode skipped). The fix
-is a real tiled matmul: decode a tile once into fast memory and multiply it against many tokens with the GPU's matrix
-units.</li>
+<li><strong>Prompts</strong> run at {last['prompt_tok_s'] / ceil['prompt_tok_s'] * 100:.0f}% of their ceiling
+({ceil['prompt_tok_s']:g} tok/s with the decode skipped). The tiled matmul still decodes each weight once per 32 tokens;
+larger token tiles need more threadgroup memory.</li>
 <li><strong>Writing</strong> is at {last['write_tok_s'] / ceil['write_tok_s'] * 100:.0f}% of its ceiling
 ({ceil['write_tok_s']:g} tok/s). Past that, the fork's graph itself (about 11,000 nodes per token) is the limit.</li>
 <li><strong>Flash attention</strong> on Metal refuses this model; it runs with it off.</li>
