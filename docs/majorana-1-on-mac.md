@@ -4,9 +4,9 @@ Majorana-1 (SyzygyResearch) is Inkling-2-Mini packed to 1.716 bits per weight: o
 NVFP4 Inkling. On the morning of 2026-12-11 it loaded and answered correctly on the Mac mini, but **ran entirely on the
 CPU at 0.11 tokens/s** and failed stage 1 of the model check ([checking-a-model.md](checking-a-model.md)). The same day
 the owner asked to "make it work on metal": we wrote Metal kernels for its two trellis operations, then made them faster.
-It now **runs on the GPU and writes at about 18 tokens/s (160x)**, reads prompts at about 80 tokens/s, and
+It now **runs on the GPU and writes at 22 tokens/s (200x)**, reads prompts at 146 tokens/s (4k) and 114 (33k), and
 **passes the whole model check**: 12 of 12 quick tests, recall 3 of 3 (to 33k tokens), the agent task solved, 6 of 7
-parallel answers right, 10.2 GB peak. The kernels are on branch `metal-trellis` of our clone of the fork, not yet offered upstream.
+parallel answers right, 9.35 GB peak. The kernels are on branch `metal-trellis` of our clone of the fork, not yet offered upstream.
 
 The site page (built from the saved logs): `site/reports/majorana-1.html`, by `scripts/majorana_report.py`.
 
@@ -25,7 +25,7 @@ flowchart LR
     W["Majorana-1.gguf<br/>1.716 bits/weight<br/>trellis code streams"] --> T{"GPU code for<br/>TRELLIS_MM,<br/>TRELLIS_GET_ROWS?"}
     T -->|"CUDA"| C["yes"]
     T -->|"Metal, Vulkan (before)"| N["no: weights in CPU memory<br/>0.11 tok/s"]
-    T -->|"Metal (branch metal-trellis)"| M["yes: 5,433 MiB on the GPU<br/>~18 tok/s"]
+    T -->|"Metal (branch metal-trellis)"| M["yes: 5,433 MiB on the GPU<br/>22 tok/s"]
     style N fill:#f8d7da
     style M fill:#d4edda
 ```
@@ -81,7 +81,12 @@ are in `results/majorana-1/metal-steps/`.
 | 4. Read each 16-bit state with two word loads | 8.66 | 10.8 (5 tokens) |
 | 5. Share each decoded weight across 8 prompt tokens, first try | 5.48 | 8.31 |
 | 6. Same, with 1-token and 8-token kernels, MoE tokens gathered per expert | 8.63 | 30.1 |
-| 7. A simdgroup per tile, 8 weights per lane | **17.8** | **80.8** |
+| 7. A simdgroup per tile, 8 weights per lane | 17.8 | 80.8 |
+| 8. A lane's code words read as one 64-bit window (shared decoder) | 19.9 | 96.8 |
+| 9. Tiled matrix-unit matmul for 16+ tokens, inputs for 4 tile columns per barrier | 19.9 | 149 |
+| 10. Cheaper Hadamard transforms, tile scale applied once per dot product | 21.8 | 160 |
+| 11. Input rotation inside the decode kernel (tried, removed) | 16.1 | 160 |
+| 12. Output rotation folded into the one-token decode kernel | **22.1** | **159** |
 | Ceiling: step 7 with the decode skipped (wrong answers, timing only) | 45.4 | 374 |
 
 What each step taught:
@@ -105,33 +110,65 @@ What each step taught:
   experts had a separate problem: 64-bit integer division per weight, which the GPU emulates; 32-bit offsets made them
   38x faster.
 
-Per token now: about 3.9B weights decoded (MoE gate/up 1.6B, MoE down 0.8B, attention and shared layers 1.0B, the output
+- **Step 9: prompts on the matrix units.** For 16 or more tokens a threadgroup owns 128 rows: each of its 8 simdgroups
+  decodes one 16x16 tile into threadgroup memory, then multiplies it against 32 tokens with `simdgroup_float8x8`
+  multiply-accumulates. For MoE the threadgroup first collects the tokens routed to its expert (a 16-bit slot list in
+  threadgroup memory). The first version waited at a threadgroup barrier for every tile column; loading the inputs for 4
+  columns at once made the MoE kernels 1.8x faster (gate+up at 128 tokens: 24 to 13 ms).
+- **Step 10: the rotations.** Skipping both rotation dispatches (wrong answers, timing only) gave 27.5 tok/s against
+  20.4. The Hadamard kernel now indexes with bit operations (runs start at multiples of a power of two, so a butterfly
+  pairs `i` with `i ^ h`) and does two butterfly levels per barrier; the tile gamma and row-group scale multiply the
+  dot product, not each of the 8 weights.
+- **Step 11-12: fewer dispatches.** A token ran three dispatches per matmul, each followed by a barrier. Moving the input
+  rotation into the decode kernel saved one, but every threadgroup (144 to 192 of them) repeated the 2,304-point rotation:
+  writing fell to 16 tok/s, so it was removed. The output rotation moved in without repeated work: rows with no rotation
+  (the output head, NVFP4) are finished by the threadgroup that computed them; otherwise each threadgroup adds its strip
+  to a per-block device counter (zeroed by the input-rotation kernel, which runs first anyway), and the last strip of a
+  block rotates it, after a device-scope fence. Dense one-token ops: 73 to 52-63 us.
+- **What did not help** (each timed on the model's shapes, then reverted): prefetching the next tile's code words (slower,
+  more registers), compile-time bit widths for state extraction, pairing the two 16-bit hash multiplies into one
+  `ushort2` multiply, conflict-free codebook reads. Experiments that broke the answers on purpose located the cost:
+  removing the codebook reads or the 64-bit shifts changed nothing, removing the code-word loads saved 16% and the input
+  loads 12%. Every trellis op now decodes about 160 billion weights per second, whatever its shape.
+
+Per token at step 7: about 3.9B weights decoded (MoE gate/up 1.6B, MoE down 0.8B, attention and shared layers 1.0B, the output
 head 0.46B), in about 34 ms; everything else (attention, routing, rotations, 11,000 graph nodes) about 22 ms.
 
-## The model check (2026-12-11 13:20, `results/quick-check/llamacpp-majorana-1.json`)
+## The model check (`results/quick-check/llamacpp-majorana-1.json`; step 7 run kept as `results/majorana-1/quickcheck-73dd6da.json`)
 
-| Check | Before (CPU only) | After (Metal) |
-|---|---|---|
-| Stage 1: does it work | fail: "Say OK." 121 s | pass: "Say OK." 2.5 s, 17*23 3.1 s, two requests at once both complete |
-| Quick tests | not run | 12 of 12 right, median answer 10.4 s |
-| Recall (a code hidden in a long prompt) | not run | 3 of 3 (4k, 33k at 20%, 33k at 80%) |
-| Reading a prompt | 0.23 tok/s | 81 tok/s at 4k, 69 tok/s at 33k (8 minutes) |
-| Writing | 0.11 tok/s | 17.9 tok/s |
-| Parallel requests (1 slot, extra requests wait) | not run | 6 of 7 right |
-| Agent task (fix code until hidden tests pass) | not run | solved, 4/4 hidden tests, 121 s |
-| Memory | | 7.5 GB idle, 10.2 GB peak |
+| Check | Before (CPU only) | Step 7 (13:20) | Step 12 (15:22) |
+|---|---|---|---|
+| Stage 1: does it work | fail: "Say OK." 121 s | pass: "Say OK." 2.7 s, 17*23 3.2 s | pass: 1.7 s, 2.5 s |
+| Quick tests | not run | 12 of 12, median answer 10.4 s | 12 of 12, median answer 6.2 s |
+| Recall (a code hidden in a long prompt) | not run | 3 of 3 (4k, 33k, 33k) | 3 of 3 |
+| Reading a prompt | 0.23 tok/s | 81 tok/s at 4k, 69 at 33k | 146 tok/s at 4k, 114 at 33k |
+| Writing | 0.11 tok/s | 17.9 tok/s | 22.0 tok/s |
+| Parallel requests (1 slot, extra requests wait) | not run | 6 of 7 right | 6 of 7 right |
+| Agent task (fix code until hidden tests pass) | not run | solved, 4/4, 121 s | solved, 4/4, 116 s |
+| Memory | | 7.5 GB idle, 10.2 GB peak | 7.5 GB idle, 9.35 GB peak |
+| Whole check | | 25 minutes | 17 minutes |
 
 The first run gave the server a 16k context and the two 32k recall prompts were refused (HTTP 400); the engine entry now
 serves 36k.
 
+## Now in every quick check
+
+What made the biggest difference here was not a kernel but finding what ran on the CPU: llama.cpp said "offloaded 49/49
+layers" while 97% of the weights sat in CPU memory, and with flash attention on the graph ran in 579 pieces. Neither
+showed anywhere but a verbose load log. `benches/quick_check.py` now reads it for every model (a `--verbose` load of a
+few seconds before the check; `ollama ps` for Ollama), records `placement` (MiB per device, graph splits) and lists
+"all on the GPU" as a playbook step when it fails; `benches/harden.py` adds it to models checked before it existed
+(`--placement-only`).
+
 ## What is left
 
-- **Prompts** are still 5x under the ceiling. The real fix is a tiled matmul: decode a tile into threadgroup memory once
-  and multiply it against many tokens with the GPU's matrix units, for MoE after sorting tokens by expert.
-- **Writing** is at 40% of its ceiling (45 tok/s); the rest of the decode cost is code-word loads and the codebook
-  gather. The 22 ms outside the decode is the fork's graph (11,000 nodes per token).
+- **Prompts** read at 43% of the ceiling (374 tok/s). The tiled matmul decodes each weight once per 32 tokens; larger
+  token tiles need more threadgroup memory, and MoE experts see only a few tokens each.
+- **Writing** is at 49% of its ceiling (45 tok/s). The decode runs at about 160 billion weights per second on every shape,
+  and the experiments above found no single cost left to cut; a real gain would need fewer operations per weight (a
+  different code) or fewer weights per token. The 22 ms outside the decode is the fork's graph (11,000 nodes per token).
 - **Flash attention** on Metal refuses this model; off costs little at short context, more at long context.
-- **Upstream:** the branch is local (3 commits plus tests). Offering it to SyzygyResearch waits for the owner.
+- **Upstream:** the branch is local (6 commits, tests included). Offering it to SyzygyResearch waits for the owner.
 
 ## Files
 
