@@ -24,6 +24,11 @@ Two stages (2026-12-11, owner: "does it work, then quick tests (including, does 
             setting, mlx 1) still runs, marked queued (the extra requests wait their turn: does it serve them all right?);
             a level that would leave under 2 GB free is skipped and says why (2026-12-08, owner: "make sure the initial smoke
             contains a parallel work test"; parallel requests follow memory)
+  placement where the weights and the graph run (2026-12-11, owner: "make the cheap improvements part of our routine
+            quick/hardening benches"): llama.cpp models load once with --verbose before the check (the weights' MiB per
+            device, and the graph's splits: 1 is one GPU piece); Ollama models from `ollama ps`; MLX runs on the GPU.
+            Majorana-1 said "offloaded 49/49 layers" with 5,290 MiB in CPU memory (0.11 tok/s), and with flash attention
+            on its graph ran in 579 pieces: both cost 5x or more and show nowhere else. A failure is a playbook step.
   agent     one real coding-agent task (agentic-v1 bugfix-inventory, agentbox, thinking high, 10 min cap): solved or not
 
     cd ~/Code/colibri-poc
@@ -31,6 +36,7 @@ Two stages (2026-12-11, owner: "does it work, then quick tests (including, does 
                                                                     engine id (mlxvlm/inkling-2-mini-mlx-3bit)
     .venv/bin/python benches/quick_check.py report                  the table of every model checked so far
     .venv/bin/python benches/quick_check.py MODEL --parallel-only   only the parallel-work test, added to an earlier check
+    .venv/bin/python benches/quick_check.py MODEL --placement-only  only the placement check, added to an earlier check
     queue:  .venv/bin/python results/bench_queue.py add script "benches/quick_check.py MODEL"
 
 Writes results/quick-check/<model>.json (one per model; a rerun replaces it) and results/quick-check/README.md (the table).
@@ -47,6 +53,9 @@ import bench_env   # noqa: E402
 OUT = ROOT / 'results/quick-check'
 LONG = '--long' in sys.argv
 PARALLEL_ONLY = '--parallel-only' in sys.argv   # add the parallel-work test to a model already checked (~2 min)
+PLACEMENT_ONLY = '--placement-only' in sys.argv   # add the placement check to a model already checked (~1 min)
+PLACEMENT_MAX_CPU = 0.15   # share of the weights in CPU memory still normal (llama.cpp keeps the token embeddings there)
+PLACEMENT_MAX_SPLITS = 3   # graph pieces: 1 is all on the GPU; each extra one is a trip through the CPU every token
 THINK_OFF = '--think-off' in sys.argv   # the 12 questions with thinking off (results saved as MODEL@think-off)
 SMARTS_EFFORT = 'none' if THINK_OFF else 'low'   # also a ~96k-token prompt: peak memory and reading speed near the full window
 OLLAMA = 11434
@@ -531,6 +540,110 @@ def agent_task(srv):
 
 # ---------------------------------------------------------------- the check and the table
 
+# ---------------------------------------------------------------- placement: where the weights and the graph run
+
+def placement_from_log(text):
+    """From a llama.cpp --verbose load log: weight MiB in CPU and GPU memory, and the token graph's splits. ok None
+    when the log lacks the lines (a log without --verbose); 'offloaded N/N layers' is not used: it was true for
+    Majorana-1 with 97% of its weights in CPU memory."""
+    cpu = gpu = 0.0
+    seen = False
+    for dev, mib in re.findall(r'load_tensors:\s+(\S+) model buffer size =\s+([\d.]+) MiB', text):
+        seen = True
+        if dev.startswith('CPU'):
+            cpu += float(mib)
+        else:
+            gpu += float(mib)
+    sp = re.findall(r'splits = (\d+)(?: / (\d+))?', text)
+    splits = int(sp[-1][1] or sp[-1][0]) if sp else None   # the token-generation graph's (the second when they differ)
+    out = dict(cpu_mib=round(cpu, 2), gpu_mib=round(gpu, 2), splits=splits, ok=None, why=None)
+    if not seen:
+        out['why'] = 'no buffer lines in the log'
+        return out
+    why = []
+    share = cpu / (cpu + gpu) if cpu + gpu else 0
+    if share > PLACEMENT_MAX_CPU:
+        why.append(f'{cpu:,.0f} MiB of weights ({share:.0%}) in CPU memory: an op without GPU code for this weight type')
+    if splits is not None and splits > PLACEMENT_MAX_SPLITS:
+        why.append(f'the graph runs in {splits} pieces (an op falls back to the CPU: GGML_SCHED_DEBUG=2 names it; '
+                   'flash attention is a common one)')
+    out.update(ok=not why, why='; '.join(why) or None)
+    return out
+
+
+def placement_from_ollama_ps(text, name):
+    """From `ollama ps`: the GPU share of the loaded model ('100% GPU', '48%/52% CPU/GPU')."""
+    for line in text.splitlines()[1:]:
+        if line.split()[:1] != [name]:
+            continue
+        m = re.search(r'(\d+)%/(\d+)% CPU/GPU', line)
+        if m:
+            return dict(gpu_percent=int(m[2]), ok=False, why=f'{m[1]}% of the model in CPU memory (Ollama could not fit it '
+                        'on the GPU: a smaller num_ctx or quant)')
+        if re.search(r'100% GPU', line):
+            return dict(gpu_percent=100, ok=True, why=None)
+        if re.search(r'100% CPU', line):
+            return dict(gpu_percent=0, ok=False, why='the whole model runs on the CPU')
+    return dict(ok=None, why=f'{name} not in ollama ps')
+
+
+def placement(model, timeout=600):
+    """Run before the check's own server: a llama.cpp model loads once with --verbose and is stopped when its graph
+    is reserved; Ollama is read after its load (placement_ollama); MLX engines run on the GPU only."""
+    engine = model.split('/', 1)[0]
+    if engine.startswith('mlx'):
+        return dict(ok=True, why=None, note='MLX runs on the GPU only')
+    if engine != 'llamacpp' or model not in LE.MODELS:
+        return None
+    m, e = LE.MODELS[model], LE.ENGINES['llamacpp']
+    log = LE.LOGS / f"{model.replace('/', '-')}-placement.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, 'w') as f:
+        proc = subprocess.Popen(e['cmd'](m) + ['--verbose'], env=dict(LE.os.environ, **e.get('env', {}), **m.get('env', {})),
+                                stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            t0 = time.time()
+            while time.time() - t0 < timeout and proc.poll() is None:
+                if 'splits =' in log.read_text(errors='replace'):
+                    time.sleep(3)   # the token graph's line follows the prompt graph's
+                    break
+                time.sleep(2)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    out = placement_from_log(log.read_text(errors='replace'))
+    out['log'] = str(log.relative_to(ROOT))
+    return out
+
+
+def placement_ollama(srv):
+    out = subprocess.run(['ollama', 'ps'], capture_output=True, text=True, timeout=30).stdout
+    return placement_from_ollama_ps(out, srv.name)
+
+
+def add_placement(model):
+    """The placement check alone, written into the model's existing result (checks from before 2026-12-11 lack it)."""
+    path = OUT / f"{model.replace('/', '-').replace(':', '-')}.json"
+    if not path.exists():
+        return check(model)
+    res = json.loads(path.read_text())
+    if model.split('/', 1)[0] in LE.ENGINES:
+        res['placement'] = placement(model)
+    else:
+        srv = Server(model)
+        try:
+            srv.stream([{'role': 'user', 'content': 'Say OK.'}], 20, effort='none', timeout=900)
+            res['placement'] = placement_ollama(srv)
+        finally:
+            srv.stop()
+    path.write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps(dict(model=model, placement=res['placement'])), flush=True)
+    return res
+
+
 def add_parallel(model):
     """The parallel-work test alone, written into the model's existing result (checks from before 2026-12-08 lack it)."""
     path = OUT / f"{model.replace('/', '-').replace(':', '-')}.json"
@@ -554,6 +667,10 @@ def add_parallel(model):
 def check(model):
     srv, t0 = Server(model), time.time()
     res = dict(model=model + ('@think-off' if THINK_OFF else ''), when=time.strftime('%Y-%m-%d %H:%M'))
+    try:
+        res['placement'] = placement(model)
+    except Exception as e:
+        res['placement'] = dict(ok=None, why=f'placement probe failed: {str(e)[:200]}')
     srv.start()
     peak = None
     try:
@@ -565,6 +682,8 @@ def check(model):
                 if e.code != 503 or attempt == 59:
                     raise
                 time.sleep(10)
+        if srv.kind == 'ollama':
+            res['placement'] = placement_ollama(srv)
         res['works'] = works(srv)
         if not res['works']['ok']:
             raise RuntimeError(f"does not work: {res['works']['why']}")
@@ -632,6 +751,9 @@ def gaps(r):
         out.append(dict(step=step, ok=bool(ok), todo=None if ok else todo))
 
     ctx = int(params.get('num_ctx', 0)) if engine == 'ollama' else m.get('ctx', 131072 if engine in ('mlxvlm', 'llamacpp') else 0)
+    pl = r.get('placement')
+    item('all on the GPU', pl and pl.get('ok'),
+         (pl or {}).get('why') or f'not checked yet: quick_check.py {model} --placement-only')
     item('window 128k', ctx >= 131072, f'serve a 128k window (now {ctx or "engine default"}): Ollama PARAMETER num_ctx 131072 + num_batch 128')
     item('prefix cache', engine in ('ollama', 'llamacpp', 'mlxvlm') or 'prompt-cache' in args, 'turn on prefix caching for agent turns')
     if engine == 'mlxvlm':
@@ -706,5 +828,5 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     if args[0] != 'report':
         for m in [a for a in args if not a.startswith('--')]:
-            add_parallel(m) if PARALLEL_ONLY else check(m)
+            add_parallel(m) if PARALLEL_ONLY else add_placement(m) if PLACEMENT_ONLY else check(m)
     report()
