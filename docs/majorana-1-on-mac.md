@@ -2,26 +2,30 @@
 
 Majorana-1 (SyzygyResearch) is Inkling-2-Mini packed to 1.716 bits per weight: one 5.71 GB file instead of our 20 GB
 NVFP4 Inkling. On 2026-12-10 it did not load anywhere (the public fork had no Inkling support). Syzygy pushed the
-update; on 2026-12-11 the owner said "download now, smoke it". It now **loads, but is far too slow to use**: it failed
-stage 1 of the model check ([checking-a-model.md](checking-a-model.md)) — "Say OK." took over 2 minutes.
+update; on 2026-12-11 the owner said "download now, smoke it", then "try vulkan build first". It now **loads and answers
+correctly, but runs entirely on the CPU at about 0.1-0.5 tokens/s**, on both the Metal and the Vulkan build. It failed
+stage 1 of the model check ([checking-a-model.md](checking-a-model.md)) both times: "Say OK." took over 2 minutes.
 
 ## Short answer
 
-The fork has GPU kernels for Majorana's special operations only on CUDA (NVIDIA), and on Vulkan. On Apple's Metal, 7 of
-its 12 operations run on the GPU and **5 run on the CPU**, including, by their names, the expert matmuls
-(`EXP_MM`, `EXP_BASIS`) and the dense matmul (`NE_MM`). The fork's own docs say so: "The fast decode path is CUDA ...
-Other backends run the codec ops on the CPU." The result on the M6: prompt reading at **0.5 tokens/s**, against
-**757 tok/s** for the NVFP4 Inkling in Ollama.
+Majorana's weights are **trellis** code streams, decoded by two operations: `TRELLIS_MM` (every matmul) and
+`TRELLIS_GET_ROWS` (the embedding). The fork has kernels for these **only for CUDA (NVIDIA) and the CPU**. Neither
+Metal nor Vulkan has them. So llama.cpp keeps the weights in CPU memory (5,290 MB on the CPU, 143 MB on the GPU, even
+with "offloaded 49/49 layers") and runs the whole model on the CPU.
+
+The fork's other special operations (`MACH1_*`, for its Mach-1 and Mach-2 models) do have Metal and Vulkan kernels, and
+they pass their op tests on this Mac. A first version of this report blamed them; Majorana does not use them.
 
 ```mermaid
 flowchart LR
-    W["Majorana-1.gguf<br/>5.71 GB, 1.716 bits/weight<br/>packed code streams"] --> F["llama.cpp-mach fork<br/>(78a537e, built with Metal)"]
-    F --> B{"Backend for each<br/>MACH1 operation"}
-    B -->|"CUDA (NVIDIA)"| C["all 12 ops + fused kernels<br/>the fast path"]
-    B -->|"Vulkan"| V["11 of 12 ops<br/>no fusion, not certified"]
-    B -->|"Metal (this Mac)"| M["7 of 12 ops on the GPU"]
-    M --> CPU["5 ops on the CPU:<br/>EXP_MM, EXP_BASIS, NE_MM,<br/>EMBED_ROWS, ARGMAX_MASKED"]
-    CPU --> R["0.5 tok/s prompt reading<br/>'Say OK.' over 2 min<br/>stage 1: fail"]
+    W["Majorana-1.gguf<br/>5.71 GB, 1.716 bits/weight<br/>trellis code streams"] --> F["llama.cpp-mach fork<br/>(78a537e)"]
+    F --> T{"Kernels for TRELLIS_MM<br/>and TRELLIS_GET_ROWS?"}
+    T -->|"CUDA (NVIDIA)"| C["yes: weights on the GPU<br/>the fast path"]
+    T -->|"Metal (this Mac)"| N1["no"]
+    T -->|"Vulkan via MoltenVK<br/>(this Mac)"| N2["no"]
+    N1 --> CPU["weights stay in CPU memory<br/>(5,290 MB CPU / 143 MB GPU)<br/>every matmul on the CPU"]
+    N2 --> CPU
+    CPU --> R["0.23 tok/s reading, 0.11 tok/s writing<br/>(9 s per token)<br/>stage 1: fail"]
     style C fill:#d4edda
     style R fill:#f8d7da
     style CPU fill:#fff3cd
@@ -31,67 +35,67 @@ flowchart LR
 
 | Step | Result |
 |---|---|
-| Build the fork (`cmake -B build -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON`, cmake from nix, no install) | built: `llama-server`, `llama-cli`, `test-backend-ops` |
-| Op tests on Metal against the CPU reference (`test-backend-ops -o MACH1_* -b MTL0`) | `RT_MM`, `HEAD_MM`, `EMBED_GATHER`, `DA_MM`, `INT_MM`, `DA_EMBED`, `D4_MM`: **OK**. `EXP_MM`, `EXP_BASIS`, `NE_MM`, `EMBED_ROWS`: **not supported** on Metal |
-| Load the model (`-ngl 99 -fa on -c 8192`) | loaded in ~20 s, 6.3 GB resident: the 1.7-bit size holds |
-| One short question (17*23) | prompt read at **0.5 tok/s** (12 tokens in 21.8 s); no answer after 4 minutes, stopped. CPU at 200% |
-| Model check (`benches/quick_check.py llamacpp/majorana-1`) | **stage 1 fail**: "'Say OK.': too slow: 121.2 s (limit 120 s)", stopped after 6 minutes |
+| Build with Metal (`-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON`, cmake from nix, nothing installed) | built |
+| Build with Vulkan (`-DGGML_VULKAN=ON`; Homebrew's MoltenVK and Vulkan loader; Vulkan headers, SPIR-V headers and `glslc` from nix for the build only) | built; sees "Apple M6 (MoltenVK)" |
+| `MACH1_*` op tests against the CPU reference | Metal: 7 of 11 supported, all pass. Vulkan: 11 of 11 pass. **Not used by Majorana.** |
+| Trellis kernels in the source (`grep GGML_OP_TRELLIS ggml/src/ggml-*`) | CUDA: 3 files, CPU: 1, **Metal: 0, Vulkan: 0** |
+| Load (`-ngl 99 -fa on`) | ~20 s, 6.3 GB; log: "offloaded 49/49 layers", but **CPU model buffer 5,289.65 MiB, Vulkan0 model buffer 143.22 MiB** |
+| "The capital of France is" (Vulkan build, 8 tokens) | answers "Paris": the weights and the CPU decoding are right. Reading **0.23 tok/s**, writing **0.11 tok/s**, CPU at 200% |
+| Model check, Metal build | stage 1 fail: "'Say OK.': too slow: 121.2 s" |
+| Model check, Vulkan build | stage 1 fail: "'Say OK.': too slow: 128.6 s" |
 
-So the weights, the file format and the GPU kernels that exist are fine: the 7 Metal ops give the same results as the
-CPU reference. What is missing is GPU code for the other 5.
+For scale: the NVFP4 Inkling in Ollama reads at 757 tok/s on the same Mac.
 
-## Why the CPU operations make it this slow
+## Why "offloaded to GPU" still means CPU
 
-Every layer of the model mixes operations of both kinds, so the work goes back and forth between GPU and CPU many times
-per token. The scheduler splits the graph at each switch; each split waits for the other side to finish.
+llama.cpp asks each backend, tensor by tensor, whether it can hold and compute that kind of weight. For a trellis
+tensor, Metal and Vulkan have no operation that reads it, so the loader puts it in a CPU buffer, and the scheduler runs
+each operation where its weights are. Only the small parts (norms, attention bits, the KV cache) land on the GPU.
 
 ```mermaid
 sequenceDiagram
-    participant G as GPU (Metal)
+    participant L as Loader
+    participant G as GPU (Metal or Vulkan)
     participant C as CPU
-    Note over G,C: one token, one layer (repeated for every layer)
-    G->>G: attention parts (RT_MM, DA_MM, ...)
-    G->>C: hand over activations
-    C->>C: NE_MM (dense matmul, packed weights)
-    C->>G: hand back
-    G->>G: router, norms
-    G->>C: hand over
-    C->>C: EXP_BASIS + EXP_MM (the experts: most of the weights)
-    C->>G: hand back
-    Note over C: CPU decodes 1.7-bit code streams in software:<br/>slow even alone (fork docs: ~3-5x behind<br/>a Q4_K_M model on x86 CPUs)
+    L->>G: can you run TRELLIS_MM on this tensor?
+    G-->>L: no kernel
+    L->>C: keep the tensor in CPU memory (5.3 GB)
+    Note over G,C: each token, each of 49 layers
+    G->>G: small ops (norms, attention parts, KV cache)
+    G->>C: activations
+    C->>C: TRELLIS_MM: decode 1.7-bit code streams<br/>in software, then multiply (most of the work)
+    C->>G: results
+    Note over C: CPU at 200%: the decoding is the bottleneck
 ```
 
-Two things are measured (the unsupported ops, 0.5 tok/s, 200% CPU); two are likely but not measured:
-
-- **The experts are on the CPU.** Inkling is a mixture-of-experts model; the expert weights are most of the file, so the
-  bulk of the work runs on the CPU (from the op names and Metal's op list).
-- **The CPU path is not using the whole chip**: 200% is two of the M6's 12 cores. The fork's CPU kernels are tuned for
-  x86 (AVX-512, AVX2); NEON exists but its speed on Apple chips is not documented.
+The CPU path is the fork's reference implementation; the fork's docs say its CPU decoding is "usable but slow" and
+recommend a GPU.
 
 ## The options
 
 ```mermaid
 flowchart TD
-    S["Majorana-1 too slow on Metal"] --> A["1. Vulkan build via MoltenVK<br/>(11 of 12 ops on the GPU)"]
-    S --> B["2. Wait for Metal kernels<br/>from Syzygy"]
-    S --> C["3. Write the 5 Metal kernels<br/>ourselves"]
-    S --> D["4. Unpack to MXFP8<br/>(decode.py materialize)"]
-    A --> A1["~1 h: install the Vulkan SDK + glslc,<br/>build, op tests, model check.<br/>MoltenVK translates Vulkan to Metal: overhead,<br/>multi-pass expert matmuls, no fusion.<br/>Speed unknown."]
-    B --> B1["no cost; ask on the GGUF repo's<br/>HF discussions; recheck weekly"]
-    C --> C1["days: trellis code-stream decoding in<br/>Metal shaders, tested against the CPU reference"]
-    D --> D1["~26 GB: bigger than our 20 GB NVFP4 Inkling.<br/>Removes the whole point"]
-    style D1 fill:#f8d7da
+    S["Majorana-1: no trellis kernels<br/>for Metal or Vulkan"] --> B["1. Wait for Syzygy to add<br/>Metal or Vulkan trellis kernels"]
+    S --> C["2. Write Metal kernels for<br/>TRELLIS_MM + TRELLIS_GET_ROWS"]
+    S --> D["3. Unpack to MXFP8<br/>(decode.py materialize)"]
+    S --> E["4. More CPU threads (-t)"]
+    B --> B1["no cost: ask on the GGUF repo's<br/>HF discussions, recheck the fork"]
+    C --> C1["days: port the CUDA kernels,<br/>test against the CPU reference"]
+    D --> D1["~26 GB: bigger than our 20 GB<br/>NVFP4 Inkling; no point"]
+    E --> E1["at best a few times faster:<br/>still under 1 tok/s"]
     style B1 fill:#d4edda
+    style D1 fill:#f8d7da
+    style E1 fill:#f8d7da
 ```
 
-**Recommendation:** delete the 5.3 GB download now (keep the Mac lean), keep the 422 MB build to retest
-(`~/Code/llama.cpp-mach`: `git pull` and rebuild), and recheck when Syzygy adds Metal kernels (option 2). The Vulkan
-try (option 1) costs about an hour for an unknown result; worth it only if the owner wants the 1.7-bit Inkling on this
-Mac badly. If a Metal or Vulkan build passes stage 1, the next steps are the rest of the model check and ladder rung 1
-against the NVFP4 Inkling.
+**Recommendation:** delete the 5.3 GB download (keep the Mac lean). Keep the fork's source to retest: when Syzygy adds
+Metal or Vulkan trellis kernels (check `grep -rl GGML_OP_TRELLIS ggml/src/ggml-metal ggml/src/ggml-vulkan` after
+`git pull`), rebuild and run `benches/quick_check.py llamacpp/majorana-1` (or `-vulkan`). Option 2 is the only way to
+run it here sooner; it is a kernel-porting project, not a setting.
 
 ## Files
 
-- engine entry: `benches/local_engines.py` `llamacpp/majorana-1` (`bin` names the fork's server)
-- the check's result: `results/quick-check/llamacpp-majorana-1.json` and the table's Works column
-- the fork's backend matrix: `~/Code/llama.cpp-mach/docs/mach1.md` ("Backend support")
+- engine entries: `benches/local_engines.py` `llamacpp/majorana-1` (Metal build) and `llamacpp/majorana-1-vulkan`
+  (Vulkan build, MoltenVK through `VK_ICD_FILENAMES`); a model's `bin` and `env` name its build and environment
+- the check's results: `results/quick-check/llamacpp-majorana-1*.json` and the table's Works column
+- the fork: `~/Code/llama.cpp-mach` (`build/` Metal, `build-vulkan/` Vulkan); its backend notes: `docs/mach1.md`

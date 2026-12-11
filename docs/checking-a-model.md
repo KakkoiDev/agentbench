@@ -110,7 +110,7 @@ above the server's slots run queued; a model that fails stage 1 never reaches th
 
 | Model | Works | Why |
 |---|---|---|
-| llamacpp/majorana-1 (llama.cpp-mach, Metal) | no | "Say OK." over 2 minutes: 0.5 tok/s prompt reading. 7 of its 12 ops on the GPU, the rest on the CPU. |
+| llamacpp/majorana-1 (llama.cpp-mach, Metal and Vulkan builds) | no | "Say OK." over 2 minutes on both: its trellis weights have kernels only for CUDA and the CPU, so 5.3 GB of weights stay on the CPU (0.23 tok/s reading, 0.11 writing) |
 | lfm2.5:8b-a1b (Ollama) | yes | each answer about 1 s; two at once in 6.5 s, both right. Then 9/12 smarts, 3/3 recall, parallel 115.5 / 119.6 q / 118.5 q tok/s (5/7 right: the Ollama daemon serves one request at a time, so total speed stays flat) |
 
 Full write-up of the Majorana-1 case: [majorana-1-on-mac.md](majorana-1-on-mac.md).
