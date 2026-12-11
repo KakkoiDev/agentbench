@@ -42,6 +42,22 @@ class LlamaCppLog(unittest.TestCase):
         self.assertEqual(p['splits'], 579)
         self.assertIn('579', p['why'])
 
+    def test_empty_buffer_lines_leave_the_weights_unknown(self):
+        # 2026-12-11: the dflash2 build printed only 'CPU ... 0.00 MiB' and 'MTL0 ... 0.00 MiB' (the mapped buffers
+        # are not listed): the weights' place is unknown, so only the graph is judged
+        log = """0.00.117.877 I load_tensors:          CPU model buffer size =     0.00 MiB
+0.00.117.877 I load_tensors:         MTL0 model buffer size =     0.00 MiB
+0.00.245.364 I sched_reserve: graph: nodes = 4164, splits = 2, input objects = 4, input tensors = 12
+"""
+        p = Q.placement_from_log(log)
+        self.assertTrue(p['ok'])
+        self.assertIsNone(p['cpu_mib'])
+        self.assertIsNone(p['gpu_mib'])
+        self.assertIn('unknown', p['note'])
+        bad = Q.placement_from_log(log.replace('splits = 2', 'splits = 98'))
+        self.assertFalse(bad['ok'])
+        self.assertIn('98', bad['why'])
+
     def test_a_log_without_the_lines_says_unknown_not_ok(self):
         p = Q.placement_from_log('0.00.1 I srv llama_server: initializing ...\n')
         self.assertIsNone(p['ok'])
@@ -77,6 +93,13 @@ class Gaps(unittest.TestCase):
         g = {x['step']: x for x in Q.gaps(dict(model='llamacpp/majorana-1', score={}))}
         self.assertFalse(g['all on the GPU']['ok'])
         self.assertIn('--placement-only', g['all on the GPU']['todo'])
+
+
+class Flags(unittest.TestCase):
+    def test_unknown_flags_are_refused(self):
+        # 2026-12-11: an older quick_check.py ignored --placement-only and ran 11 full checks, replacing their results
+        self.assertEqual(Q.unknown_flags(['m', '--placement-only', '--long']), [])
+        self.assertEqual(Q.unknown_flags(['m', '--placemnt-only']), ['--placemnt-only'])
 
 
 class HardenSmoke(unittest.TestCase):
