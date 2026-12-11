@@ -1,0 +1,102 @@
+{
+ "model": "llamacpp/flint-1.1-q3",
+ "made": "benches/harden.py (dev items; no held-out check yet)",
+ "rule": "most items right, then fastest",
+ "best": "cap-4k",
+ "serve": "llamacpp/flint-1.1-q3",
+ "kept": [
+  "cap-1k",
+  "cap-2k",
+  "cap-4k@flint-1.1-q3 [llamacpp/flint-1.1-q3-ngram]",
+  "cap-4k"
+ ],
+ "configs": {
+  "cap-1k": {
+   "passed": "20/22",
+   "thinking_chars": 51593,
+   "mean_seconds": 27.3,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": true,
+   "items_vs_baseline": -1,
+   "thinking_cut": 0.83
+  },
+  "nowait": {
+   "passed": "21/22",
+   "thinking_chars": 253563,
+   "mean_seconds": 53.9,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": false,
+   "items_vs_baseline": 0,
+   "thinking_cut": 0.15
+  },
+  "cap-2k": {
+   "passed": "21/22",
+   "thinking_chars": 87456,
+   "mean_seconds": 20.3,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": true,
+   "items_vs_baseline": 0,
+   "thinking_cut": 0.71
+  },
+  "cap-4k": {
+   "passed": "22/22",
+   "thinking_chars": 146858,
+   "mean_seconds": 31.8,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": true,
+   "items_vs_baseline": 1,
+   "thinking_cut": 0.51
+  },
+  "baseline": {
+   "passed": "21/22",
+   "thinking_chars": 299895,
+   "mean_seconds": 63.6,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3"
+  },
+  "nothink": {
+   "passed": "19/22",
+   "thinking_chars": 682,
+   "mean_seconds": 15.3,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": false,
+   "items_vs_baseline": -2,
+   "thinking_cut": 1.0
+  },
+  "concise": {
+   "passed": "19/22",
+   "thinking_chars": 256310,
+   "mean_seconds": 56.4,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3",
+   "keep": false,
+   "items_vs_baseline": -2,
+   "thinking_cut": 0.15
+  },
+  "cap-4k@flint-1.1-q3 [llamacpp/flint-1.1-q3-ngram]": {
+   "passed": "21/22",
+   "thinking_chars": 132132,
+   "mean_seconds": 27.7,
+   "seeds": 1,
+   "serve": "llamacpp/flint-1.1-q3-ngram",
+   "keep": true,
+   "items_vs_baseline": 0,
+   "thinking_cut": 0.56
+  }
+ },
+ "profile": {
+  "sampling": {
+   "temperature": 1.0,
+   "top_p": 0.95,
+   "top_k": 20
+  },
+  "think": {
+   "cap_tokens": 4000
+  }
+ }
+}

@@ -1,0 +1,39 @@
+From 517905c83589032a18bd932dfa6916bc6b910946 Mon Sep 17 00:00:00 2001
+From: KakkoiDev <contact@kakkoi.dev>
+Date: Fri, 11 Dec 2026 10:55:43 +0900
+Subject: [PATCH 2/6] ggml-metal: accept the model loader's trellis probe (only
+ src[0] set)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-metal/ggml-metal-device.m | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/ggml/src/ggml-metal/ggml-metal-device.m b/ggml/src/ggml-metal/ggml-metal-device.m
+index 1f0d138..cc19068 100644
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -2069,6 +2069,10 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
+             }
+         case GGML_OP_TRELLIS_MM:
+             {
++                // the model loader probes with only src[0] set: the shape checks below run on the real graph ops
++                if (!op->src[6]) {
++                    return has_simdgroup_reduction;
++                }
+                 // the rotations run in threadgroup memory: n and m floats must fit
+                 const int64_t tgf = (int64_t)(dev->props.max_theadgroup_memory_size/sizeof(float));
+                 const int64_t n   = op->src[6]->ne[0];
+@@ -2081,6 +2085,9 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
+             }
+         case GGML_OP_TRELLIS_GET_ROWS:
+             {
++                if (!op->src[6]) {
++                    return true;
++                }
+                 const int64_t tgf = (int64_t)(dev->props.max_theadgroup_memory_size/sizeof(float));
+                 return ggml_get_op_params_i32(op, 0) <= tgf && op->type == GGML_TYPE_F32 &&
+                     ggml_is_contiguous(op->src[1]) && ggml_is_contiguous(op->src[2]);
+-- 
+2.55.0
+

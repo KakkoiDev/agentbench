@@ -1,0 +1,37 @@
+{
+ "model": "llamacpp/majorana-1-vulkan",
+ "when": "2026-12-11 15:46",
+ "works": {
+  "ok": false,
+  "items": [
+   {
+    "q": "Say OK.",
+    "ok": false,
+    "seconds": 127.0,
+    "why": "too slow: 127.0 s (limit 120 s)"
+   }
+  ],
+  "limit_s": 120,
+  "why": "'Say OK.': too slow: 127.0 s (limit 120 s)"
+ },
+ "error": "does not work: 'Say OK.': too slow: 127.0 s (limit 120 s)",
+ "agent": null,
+ "minutes": 6.8,
+ "score": {
+  "smarts": 0,
+  "of": 12,
+  "recall": 0,
+  "agent": false,
+  "median_answer_s": null,
+  "mean_answer_tokens": null,
+  "parallel_right": "0/0"
+ },
+ "placement": {
+  "cpu_mib": 5289.65,
+  "gpu_mib": 143.22,
+  "splits": 579,
+  "ok": false,
+  "why": "5,290 MiB of weights (97%) in CPU memory: an op without GPU code for this weight type; the graph runs in 579 pieces (an op falls back to the CPU: GGML_SCHED_DEBUG=2 names it; flash attention is a common one)",
+  "log": "results/engine-logs/llamacpp-majorana-1-vulkan-placement.log"
+ }
+}

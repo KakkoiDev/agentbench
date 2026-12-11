@@ -1,0 +1,238 @@
+{
+ "model": "mlxvlm/inkling-2-mini-mlx-3bit-steer",
+ "when": "2026-12-11 16:10",
+ "works": {
+  "ok": true,
+  "items": [
+   {
+    "q": "Say OK.",
+    "seconds": 1.8,
+    "tokens": 46,
+    "answer": "OK",
+    "ok": true,
+    "tok_s": 25.6
+   },
+   {
+    "q": "What is 17*23? Answer with the number only.",
+    "seconds": 1.8,
+    "tokens": 45,
+    "answer": "391",
+    "ok": true,
+    "tok_s": 25.0
+   }
+  ],
+  "limit_s": 120,
+  "together": {
+   "ok": true,
+   "seconds": 12.8,
+   "answers": [
+    " yen  \nNotebooks: 4 × 230 = 920 yen  \nTotal: 391 + 920 = 1311 yen  \nAnswer: 1311",
+    "→ 14:12 = 4 h 25 min = 265 min.  \nSecond train: 265 − 38 = 227 min.\n\nAnswer: 227"
+   ],
+   "right": 2
+  }
+ },
+ "idle_gb": 13.0,
+ "prefill": {
+  "4k": {
+   "tokens": 3998,
+   "seconds": 7.88,
+   "tok_s": 507
+  },
+  "32k": {
+   "tokens": 33101,
+   "seconds": 76.04,
+   "tok_s": 435
+  }
+ },
+ "recall": [
+  {
+   "tokens": 3998,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-1839"
+  },
+  {
+   "tokens": 33101,
+   "depth": 0.2,
+   "ok": true,
+   "answer": "cobalt-otter-1840"
+  },
+  {
+   "tokens": 33054,
+   "depth": 0.8,
+   "ok": true,
+   "answer": "quartz-otter-1841"
+  }
+ ],
+ "decode_tok_s": 31.0,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 4.2,
+   "tokens": 116,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 3.26,
+   "tokens": 90,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 4.28,
+   "tokens": 115,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 2.38,
+   "tokens": 60,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 10.19,
+   "tokens": 302,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 10.12,
+   "tokens": 301,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    parts = s.split(\".\")\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part.isdigit():\n "
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 9.3,
+   "tokens": 265,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals = sorted(intervals, key=lambda x: (x[0"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 8.63,
+   "tokens": 251,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ran"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 5.92,
+   "tokens": 162,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\":\\\"Hi Bob,\\\\n\\\\nI'll be 10 minutes late for lunch.\\\\n\\\\nThanks\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"to\\\":\\\"bob@example.com\\\""
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 3.6,
+   "tokens": 98,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.91,
+   "tokens": 106,
+   "answer": "Tomorrow's meeting starts at 3 PM."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.14,
+   "tokens": 86,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "wall_s": 5.6,
+   "tok_s": 27.9,
+   "tokens": 156,
+   "right": 1,
+   "errors": 0,
+   "latency_s": [
+    5.6
+   ],
+   "free_gb_before": 13.0,
+   "speedup": 1.0
+  },
+  {
+   "n": 2,
+   "queued": true,
+   "slots": 1,
+   "wall_s": 11.6,
+   "tok_s": 37.4,
+   "tokens": 434,
+   "right": 2,
+   "errors": 0,
+   "latency_s": [
+    7.56,
+    11.61
+   ],
+   "free_gb_before": 13.0,
+   "speedup": 1.34
+  },
+  {
+   "n": 4,
+   "queued": true,
+   "slots": 1,
+   "wall_s": 19.4,
+   "tok_s": 48.4,
+   "tokens": 938,
+   "right": 3,
+   "errors": 0,
+   "latency_s": [
+    11.88,
+    16.5,
+    17.28,
+    19.39
+   ],
+   "free_gb_before": 12.9,
+   "speedup": 1.73
+  }
+ ],
+ "peak_gb": 20.0,
+ "agent": {
+  "run": "results/agentic-v1-quick-mlxvlm-inkling-2-mini-mlx-3bit-steer-1796973372",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 53.6
+ },
+ "minutes": 6.5,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 3,
+  "agent": true,
+  "median_answer_s": 4.28,
+  "mean_answer_tokens": 163,
+  "parallel_right": "6/7"
+ },
+ "placement": {
+  "ok": true,
+  "why": null,
+  "note": "MLX runs on the GPU only"
+ }
+}

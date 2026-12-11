@@ -1,0 +1,237 @@
+{
+ "model": "llamacpp/lfm2.5-8b-a1b",
+ "when": "2026-12-11 16:47",
+ "works": {
+  "ok": true,
+  "items": [
+   {
+    "q": "Say OK.",
+    "seconds": 0.9,
+    "tokens": 113,
+    "answer": "Sure, I'm ready! How can I assist you today?",
+    "ok": true,
+    "tok_s": 125.6
+   },
+   {
+    "q": "What is 17*23? Answer with the number only.",
+    "seconds": 0.6,
+    "tokens": 70,
+    "answer": "391",
+    "ok": true,
+    "tok_s": 116.7
+   }
+  ],
+  "limit_s": 120,
+  "together": {
+   "ok": true,
+   "seconds": 5.4,
+   "answers": [
+    "yen  \nNotebooks: 4 × 230 = 920 yen  \nTotal: 391 + 920 = 1311 yen  \n\nAnswer: 1311",
+    "s:\n\n\\(265 \\text{ min} - 38 \\text{ min} = 227 \\text{ minutes}\\).\n\n**Answer: 227**"
+   ],
+   "right": 2
+  }
+ },
+ "idle_gb": 6.73,
+ "prefill": {
+  "4k": {
+   "tokens": 2841,
+   "seconds": 1.09,
+   "tok_s": 2606
+  },
+  "32k": {
+   "tokens": 26070,
+   "seconds": 12.04,
+   "tok_s": 2165
+  }
+ },
+ "recall": [
+  {
+   "tokens": 2841,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-322"
+  },
+  {
+   "tokens": 26070,
+   "depth": 0.2,
+   "ok": true,
+   "answer": "cobalt-otter-323"
+  },
+  {
+   "tokens": 25103,
+   "depth": 0.8,
+   "ok": true,
+   "answer": "quartz-otter-324"
+  }
+ ],
+ "decode_tok_s": 123.2,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.63,
+   "tokens": 193,
+   "answer": "\n155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.16,
+   "tokens": 134,
+   "answer": "\n\\boxed{1463}"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.31,
+   "tokens": 154,
+   "answer": "\n\\boxed{10}"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 1.84,
+   "tokens": 220,
+   "answer": "\nCarol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 5.68,
+   "tokens": 686,
+   "answer": "\n\\boxed{6}"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 15.73,
+   "tokens": 1893,
+   "answer": "\n```python\ndef is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part.i"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 3.51,
+   "tokens": 424,
+   "answer": "\n```python\ndef merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    \n    intervals.sort(key=lambda x: x[0"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": false,
+   "seconds": 4.86,
+   "tokens": 587,
+   "answer": "\n```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[A-Za-z]+\", text)\n    counts = Counter(words)\n    ranked "
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 1.75,
+   "tokens": 204,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"to\\\":\\\"bob@example.com\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"body\\\":\\\"I'll be 10 minutes late.\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 1.24,
+   "tokens": 146,
+   "answer": "\n{\n  \"city\": \"Paris\",\n  \"country\": \"France\"\n}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 1.68,
+   "tokens": 201,
+   "answer": "\nTomorrow's meeting will start at three o'clock in the afternoon."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 0.73,
+   "tokens": 82,
+   "answer": "\nLa capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "wall_s": 1.1,
+   "tok_s": 116.7,
+   "tokens": 134,
+   "right": 1,
+   "errors": 0,
+   "latency_s": [
+    1.15
+   ],
+   "free_gb_before": 18.0,
+   "speedup": 1.0
+  },
+  {
+   "n": 2,
+   "wall_s": 5.1,
+   "tok_s": 156.1,
+   "tokens": 792,
+   "right": 2,
+   "errors": 0,
+   "latency_s": [
+    3.45,
+    5.07
+   ],
+   "free_gb_before": 18.0,
+   "speedup": 1.34
+  },
+  {
+   "n": 4,
+   "wall_s": 6.0,
+   "tok_s": 220.5,
+   "tokens": 1317,
+   "right": 3,
+   "errors": 0,
+   "latency_s": [
+    3.44,
+    5.89,
+    5.9,
+    5.97
+   ],
+   "free_gb_before": 18.0,
+   "speedup": 1.89
+  }
+ ],
+ "peak_gb": 7.57,
+ "agent": {
+  "run": "results/agentic-v1-quick-llamacpp-lfm2.5-8b-a1b-1796975344",
+  "solved": false,
+  "hidden": "1/4",
+  "wall_s": 5.0
+ },
+ "minutes": 1.9,
+ "score": {
+  "smarts": 11,
+  "of": 12,
+  "recall": 3,
+  "agent": false,
+  "median_answer_s": 1.75,
+  "mean_answer_tokens": 410,
+  "parallel_right": "6/7"
+ },
+ "placement": {
+  "cpu_mib": 205.08,
+  "gpu_mib": 4908.87,
+  "splits": 2,
+  "ok": true,
+  "why": null,
+  "log": "results/engine-logs/llamacpp-lfm2.5-8b-a1b-placement.log"
+ }
+}

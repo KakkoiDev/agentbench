@@ -1,0 +1,19 @@
+0.00.044.947 I srv  llama_server: initializing ...
+0.00.044.965 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.045.637 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.047.231 I srv    load_model: loading model '~/models/majorana-1/Majorana-1.gguf'
+0.00.251.514 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.00.561.700 I cmn          init: llama threadpool init, n_threads = 2
+0.00.880.437 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.00.882.177 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.00.882.187 I srv  server_run_i: model loaded
+0.00.882.236 I srv  server_on_li: listening on http://127.0.0.1:8100
+0.01.953.154 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.01.953.164 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.07.845.841 I slot print_timing: id  0 | task 0 | prompt eval time =     462.94 ms /     5 tokens (   92.59 ms per token,    10.80 tokens per second)
+0.07.845.842 I slot print_timing: id  0 | task 0 |        eval time =    5429.72 ms /    48 tokens (  115.53 ms per token,     8.66 tokens per second)
+0.07.845.843 I slot print_timing: id  0 | task 0 |       total time =    5892.66 ms /    53 tokens
+0.07.845.843 I slot print_timing: id  0 | task 0 |    graphs reused =         46
+0.07.845.843 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     5        (same size) / (changed size)
+0.07.845.855 I slot      release: id  0 | task 0 | stop processing: n_tokens = 52, truncated = 0
+0.07.848.412 I srv    operator(): operator(): cleaning up before exit...

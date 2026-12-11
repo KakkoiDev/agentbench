@@ -1,0 +1,157 @@
+{
+ "model": "caveling-2-mini:26b-a5b-iq3",
+ "when": "2026-12-07 12:55",
+ "idle_gb": null,
+ "prefill": {
+  "4k": {
+   "tokens": 3946,
+   "seconds": 20.02,
+   "tok_s": 197
+  },
+  "32k": {
+   "tokens": 32913,
+   "seconds": 226.03,
+   "tok_s": 146
+  }
+ },
+ "recall": [
+  {
+   "tokens": 3946,
+   "depth": 0.5,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 32913,
+   "depth": 0.2,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 33569,
+   "depth": 0.8,
+   "ok": false,
+   "answer": ""
+  }
+ ],
+ "decode_tok_s": 48.3,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.82,
+   "tokens": 81,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.5,
+   "tokens": 68,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.6,
+   "tokens": 72,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.02,
+   "tokens": 88,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 5.98,
+   "tokens": 184,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 7.73,
+   "tokens": 237,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    if not isinstance(s, str):\n        return False\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n   "
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 7.18,
+   "tokens": 219,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals = sorted(intervals, key=lambda x: (x[0"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 7.6,
+   "tokens": 223,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ran"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 4.56,
+   "tokens": 111,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\":\\\"Hi Bob, I'll be 10 minutes late. See you soon.\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"to\\\":\\\"bob@example.com\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 2.59,
+   "tokens": 74,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.34,
+   "tokens": 98,
+   "answer": "Tomorrow's meeting starts at 3 p.m."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 2.88,
+   "tokens": 81,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "peak_gb": null,
+ "agent": {
+  "run": "results/agentic-v1-quick-caveling-2-mini-26b-a5b-iq3-1796616273",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 40.3
+ },
+ "minutes": 10.0,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 0,
+  "agent": true,
+  "median_answer_s": 3.34,
+  "mean_answer_tokens": 128
+ },
+ "placement": {
+  "gpu_percent": 100,
+  "ok": true,
+  "why": null
+ }
+}

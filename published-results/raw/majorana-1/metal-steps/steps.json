@@ -1,0 +1,81 @@
+[
+ {
+  "log": "1-kernels.log",
+  "commit": "517905c",
+  "step": "Metal kernels for both trellis ops; all weights on the GPU",
+  "detail": "one thread per weight; flash attention on (it fell back to the CPU: 97 graph splits)"
+ },
+ {
+  "log": "2-fa-off.log",
+  "commit": "517905c",
+  "step": "Flash attention off",
+  "detail": "the graph is one GPU piece except the output head (6 splits); barely faster, so the time is elsewhere"
+ },
+ {
+  "log": "3-head-on-gpu.log",
+  "commit": "3a5bfc0",
+  "step": "Output head on the GPU",
+  "detail": "the 200,058-row head was refused (its output did not fit threadgroup memory) and ran on 2 CPU cores: 460M weights per token; the output rotation now goes one block at a time"
+ },
+ {
+  "log": "4-two-word-state.log",
+  "commit": "3a5bfc0",
+  "step": "Read each 16-bit state with two word loads",
+  "detail": "was 16 single-bit reads per weight"
+ },
+ {
+  "log": "5-shared-decode-naive.log",
+  "commit": "-",
+  "step": "Share decodes across 8 prompt tokens (first try)",
+  "detail": "prompt barely faster (MoE tokens still decoded alone) and writing slower (8-token registers paid by single tokens); replaced"
+ },
+ {
+  "log": "6-shared-decode.log",
+  "commit": "3a5bfc0",
+  "step": "Share decodes across 8 prompt tokens, per expert",
+  "detail": "separate 1-token and 8-token kernels; for MoE one threadgroup per expert gathers its tokens"
+ },
+ {
+  "log": "7-simdgroup-per-tile.log",
+  "commit": "73dd6da",
+  "step": "A simdgroup per tile, 8 weights per lane",
+  "detail": "8 independent decode chains per lane sharing code words, codebook and tile gammas in threadgroup memory, 16-bit hash multiplies, 32-bit NVFP4 offsets"
+ },
+ {
+  "log": "8-64bit-windows.log",
+  "commit": "58f360f",
+  "step": "Read a lane's code words as one 64-bit window",
+  "detail": "a shared decoder (tr_dec): the lane's 8 states come from four code words loaded once per tile"
+ },
+ {
+  "log": "9-tiled-matmul.log",
+  "commit": "58f360f",
+  "step": "Tiled matrix-unit matmul for prompts",
+  "detail": "16+ tokens: each 16x16 tile decoded once into threadgroup memory and multiplied against 32 tokens with simdgroup 8x8 matrices; the inputs for 4 tile columns are loaded per barrier"
+ },
+ {
+  "log": "10-cheaper-hadamard.log",
+  "commit": "58f360f",
+  "step": "Cheaper Hadamard transform, tile scale applied once",
+  "detail": "bit-op indexing and two butterfly levels per barrier; the gamma and row-group scale multiply the dot product, not each weight"
+ },
+ {
+  "log": "11-fused-input-rotation.log",
+  "commit": "-",
+  "step": "Input rotation inside the decode kernel (tried)",
+  "detail": "saves a dispatch, but every threadgroup repeats the 2,304-point rotation: writing 22 -> 16 tok/s; removed"
+ },
+ {
+  "log": "12-fused-output-rotation.log",
+  "commit": "2741863",
+  "step": "Output rotation folded into the decode kernel",
+  "detail": "one token takes two dispatches, not three: the last threadgroup to finish a block of rows rotates it (device-scope counter); dense one-token ops 73 -> 52-63 us"
+ },
+ {
+  "log": "ceiling-no-decode.log",
+  "commit": "73dd6da",
+  "step": "Ceiling: the same build with the decode phase skipped",
+  "detail": "wrong answers, timing only: everything except the trellis decode",
+  "ceiling": true
+ }
+]

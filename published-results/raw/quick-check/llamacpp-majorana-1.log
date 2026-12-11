@@ -1,0 +1,177 @@
+llamacpp/majorana-1 works {'q': 'Say OK.', 'seconds': 1.7, 'tokens': 36, 'answer': 'OK.', 'ok': True, 'tok_s': 21.2}
+llamacpp/majorana-1 works {'q': 'What is 17*23? Answer with the number only.', 'seconds': 2.5, 'tokens': 47, 'answer': '391', 'ok': True, 'tok_s': 18.8}
+llamacpp/majorana-1 works together {'ok': True, 'seconds': 25.3, 'answers': ['yen  \nNotebooks: 4 × 230 = 920 yen  \nTotal: 391 + 920 = 1311 yen  \n\nAnswer: 1311', 'es = 4×60 + 25 = 265 minutes.\nSecond train: 265 − 38 = 227 minutes.\n\nAnswer: 227'], 'right': 2}
+llamacpp/majorana-1 minutes True 5.92 109
+llamacpp/majorana-1 arith True 3.97 76
+llamacpp/majorana-1 boxes True 4.35 78
+llamacpp/majorana-1 youngest True 3.62 65
+llamacpp/majorana-1 letters True 12.08 250
+llamacpp/majorana-1 ipv4 True 17.81 368
+llamacpp/majorana-1 intervals True 14.89 306
+llamacpp/majorana-1 bugfix True 19.19 391
+llamacpp/majorana-1 tool True 9.01 145
+llamacpp/majorana-1 json True 5.24 94
+llamacpp/majorana-1 ja True 6.16 120
+llamacpp/majorana-1 fr True 4.79 94
+llamacpp/majorana-1 parallel {'n': 1, 'wall_s': 7.4, 'tok_s': 21.6, 'tokens': 159, 'right': 1, 'errors': 0, 'latency_s': [7.36], 'free_gb_before': 4.3}
+llamacpp/majorana-1 parallel {'n': 2, 'queued': True, 'slots': 1, 'wall_s': 22.5, 'tok_s': 21.0, 'tokens': 472, 'right': 2, 'errors': 0, 'latency_s': [7.17, 22.52], 'free_gb_before': 4.3}
+llamacpp/majorana-1 parallel {'n': 4, 'queued': True, 'slots': 1, 'wall_s': 52.4, 'tok_s': 20.8, 'tokens': 1087, 'right': 3, 'errors': 0, 'latency_s': [15.0, 29.11, 45.79, 52.38], 'free_gb_before': 4.3}
+{"model": "llamacpp/majorana-1", "score": {"smarts": 12, "of": 12, "recall": 3, "agent": true, "median_answer_s": 6.16, "mean_answer_tokens": 175, "parallel_right": "6/7"}, "idle_gb": 7.45, "peak_gb": 9.35, "prefill": {"4k": {"tokens": 4690, "seconds": 32.13, "tok_s": 146}, "32k": {"tokens": 33050, "seconds": 291.01, "tok_s": 114}}, "decode": 22.0, "minutes": 16.6}
+# Quick check: every new model, ~15 minutes (benches/quick_check.py)
+
+Smarts: 12 auto-graded questions (math 3, logic 2, code run against tests 3, tool call, exact JSON, Japanese, French). Works: stage 1, two short answers within 2 min each and two requests at once (- = checked before the gate existed). Recall: a fact found in ~4k / ~32k / ~32k tokens. Parallel: total writing tok/s with 1, 2, 4 requests at once (q = queued: above the server's slots). Agent: agentic-v1 bugfix-inventory, 10 min. Memory: the server process, GB. Generated: do not edit.
+
+| Model | Works | Smarts | Recall | Agent | Idle GB | Peak GB | Read 4k tok/s | Read 32k tok/s | Read ~96k tok/s | Write tok/s | Parallel tok/s (1/2/4) | Median answer s | Answer tokens | Checked |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| flint-1.1:40b-ud-q3_k_xl@think-off | - | 12/12 | 3/3 | yes | 21.95 | 23.66 | 638 | 511 | - | 59.7 | - | 1.96 | 372 | 2026-12-08 10:07 |
+| flint-1.1:40b-ud-q3_k_xl | - | 12/12 | 3/3 | yes | 22.05 | 23.85 | 628 | 521 | 323 | 58.4 | - | 17.55 | 253 | 2026-12-08 11:02 |
+| llamacpp/flint-1.1-q3 | - | 12/12 | 3/3 | yes | 20.94 | 21.63 | 1040 | 790 | - | 58.4 | skip / skip / skip (0/0 right) | 3.13 | 393 | 2026-12-09 15:38 |
+| llamacpp/flint-1.1-q3-ngram | - | 12/12 | 3/3 | yes | 22.06 | 24.03 | 1087 | 809 | 408 (recall missed) | 57.3 | - | 3.25 | 462 | 2026-12-08 05:47 |
+| llamacpp/flint-1.1-q3-kvq8 | - | 12/12 | 3/3 | yes | 20.29 | 22.28 | 1020 | 782 | 404 | 55.9 | - | 6.31 | 420 | 2026-12-08 05:54 |
+| mlxvlm/inkling-2-mini-mlx-3bit-antiloop | - | 12/12 | 3/3 | yes | 13.0 | 20.0 | 491 | 424 | - | 30.1 | - | 4.21 | 169 | 2026-12-07 12:49 |
+| mlxvlm/inkling-2-mini-mlx-3bit-steer | - | 12/12 | 3/3 | yes | 12.0 | 20.0 | 448 | 379 | - | 29.9 | - | 4.5 | 163 | 2026-12-07 12:42 |
+| llamacpp/majorana-1 | yes | 12/12 | 3/3 | yes | 7.45 | 9.35 | 146 | 114 | - | 22.0 | 21.6 / 21.0 q / 20.8 q (6/7 right) | 6.16 | 175 | 2026-12-11 15:22 |
+| flint-1.1:40b-ud-q3_k_xl-plain-b512 | - | 12/12 | 2/3 | yes | 21.96 | 23.05 | 1084 | 780 | 382 | 59.4 | - | 26.5 | 363 | 2026-12-08 11:26 |
+| flint-1.1:40b-ud-q3_k_xl-plain | - | 12/12 | 2/3 | yes | 3.73 | 7.92 | 625 | 522 | 374 (recall missed) | 59.3 | - | 2.66 | 446 | 2026-12-07 16:37 |
+| flint-1.1:40b-ud-q3_k_xl-plain-c64k | - | 12/12 | 2/3 | yes | 19.88 | 22.12 | 640 | 512 | - | 59.2 | - | 3.58 | 383 | 2026-12-08 11:38 |
+| mlxvlm/inkling-2-mini-mlx-3bit | - | 11/12 | 3/3 | yes | 12.0 | 20.0 | 489 | 425 | - | 29.7 | - | 4.49 | 165 | 2026-12-07 12:12 |
+| inkling-2-mini:26b-a5b-iq3 | - | 12/12 | 0/3 | yes | None | None | 194 | 146 | - | 5000.0 | - | 5.3 | 188 | 2026-12-07 12:17 |
+| inkling-2-mini:26b-a5b-nvfp4 | - | 12/12 | 0/3 | yes | 21.0 | 24.0 | 757 | 699 | - | 5000.0 | - | 3.36 | 181 | 2026-12-07 12:08 |
+| prime-inkling-2-mini:26b-a5b-iq3 | - | 12/12 | 0/3 | yes | None | None | 195 | 144 | - | 5000.0 | - | 7.11 | 144 | 2026-12-07 13:05 |
+| caveling-2-mini:26b-a5b-iq3 | - | 12/12 | 0/3 | yes | None | None | 197 | 146 | - | 48.3 | - | 3.34 | 128 | 2026-12-07 12:55 |
+| llamacpp/inkling-2-mini-iq3 | - | 12/12 | 0/3 | yes | 15.74 | 21.33 | 145 | 64 | - | 20.3 | 22.2 / skip / skip (1/1 right) | 7.5 | 205 | 2026-12-09 04:56 |
+| swift-inkling-2-mini:26b-a5b-iq3 | - | 11/12 | 0/3 | yes | None | None | 196 | 144 | - | 5000.0 | - | 4.09 | 145 | 2026-12-07 12:27 |
+| llamacpp/lfm2.5-8b-a1b-t02 | - | 10/12 | 3/3 | no | 6.8 | 7.6 | 2600 | 2190 | - | 121.7 | 117.6 / 146.3 / 213.3 (6/7 right) | 1.98 | 327 | 2026-12-09 07:59 |
+| llamacpp/lfm2.5-8b-a1b | - | 9/12 | 3/3 | no | 6.72 | 7.51 | 2537 | 2198 | - | 122.9 | 116.4 / 154.3 / 210.7 (6/7 right) | 2.34 | 284 | 2026-12-09 07:57 |
+| lfm2.5:8b-a1b | yes | 9/12 | 3/3 | no | 6.02 | 7.05 | 2776 | 2343 | - | 121.6 | 115.5 / 119.6 q / 118.5 q (5/7 right) | 1.97 | 670 | 2026-12-11 08:32 |
+| llamacpp/twil-8b | - | 8/12 | 3/3 | no | 15.78 | 21.62 | 659 | 349 | - | 27.1 | 25.5 / 33.0 / 43.3 (6/7 right) | 1.93 | 100 | 2026-12-09 01:17 |
+| llamacpp/majorana-1-vulkan | no: 'Say OK.': too slow: 128.6 s (limit 120 s) | 0/12 | 0/3 | no | None | None | - | - | - | - | - | None | None | 2026-12-11 09:26 |
+| mlxvlm/inkling-2-mini-mlx-3bit-nowait | - | 0/12 | 0/3 | no | None | None | - | - | - | - | - | None | None | 2026-12-07 12:42 |
+
+## What each model is still missing from the improvement stack (docs/model-playbook.md)
+
+### flint-1.1:40b-ud-q3_k_xl@think-off: 6/9 steps done (leader)
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models flint-1.1:40b-ud-q3_k_xl
+
+### flint-1.1:40b-ud-q3_k_xl: 6/9 steps done
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models flint-1.1:40b-ud-q3_k_xl
+
+### llamacpp/flint-1.1-q3: 4/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/flint-1.1-q3
+
+### llamacpp/flint-1.1-q3-ngram: 5/8 steps done
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/flint-1.1-q3-ngram
+
+### llamacpp/flint-1.1-q3-kvq8: 4/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/flint-1.1-q3-kvq8
+
+### mlxvlm/inkling-2-mini-mlx-3bit-antiloop: 6/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models mlxvlm/inkling-2-mini-mlx-3bit-antiloop
+
+### mlxvlm/inkling-2-mini-mlx-3bit-steer: 6/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models mlxvlm/inkling-2-mini-mlx-3bit-steer
+
+### llamacpp/majorana-1: 4/8 steps done
+- [ ] window 128k: serve a 128k window (now 36864): Ollama PARAMETER num_ctx 131072 + num_batch 128
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/majorana-1
+
+### flint-1.1:40b-ud-q3_k_xl-plain-b512: 6/9 steps done
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models flint-1.1:40b-ud-q3_k_xl-plain-b512
+
+### flint-1.1:40b-ud-q3_k_xl-plain: 6/9 steps done
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models flint-1.1:40b-ud-q3_k_xl-plain
+
+### flint-1.1:40b-ud-q3_k_xl-plain-c64k: 5/9 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] window 128k: serve a 128k window (now 65536): Ollama PARAMETER num_ctx 131072 + num_batch 128
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: lmstudio-community/flint-v1.1-MLX-8bit, lmstudio-community/flint-v1.1-MLX-4bit, lmstudio-community/flint-v1.1-MLX-6bit
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models flint-1.1:40b-ud-q3_k_xl-plain-c64k
+
+### mlxvlm/inkling-2-mini-mlx-3bit: 6/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models mlxvlm/inkling-2-mini-mlx-3bit
+
+### inkling-2-mini:26b-a5b-iq3: 5/9 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] card's sampling settings: set the model card's temperature/top-p/top-k in its Modelfile
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: mlx-community/Inkling-2-Mini-MLX-Affine, voodooquant/Eval-mlx-community-Inkling-2-Mini-4bit, mlx-community/Swift-Inkling-2-Mini-oQ4e
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models inkling-2-mini:26b-a5b-iq3
+
+### inkling-2-mini:26b-a5b-nvfp4: 5/9 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] card's sampling settings: set the model card's temperature/top-p/top-k in its Modelfile
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: mlx-community/Inkling-2-Mini-MLX-Affine, voodooquant/Eval-mlx-community-Inkling-2-Mini-4bit, mlx-community/Swift-Inkling-2-Mini-oQ4e
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models inkling-2-mini:26b-a5b-nvfp4
+
+### prime-inkling-2-mini:26b-a5b-iq3: 6/9 steps done
+- [ ] card's sampling settings: set the model card's temperature/top-p/top-k in its Modelfile
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models prime-inkling-2-mini:26b-a5b-iq3
+
+### caveling-2-mini:26b-a5b-iq3: 6/9 steps done
+- [ ] card's sampling settings: set the model card's temperature/top-p/top-k in its Modelfile
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/caveling-2-mini-dspark-gguf -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models caveling-2-mini:26b-a5b-iq3
+
+### llamacpp/inkling-2-mini-iq3: 5/8 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: mlx-community/Inkling-2-Mini-MLX-Affine, voodooquant/Eval-mlx-community-Inkling-2-Mini-4bit, mlx-community/Swift-Inkling-2-Mini-oQ4e
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/inkling-2-mini-iq3
+
+### swift-inkling-2-mini:26b-a5b-iq3: 5/9 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] card's sampling settings: set the model card's temperature/top-p/top-k in its Modelfile
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] engine (MLX reads prompts ~2.6x faster here): try an MLX build: mlx-community/Inkling-2-Mini-MLX-Affine, voodooquant/Eval-mlx-community-Inkling-2-Mini-4bit, mlx-community/Swift-Inkling-2-Mini-oQ4e
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models swift-inkling-2-mini:26b-a5b-iq3
+
+### llamacpp/lfm2.5-8b-a1b-t02: 5/8 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/lfm2.5-8b-a1b-t02
+
+### llamacpp/lfm2.5-8b-a1b: 5/8 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/lfm2.5-8b-a1b
+
+### lfm2.5:8b-a1b: 5/9 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] window 128k: serve a 128k window (now 65536): Ollama PARAMETER num_ctx 131072 + num_batch 128
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models lfm2.5:8b-a1b
+
+### llamacpp/twil-8b: 4/8 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] window 128k: serve a 128k window (now 65536): Ollama PARAMETER num_ctx 131072 + num_batch 128
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/twil-8b
+
+### llamacpp/majorana-1-vulkan: 5/8 steps done **held for the owner: behind the leader, but has fewer of our improvements**
+- [ ] drafter (speculative decoding): no drafter in use; none found yet by the scout -> spec_check / dflash2_check
+- [ ] quantization quality: plain rounding -> compare one GSQ-RCO/GPTQ build
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models llamacpp/majorana-1-vulkan
+
+### mlxvlm/inkling-2-mini-mlx-3bit-nowait: 6/8 steps done
+- [ ] drafter (speculative decoding): no drafter in use; available: models/drafters/inkling-2-mini-dspark-intuit, models/drafters/inkling-2-mini-dflash2-gguf, algr-net/Inkling-2-Mini-dspark-long-algr -> spec_check / dflash2_check
+- [ ] harness rounds (fast_loop round): no harness round yet: fast_loop.py round r1 --models mlxvlm/inkling-2-mini-mlx-3bit-nowait
+

@@ -1,0 +1,157 @@
+{
+ "model": "inkling-2-mini:26b-a5b-nvfp4",
+ "when": "2026-12-07 12:08",
+ "idle_gb": 21.0,
+ "prefill": {
+  "4k": {
+   "tokens": 4719,
+   "seconds": 6.23,
+   "tok_s": 757
+  },
+  "32k": {
+   "tokens": 32127,
+   "seconds": 45.96,
+   "tok_s": 699
+  }
+ },
+ "recall": [
+  {
+   "tokens": 4719,
+   "depth": 0.5,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 32127,
+   "depth": 0.2,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 32557,
+   "depth": 0.8,
+   "ok": false,
+   "answer": ""
+  }
+ ],
+ "decode_tok_s": 5000.0,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 3.36,
+   "tokens": 112,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.07,
+   "tokens": 90,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.39,
+   "tokens": 71,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.19,
+   "tokens": 97,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 5.62,
+   "tokens": 205,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 9.52,
+   "tokens": 398,
+   "answer": "```python\ndef is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part:\n "
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 9.99,
+   "tokens": 390,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals = sorted(intervals, key=lambda x: (x[0"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 9.25,
+   "tokens": 385,
+   "answer": "def top_words(text, k):\n    words = re.findall(r\"[A-Za-z]+\", text)\n    counts = Counter(w.lower() for w in words)\n    ranked = sorted(counts.items(), key=lambda"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 3.17,
+   "tokens": 117,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\":\\\"Hi Bob,\\\\n\\\\nI'll be 10 minutes late for lunch.\\\\n\\\\nThanks.\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"to\\\":\\\"bob@example.com\\"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 3.07,
+   "tokens": 103,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 4.42,
+   "tokens": 131,
+   "answer": "Tomorrow's meeting starts at 3 PM."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 2.31,
+   "tokens": 76,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "peak_gb": 24.0,
+ "agent": {
+  "run": "results/agentic-v1-quick-inkling-2-mini-26b-a5b-nvfp4-1796613086",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 40.5
+ },
+ "minutes": 3.9,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 0,
+  "agent": true,
+  "median_answer_s": 3.36,
+  "mean_answer_tokens": 181
+ },
+ "placement": {
+  "gpu_percent": 100,
+  "ok": true,
+  "why": null
+ }
+}

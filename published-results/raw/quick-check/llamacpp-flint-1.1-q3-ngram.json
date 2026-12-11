@@ -1,0 +1,166 @@
+{
+ "model": "llamacpp/flint-1.1-q3-ngram",
+ "when": "2026-12-08 05:47",
+ "idle_gb": 22.06,
+ "prefill": {
+  "4k": {
+   "tokens": 3521,
+   "seconds": 3.24,
+   "tok_s": 1087
+  },
+  "32k": {
+   "tokens": 22744,
+   "seconds": 28.1,
+   "tok_s": 809
+  }
+ },
+ "recall": [
+  {
+   "tokens": 3521,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-1469</think>amber-otter-1469"
+  },
+  {
+   "tokens": 22744,
+   "depth": 0.2,
+   "ok": true,
+   "answer": ""
+  },
+  {
+   "tokens": 23112,
+   "depth": 0.8,
+   "ok": true,
+   "answer": ""
+  }
+ ],
+ "decode_tok_s": 57.3,
+ "long": {
+  "tokens": 93218,
+  "ok": false,
+  "seconds": 228.56,
+  "tok_s": 408
+ },
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.4,
+   "tokens": 85,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 0.97,
+   "tokens": 52,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.26,
+   "tokens": 65,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.25,
+   "tokens": 181,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 7.96,
+   "tokens": 448,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 48.15,
+   "tokens": 2931,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    if not isinstance(s, str):\n        return False\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n   "
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 8.87,
+   "tokens": 483,
+   "answer": "```python\nfrom typing import List\n\ndef merge_intervals(intervals: List[List[int]]) -> List[List[int]]:\n    if not intervals:\n        return []\n    # Sort interv"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 14.2,
+   "tokens": 809,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ran"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 2.89,
+   "tokens": 142,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"to\\\":\\\"bob@example.com\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"body\\\":\\\"I'll be 10 minutes late.\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 1.06,
+   "tokens": 53,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.37,
+   "tokens": 184,
+   "answer": "The meeting will begin at 3 PM tomorrow."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 2.05,
+   "tokens": 112,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "peak_gb": 24.03,
+ "agent": {
+  "run": "results/agentic-v1-quick-llamacpp-flint-1.1-q3-ngram-1796676828",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 29.3
+ },
+ "minutes": 7.4,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 3,
+  "agent": true,
+  "median_answer_s": 3.25,
+  "mean_answer_tokens": 462
+ },
+ "placement": {
+  "cpu_mib": 311.58,
+  "gpu_mib": 17368.39,
+  "splits": 2,
+  "ok": true,
+  "why": null,
+  "log": "results/engine-logs/llamacpp-flint-1.1-q3-ngram-placement.log"
+ }
+}

@@ -1,0 +1,237 @@
+{
+ "model": "llamacpp/twil-8b",
+ "when": "2026-12-11 15:52",
+ "works": {
+  "ok": true,
+  "items": [
+   {
+    "q": "Say OK.",
+    "seconds": 0.1,
+    "tokens": 2,
+    "answer": "OK",
+    "ok": true,
+    "tok_s": 20.0
+   },
+   {
+    "q": "What is 17*23? Answer with the number only.",
+    "seconds": 0.2,
+    "tokens": 2,
+    "answer": "391",
+    "ok": true,
+    "tok_s": 10.0
+   }
+  ],
+  "limit_s": 120,
+  "together": {
+   "ok": true,
+   "seconds": 18.5,
+   "answers": [
+    " × 230 yen/notebook = 920 yen  \nTotal cost: 391 + 920 = 1311 yen  \n\nAnswer: 1311",
+    "that \"takes 38 minutes less\" refers to travel time, which it does.)\n\nAnswer: 227"
+   ],
+   "right": 2
+  }
+ },
+ "idle_gb": 15.8,
+ "prefill": {
+  "4k": {
+   "tokens": 4339,
+   "seconds": 6.71,
+   "tok_s": 647
+  },
+  "32k": {
+   "tokens": 29271,
+   "seconds": 82.7,
+   "tok_s": 354
+  }
+ },
+ "recall": [
+  {
+   "tokens": 4339,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-1765"
+  },
+  {
+   "tokens": 29271,
+   "depth": 0.2,
+   "ok": true,
+   "answer": "cobalt-otter-1766"
+  },
+  {
+   "tokens": 27122,
+   "depth": 0.8,
+   "ok": true,
+   "answer": "quartz-otter-1767"
+  }
+ ],
+ "decode_tok_s": 27.2,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.7,
+   "tokens": 43,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 0.88,
+   "tokens": 21,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.91,
+   "tokens": 49,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 0.4,
+   "tokens": 8,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": false,
+   "seconds": 4.47,
+   "tokens": 119,
+   "answer": "5"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 4.48,
+   "tokens": 119,
+   "answer": "```python\ndef is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part.is"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": false,
+   "seconds": 4.33,
+   "tokens": 115,
+   "answer": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    intervals.sort()\n    merged = [intervals[0]]\n    for interval in intervals[1:]:\n    "
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 3.43,
+   "tokens": 87,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ran"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 3.33,
+   "tokens": 74,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"to\\\":\\\"bob@example.com\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"body\\\":\\\"I'll be 10 minutes late.\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 1.07,
+   "tokens": 26,
+   "answer": "{\n  \"city\": \"Paris\",\n  \"country\": \"France\"\n}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 0.77,
+   "tokens": 18,
+   "answer": "The meeting tomorrow will start at 3 p.m."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 0.69,
+   "tokens": 16,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "wall_s": 2.3,
+   "tok_s": 26.0,
+   "tokens": 60,
+   "right": 1,
+   "errors": 0,
+   "latency_s": [
+    2.3
+   ],
+   "free_gb_before": 6.9,
+   "speedup": 1.0
+  },
+  {
+   "n": 2,
+   "wall_s": 5.9,
+   "tok_s": 48.8,
+   "tokens": 288,
+   "right": 2,
+   "errors": 0,
+   "latency_s": [
+    4.94,
+    5.9
+   ],
+   "free_gb_before": 6.9,
+   "speedup": 1.88
+  },
+  {
+   "n": 4,
+   "wall_s": 10.8,
+   "tok_s": 59.8,
+   "tokens": 644,
+   "right": 3,
+   "errors": 0,
+   "latency_s": [
+    2.97,
+    7.38,
+    8.2,
+    10.77
+   ],
+   "free_gb_before": 7.0,
+   "speedup": 2.3
+  }
+ ],
+ "peak_gb": 21.39,
+ "agent": {
+  "run": "results/agentic-v1-quick-llamacpp-twil-8b-1796972223",
+  "solved": false,
+  "hidden": "3/4",
+  "wall_s": 41.1
+ },
+ "minutes": 5.0,
+ "score": {
+  "smarts": 10,
+  "of": 12,
+  "recall": 3,
+  "agent": false,
+  "median_answer_s": 1.91,
+  "mean_answer_tokens": 58,
+  "parallel_right": "6/7"
+ },
+ "placement": {
+  "cpu_mib": 220.5,
+  "gpu_mib": 4876.27,
+  "splits": 2,
+  "ok": true,
+  "why": null,
+  "log": "results/engine-logs/llamacpp-twil-8b-placement.log"
+ }
+}

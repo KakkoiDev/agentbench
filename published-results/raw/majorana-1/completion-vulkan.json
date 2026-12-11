@@ -1,0 +1,4 @@
+{"what": "POST /completion {prompt: 'The capital of France is', n_predict: 8} to the Vulkan (MoltenVK) build, 2026-12-11; the server's own timings",
+ "content": ":\nParis. It was chosen because",
+ "timings": {"cache_n": 0, "prompt_n": 5, "prompt_ms": 21587.749, "prompt_per_second": 0.23161284671227186, "predicted_n": 8, "predicted_ms": 63364.489, "predicted_per_second": 0.1104719711382822},
+ "cpu_percent": 200.0}

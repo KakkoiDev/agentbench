@@ -1,0 +1,165 @@
+ggml_metal_device_init: testing tensor API for f16 support
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'dummy_kernel', name = 'dummy_kernel'
+ggml_metal_library_compile_pipeline: loaded dummy_kernel                                  0x101962290 | th_max = 1024 | th_width =   32
+ggml_metal_device_init: testing tensor API for bfloat support
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'dummy_kernel', name = 'dummy_kernel'
+ggml_metal_library_compile_pipeline: loaded dummy_kernel                                  0x101962350 | th_max = 1024 | th_width =   32
+ggml_metal_library_init: using embedded metal library
+ggml_metal_library_compile_all: compiled 'fa_aux' library in 0.000 sec
+ggml_metal_library_compile_all: compiled 'fa_f8_e4m3' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'fa_f16' library in 0.001 sec
+ggml_metal_library_compile_all: compiled 'fa_f32' library in 0.001 sec
+ggml_metal_library_compile_all: compiled 'fa_q4_0' library in 0.001 sec
+ggml_metal_library_compile_all: compiled 'fa_q4_1' library in 0.000 sec
+ggml_metal_library_compile_all: compiled 'fa_q5_0' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'fa_q5_1' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'fa_q8_0' library in 0.001 sec
+ggml_metal_library_compile_all: compiled 'fa_tensor' library in 0.001 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_f8_e4m3' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_f16' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_f32' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q4_0' library in 0.013 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q4_1' library in 0.008 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q5_0' library in 0.012 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q5_1' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q8_0' library in 0.011 sec
+ggml_metal_library_compile_all: compiled 'mul_mv' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'mul_mv_mma' library in 0.007 sec
+ggml_metal_library_compile_all: compiled 'mul_mm' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'mul_mm_tensor' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'quantize' library in 0.007 sec
+ggml_metal_library_compile_all: compiled 'softmax' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'norm' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'unary' library in 0.012 sec
+ggml_metal_library_compile_all: compiled 'binbcast' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'reduce' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'tri' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'ssm' library in 0.012 sec
+ggml_metal_library_compile_all: compiled 'wkv' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'gated_delta_net' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'solve_tri' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'rope' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'conv' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'upscale' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'argsort' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'pool' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'misc' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'mach1' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'trellis' library in 0.005 sec
+ggml_metal_library_compile_all: loaded 41 libraries from embedded data in 0.013 sec (max single = 0.013 sec)
+ggml_metal_rsets_init: creating a residency set collection (keep_alive = 180 s)
+ggml_metal_device_init: GPU name:   MTL0 (Apple M6)
+ggml_metal_device_init: GPU family: MTLGPUFamilyApple11  (1011)
+ggml_metal_device_init: GPU family: MTLGPUFamilyMetal4  (5002)
+ggml_metal_device_init: simdgroup reduction   = true
+ggml_metal_device_init: simdgroup matrix mul. = true
+ggml_metal_device_init: has unified memory    = true
+ggml_metal_device_init: has bfloat            = true
+ggml_metal_device_init: has tensor            = true
+ggml_metal_device_init: use residency sets    = true
+ggml_metal_device_init: use shared buffers    = true
+ggml_metal_device_init: recommendedMaxWorkingSetSize  = 26800.60 MB
+ggml_metal_init: allocating
+ggml_metal_init: found device: Apple M6
+ggml_metal_init: picking default device: Apple M6
+ggml_metal_init: use fusion         = true
+ggml_metal_init: use concurrency    = true
+ggml_metal_init: use graph optimize = true
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_in', name = 'kernel_trellis_mm_in'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_in                          0x10196e920 | th_max = 1024 | th_width =   32
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_mv_o', name = 'kernel_trellis_mm_mv_o'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_mv_o                        0x10196eca0 | th_max = 1024 | th_width =   32
+Testing 3 devices
+
+Backend 1/3: MTL0
+  Device description: Apple M6
+  Device memory: 25559 MB (25558 MB free)
+
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=3072,cfg=3,n_rbs=0,colg=0,io=1):                 16384 runs -    62.66 us/run -     3477 kB/run - [1;34m  52.92 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=1):                 16384 runs -    62.82 us/run -     3477 kB/run - [1;34m  52.79 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=-1,n_rbs=0,colg=0,io=0):                6398 runs -   240.41 us/run -    10489 kB/run - [1;34m  41.61 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=-1,n_rbs=0,colg=0,io=0):               12730 runs -   132.05 us/run -     5271 kB/run - [1;34m  38.07 GB/s[0m
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_mm', name = 'kernel_trellis_mm_mm'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_mm                         0x75eb378380 | th_max = 1024 | th_width =   32
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_out', name = 'kernel_trellis_mm_out'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_out                        0x75eb378700 | th_max = 1024 | th_width =   32
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=128,shared_x=1,rot_in=768,rot_out=3072,cfg=3,n_rbs=0,colg=0,io=1):                5462 runs -   582.81 us/run -     6144 kB/run - [1;34m  10.05 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=128,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=1):                5462 runs -   611.00 us/run -     6144 kB/run - [1;34m   9.59 GB/s[0m
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_mm_moe', name = 'kernel_trellis_mm_mm_moe'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_mm_moe                     0x75eb378a80 | th_max = 1024 | th_width =   32
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=128,shared_x=1,rot_in=768,rot_out=384,cfg=-1,n_rbs=0,colg=0,io=0):               190 runs - 12654.50 us/run -   176904 kB/run - [1;34m  13.33 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=128,shared_x=0,rot_in=384,rot_out=768,cfg=-1,n_rbs=0,colg=0,io=0):               348 runs -  6323.26 us/run -    96444 kB/run - [1;34m  14.55 GB/s[0m
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=3072,cfg=3,n_rbs=0,colg=0,io=1):                2362 runs -  2230.05 us/run -    14208 kB/run - [1;34m   6.08 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=1):                2362 runs -  2278.92 us/run -    14208 kB/run - [1;34m   5.95 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=512,shared_x=1,rot_in=768,rot_out=384,cfg=-1,n_rbs=0,colg=0,io=0):               162 runs - 20672.27 us/run -   208008 kB/run - [1;34m   9.60 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=512,shared_x=0,rot_in=384,rot_out=768,cfg=-1,n_rbs=0,colg=0,io=0):               244 runs - 10629.49 us/run -   137916 kB/run - [1;34m  12.37 GB/s[0m
+  TRELLIS_MM(m=138224,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=256,rot_out=1,cfg=3,n_rbs=9,colg=0,io=0):                    648 runs -  1997.65 us/run -   156050 kB/run - [1;34m  74.50 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=1,n_rbs=0,colg=0,io=0):                 6424 runs -   257.43 us/run -    10449 kB/run - [1;34m  38.71 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=1,n_rbs=0,colg=0,io=0):                12682 runs -   152.94 us/run -     5292 kB/run - [1;34m  33.00 GB/s[0m
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_mv_moe_8', name = 'kernel_trellis_mm_mv_moe_8'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_mv_moe_8                   0x75eb378000 | th_max = 1024 | th_width =   32
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=1,n_rbs=0,colg=0,io=0):                  803 runs -  2057.06 us/run -    41796 kB/run - [1;34m  19.38 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=1,n_rbs=0,colg=0,io=0):                 1586 runs -   951.68 us/run -    21168 kB/run - [1;34m  21.21 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=1,n_rbs=0,colg=0,io=0):                  402 runs -  5244.06 us/run -    83592 kB/run - [1;34m  15.20 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=1,n_rbs=0,colg=0,io=0):                  793 runs -  1775.25 us/run -    42336 kB/run - [1;34m  22.74 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=1,n_rbs=0,colg=0,io=0):                  24576 runs -    49.48 us/run -     1314 kB/run - [1;34m  25.33 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=1,n_rbs=0,colg=0,io=0):                 3193 runs -  1733.55 us/run -    10512 kB/run - [1;34m   5.78 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=3,n_rbs=0,colg=0,io=0):                 4836 runs -   259.03 us/run -    20817 kB/run - [1;34m  76.64 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 9609 runs -   154.51 us/run -    10476 kB/run - [1;34m  64.66 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=3,n_rbs=0,colg=0,io=0):                  806 runs -  2357.00 us/run -    83268 kB/run - [1;34m  33.69 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 1602 runs -  1088.77 us/run -    41904 kB/run - [1;34m  36.70 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=3,n_rbs=0,colg=0,io=0):                  404 runs -  4504.37 us/run -   166536 kB/run - [1;34m  35.26 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  802 runs -  2044.12 us/run -    83808 kB/run - [1;34m  39.10 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  24576 runs -    51.64 us/run -     2610 kB/run - [1;34m  48.20 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 2842 runs -  1742.54 us/run -    11808 kB/run - [1;34m   6.46 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=5,n_rbs=0,colg=0,io=0):                 8542 runs -   222.34 us/run -     7857 kB/run - [1;34m  33.70 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=5,n_rbs=0,colg=0,io=0):                 8192 runs -   132.89 us/run -     3996 kB/run - [1;34m  28.68 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=5,n_rbs=0,colg=0,io=0):                 1068 runs -  1847.21 us/run -    31428 kB/run - [1;34m  16.23 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=5,n_rbs=0,colg=0,io=0):                 2100 runs -   919.01 us/run -    15984 kB/run - [1;34m  16.59 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=5,n_rbs=0,colg=0,io=0):                  534 runs -  3708.00 us/run -    62856 kB/run - [1;34m  16.17 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=5,n_rbs=0,colg=0,io=0):                 1050 runs -  1616.19 us/run -    31968 kB/run - [1;34m  18.86 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=5,n_rbs=0,colg=0,io=0):                  24576 runs -    45.25 us/run -      990 kB/run - [1;34m  20.86 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=5,n_rbs=0,colg=0,io=0):                 3294 runs -  1690.93 us/run -    10188 kB/run - [1;34m   5.75 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=6,n_rbs=0,colg=0,io=0):                 6424 runs -   224.23 us/run -    10449 kB/run - [1;34m  44.44 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=6,n_rbs=0,colg=0,io=0):                12682 runs -   132.01 us/run -     5292 kB/run - [1;34m  38.23 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=6,n_rbs=0,colg=0,io=0):                  803 runs -  1985.82 us/run -    41796 kB/run - [1;34m  20.07 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=6,n_rbs=0,colg=0,io=0):                 1586 runs -   911.79 us/run -    21168 kB/run - [1;34m  22.14 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=6,n_rbs=0,colg=0,io=0):                  402 runs -  5402.01 us/run -    83592 kB/run - [1;34m  14.76 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=6,n_rbs=0,colg=0,io=0):                  793 runs -  1700.43 us/run -    42336 kB/run - [1;34m  23.74 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=6,n_rbs=0,colg=0,io=0):                  24576 runs -    45.14 us/run -     1314 kB/run - [1;34m  27.76 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=6,n_rbs=0,colg=0,io=0):                 3193 runs -  1693.86 us/run -    10512 kB/run - [1;34m   5.92 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=8,n_rbs=0,colg=0,io=0):                 5736 runs -   219.81 us/run -    23409 kB/run - [1;34m 101.56 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                11404 runs -   102.79 us/run -    11772 kB/run - [1;34m 109.22 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=8,n_rbs=0,colg=0,io=0):                  718 runs -  1863.41 us/run -    93636 kB/run - [1;34m  47.92 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                 1426 runs -   870.02 us/run -    47088 kB/run - [1;34m  51.62 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=8,n_rbs=0,colg=0,io=0):                  360 runs -  3654.00 us/run -   187272 kB/run - [1;34m  48.88 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                  714 runs -  1466.25 us/run -    94176 kB/run - [1;34m  61.25 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                  40960 runs -    26.73 us/run -     2934 kB/run - [1;34m 104.69 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                 2766 runs -  1439.39 us/run -    12132 kB/run - [1;34m   8.04 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=10,n_rbs=0,colg=0,io=0):                7332 runs -   224.75 us/run -     9153 kB/run - [1;34m  38.84 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):               14452 runs -   132.92 us/run -     4644 kB/run - [1;34m  33.32 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=4,shared_x=1,rot_in=768,rot_out=384,cfg=10,n_rbs=0,colg=0,io=0):                 917 runs -  1943.95 us/run -    36612 kB/run - [1;34m  17.96 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=4,shared_x=0,rot_in=384,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):                1807 runs -   928.05 us/run -    18576 kB/run - [1;34m  19.09 GB/s[0m
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=8,shared_x=1,rot_in=768,rot_out=384,cfg=10,n_rbs=0,colg=0,io=0):                 459 runs -  4343.83 us/run -    73224 kB/run - [1;34m  16.08 GB/s[0m
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=8,shared_x=0,rot_in=384,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):                 904 runs -  1696.74 us/run -    37152 kB/run - [1;34m  20.88 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):                 24576 runs -    45.49 us/run -     1152 kB/run - [1;34m  24.15 GB/s[0m
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=512,shared_x=1,rot_in=768,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):                3242 runs -  1692.65 us/run -    10350 kB/run - [1;34m   5.83 GB/s[0m
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  24576 runs -    60.79 us/run -     3477 kB/run - [1;34m  54.54 GB/s[0m
+  TRELLIS_MM(m=1024,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=1024,cfg=3,n_rbs=0,colg=0,io=0):                 40960 runs -    27.79 us/run -     1165 kB/run - [1;34m  39.99 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 16384 runs -    62.99 us/run -     3477 kB/run - [1;34m  52.64 GB/s[0m
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_trellis_mm_mv_8', name = 'kernel_trellis_mm_mv_8'
+ggml_metal_library_compile_pipeline: loaded kernel_trellis_mm_mv_8                       0x75eb37b100 | th_max = 1024 | th_width =   32
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=4,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  16384 runs -   109.00 us/run -     3540 kB/run - [1;34m  30.97 GB/s[0m
+  TRELLIS_MM(m=1024,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=4,shared_x=1,rot_in=768,rot_out=1024,cfg=3,n_rbs=0,colg=0,io=0):                 24576 runs -    41.43 us/run -     1204 kB/run - [1;34m  27.72 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=4,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 16384 runs -   103.82 us/run -     3540 kB/run - [1;34m  32.52 GB/s[0m
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=8,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  16384 runs -   109.11 us/run -     3624 kB/run - [1;34m  31.68 GB/s[0m
+  TRELLIS_MM(m=1024,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=8,shared_x=1,rot_in=768,rot_out=1024,cfg=3,n_rbs=0,colg=0,io=0):                 24576 runs -    41.55 us/run -     1256 kB/run - [1;34m  28.83 GB/s[0m
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=8,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 16384 runs -   104.10 us/run -     3624 kB/run - [1;34m  33.20 GB/s[0m
+ggml_metal_free: deallocating
+  Backend MTL0: [1;32mOK[0m
+Backend 2/3: BLAS
+  Skipping
+Backend 3/3: CPU
+  Skipping
+3/3 backends passed
+[1;32mOK[0m

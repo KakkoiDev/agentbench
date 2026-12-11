@@ -1,0 +1,401 @@
+From 3a5bfc0e9289a449c518bfab06c26c2708983762 Mon Sep 17 00:00:00 2001
+From: KakkoiDev <contact@kakkoi.dev>
+Date: Fri, 11 Dec 2026 12:25:33 +0900
+Subject: [PATCH 3/6] ggml-metal: trellis speed: output head on GPU, two-word
+ state reads, shared decodes for prompt tokens
+
+- output rotation one rot_out block at a time, so m = n_vocab runs on the GPU (was CPU fallback: 0.68 -> 3.5 tok/s)
+- read the 16-bit state with two word loads instead of 16 bit loads (3.5 -> 8.7 tok/s)
+- dense: decode each weight once for 8 prompt tokens; MoE: one threadgroup per (strip, expert) gathers its tokens
+  and takes them 8 at a time (prompt 8 -> 30 tok/s)
+- tests: m = 16384 cases (larger than threadgroup memory)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-metal/ggml-metal-device.m   |   5 +-
+ ggml/src/ggml-metal/ggml-metal-impl.h     |   2 +
+ ggml/src/ggml-metal/ggml-metal-ops.cpp    |  27 ++-
+ ggml/src/ggml-metal/kernels/trellis.metal | 221 ++++++++++++++++------
+ tests/test-backend-ops.cpp                |   3 +
+ 5 files changed, 191 insertions(+), 67 deletions(-)
+
+diff --git a/ggml/src/ggml-metal/ggml-metal-device.m b/ggml/src/ggml-metal/ggml-metal-device.m
+index cc19068..f9482d7 100644
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -2073,11 +2073,12 @@ bool ggml_metal_device_supports_op(ggml_metal_device_t dev, const struct ggml_te
+                 if (!op->src[6]) {
+                     return has_simdgroup_reduction;
+                 }
+-                // the rotations run in threadgroup memory: n and m floats must fit
++                // the input rotation runs in threadgroup memory (n floats), the output one block of rot_out at a time
+                 const int64_t tgf = (int64_t)(dev->props.max_theadgroup_memory_size/sizeof(float));
+                 const int64_t n   = op->src[6]->ne[0];
+                 const int64_t m   = ggml_get_op_params_i32(op, 0);
+-                return has_simdgroup_reduction && n <= tgf && m <= tgf && m % 16 == 0 && n % 16 == 0 &&
++                const int64_t ro  = ggml_get_op_params_i32(op, 3);
++                return has_simdgroup_reduction && n <= tgf && ro <= tgf && m % 16 == 0 && n % 16 == 0 &&
+                     op->src[6]->type == GGML_TYPE_F32 && op->src[6]->nb[0] == sizeof(float) &&
+                     ggml_is_contiguous(op->src[0]) && ggml_is_contiguous(op->src[1]) && ggml_is_contiguous(op->src[4]) &&
+                     ggml_is_contiguous(op->src[5]) && (!op->src[8] || ggml_is_contiguous(op->src[8])) &&
+diff --git a/ggml/src/ggml-metal/ggml-metal-impl.h b/ggml/src/ggml-metal/ggml-metal-impl.h
+index 8c3c660..b0e6b9f 100644
+--- a/ggml/src/ggml-metal/ggml-metal-impl.h
++++ b/ggml/src/ggml-metal/ggml-metal-impl.h
+@@ -1621,6 +1621,8 @@ typedef struct {
+     int32_t n;
+     int32_t n_part;
+     int32_t n_used;
++    int32_t n_slot;
++    int32_t n_exp;
+     int32_t n_x;
+     int32_t rot_in;
+     int32_t rot_out;
+diff --git a/ggml/src/ggml-metal/ggml-metal-ops.cpp b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+index b7f2c24..af7b231 100644
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -7542,6 +7542,8 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         /*.n         =*/ n,
+         /*.n_part    =*/ n_part,
+         /*.n_used    =*/ n_used,
++        /*.n_slot    =*/ n_slot,
++        /*.n_exp     =*/ (int32_t) (desc->ne[1]/n_part),
+         /*.n_x       =*/ (int32_t) x->ne[1],
+         /*.rot_in    =*/ ggml_get_op_params_i32(op, 2),
+         /*.rot_out   =*/ ggml_get_op_params_i32(op, 3),
+@@ -7586,7 +7588,19 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+     ggml_metal_op_concurrency_reset(ctx);
+ 
+     {
+-        auto pipeline = ggml_metal_library_get_pipeline_mach1(lib, "kernel_trellis_mm_mv", -1);
++        // MoE with several tokens: one threadgroup per (strip, expert) takes its slots 8 at a time (the slot list lives
++        // in threadgroup memory); otherwise dense groups of 8 slots, or one slot per group
++        const int  n_exp = (int) (desc->ne[1]/n_part);
++        const bool moe   = ids && n_slot > n_used && (size_t) n_slot*sizeof(int32_t) <= 16384;
++        // slots per decode: 8 measured faster than 16 on M6 (register pressure)
++        const int G = 8;
++        char name[64];
++        if (moe) {
++            snprintf(name, sizeof(name), "kernel_trellis_mm_mv_moe_%d", G);
++        } else {
++            snprintf(name, sizeof(name), "kernel_trellis_mm_mv_%d", !ids && n_slot > 1 ? G : 1);
++        }
++        auto pipeline = ggml_metal_library_get_pipeline_mach1(lib, name, -1);
+         ggml_metal_encoder_set_pipeline(enc, pipeline);
+         ggml_metal_encoder_set_bytes   (enc, &args, sizeof(args), 0);
+         ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(codes), 1);
+@@ -7597,7 +7611,13 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         ggml_metal_encoder_set_buffer  (enc, bid_rbs,                         6);
+         ggml_metal_encoder_set_buffer  (enc, bid_xr,                          7);
+         ggml_metal_encoder_set_buffer  (enc, bid_dst,                         8);
+-        ggml_metal_encoder_dispatch_threadgroups(enc, m/16, n_slot*n_part, 1, 256, 1, 1);
++        if (moe) {
++            ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD(n_slot*sizeof(int32_t), 16), 0);
++            ggml_metal_encoder_dispatch_threadgroups(enc, m/16, n_exp*n_part, 1, 256, 1, 1);
++        } else {
++            const int n_group = ids || n_slot == 1 ? n_slot : (n_slot + G - 1)/G;
++            ggml_metal_encoder_dispatch_threadgroups(enc, m/16, n_group*n_part, 1, 256, 1, 1);
++        }
+     }
+     ggml_metal_op_concurrency_reset(ctx);
+ 
+@@ -7611,7 +7631,8 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         ggml_metal_encoder_set_buffer  (enc, bid_ids,                         4);
+         ggml_metal_encoder_set_buffer  (enc, bid_io,                          5);
+         ggml_metal_encoder_set_buffer  (enc, bid_dst,                         6);
+-        ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD(m*sizeof(float), 16), 0);
++        const int rot_out = ggml_get_op_params_i32(op, 3);
++        ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD((rot_out > 1 ? rot_out : 256)*sizeof(float), 16), 0);
+         ggml_metal_encoder_dispatch_threadgroups(enc, n_slot*n_part, 1, 1, 256, 1, 1);
+     }
+     ggml_metal_op_concurrency_reset(ctx);
+diff --git a/ggml/src/ggml-metal/kernels/trellis.metal b/ggml/src/ggml-metal/kernels/trellis.metal
+index 8e7dde1..d376862 100644
+--- a/ggml/src/ggml-metal/kernels/trellis.metal
++++ b/ggml/src/ggml-metal/kernels/trellis.metal
+@@ -73,6 +73,13 @@ static inline float tr_sign(device const uchar * bits, int i) {
+ 
+ // the 16-bit state that starts at bit p of a tail-biting stream of n_bits bits
+ static inline uint tr_state(device const ushort * w, int p, int n_bits) {
++    if ((n_bits & 15) == 0) {
++        // the 16 bits span at most two words: the word at p and the next one, wrapping to the first
++        const int  i0 = p >> 4;
++        const int  i1 = i0 + 1 == (n_bits >> 4) ? 0 : i0 + 1;
++        const uint hi = ((uint) w[i0] << 16) | (uint) w[i1];
++        return (hi >> (16 - (p & 15))) & 0xFFFF;
++    }
+     uint s = 0;
+     for (int k = 0; k < 16; ++k) {
+         int q = p + k;
+@@ -133,33 +140,50 @@ kernel void kernel_trellis_mm_in(
+     }
+ }
+ 
+-// phase 2: z = T xr. One threadgroup of 256 threads per (16-row strip, slot and part); thread (i, j) owns weight (i, j) of
+-// every tile along the strip, decodes it from its own state and accumulates; the 16 columns of a row are summed at the end
+-kernel void kernel_trellis_mm_mv(
+-        constant ggml_metal_kargs_trellis_mm & args,
+-        device const ushort  * codes,
+-        device const int32_t * desc,
+-        device const char    * gamma,
+-        device const half    * lut,
+-        device const char    * ids,
+-        device const float   * rbs,
+-        device const float   * xr,
+-        device       char    * dst,
+-        uint3   tgpig[[threadgroup_position_in_grid]],
+-        ushort  tiisg[[thread_index_in_simdgroup]],
+-        ushort3 tpitg[[thread_position_in_threadgroup]]) {
+-    const int a    = tgpig.x;
+-    const int sp   = tgpig.y;
+-    const int slot = sp / args.n_part;
+-    const int p    = sp % args.n_part;
+-    const int e    = tr_expert(args, ids, slot);
+-    const int im   = e * args.n_part + p;
++// phase 2: z = T xr. A threadgroup of 256 threads owns one 16-row strip; thread (i, j) owns weight (i, j) of every tile
++// along the strip, decodes it from its own state once and applies it to up to G slots, then the 16 columns of a row are
++// summed. Dense: every slot multiplies the same matrix, so G = 8 slots per group (prompt tokens share each decode), or 1
++// when there is a single token. MoE with several tokens: one threadgroup per (strip, expert) gathers the slots routed to
++// its expert and takes them 8 at a time.
++
++// weight (i, j) of tile (a, b), without NVFP4
++static inline float tr_weight(device const int32_t * d, device const half * t, device const half * g, device const float * rbs,
++        constant ggml_metal_kargs_trellis_mm & args, device const ushort * w0, int a, int b, int i, int step, int vv,
++        int n_bits, int Mb, int Nb, int gw) {
++    const uint s  = tr_state(w0 + (int64_t) b * (n_bits / 16), step * d[1], n_bits);
++    const uint a0 = (uint) d[4], a1 = (uint) d[5];
++    float val;
++    if (d[0] == TR_KIND_VHASH) {
++        const uint h = ((s * a0) >> 16) | ((s * a1) & 0xFFFF0000u);
++        val = (float) t[(h >> (8 * vv)) & 255];
++    } else {
++        const uint i0 = ((s * a0) & 0xFFFF) >> 10;
++        const uint i1 = ((s * a1) & 0xFFFF) >> 10;
++        val = (float) t[i0 + i1];
++    }
++    const int sidx = a + b;
++    const int wv = d[6] == 1 ? b : (sidx <= Nb - 1 ? Mb + Nb - 1 - sidx : Mb + Nb - 2 - sidx);
++    val *= (float) g[wv];
++    if (args.has_rbs) {
++        val *= rbs[(int64_t) (a * 16 + i) * args.rbs_ne0 + (b * 16) / gw];
++    }
++    return val;
++}
++
++// z rows [16a, 16a + 16) of matrix im for the ns <= G slots in sl (inputs xr rows sl[k]*n_part + p)
++template <int G>
++static void tr_strip(constant ggml_metal_kargs_trellis_mm & args, device const ushort * codes, device const int32_t * desc,
++        device const char * gamma, device const half * lut, device const float * rbs, device const float * xr,
++        device char * dst, thread const int * sl, int ns, int a, int p, int im, int tid, ushort tiisg) {
+     const int n = args.n, m = args.m, Mb = m / 16, Nb = n / 16;
+-    const int tid = tpitg.x;
+     const int i = tid / 16, j = tid % 16;
+-    device const int32_t * d  = desc + im * 8;
+-    device const float   * xo = xr + (int64_t) sp * n;
+-    float acc = 0.0f;
++    device const int32_t * d = desc + im * 8;
++    device const float * xs[G];
++    float acc[G];
++    for (int k = 0; k < G; ++k) {
++        xs[k]  = xr + (int64_t) (sl[min(k, ns - 1)] * args.n_part + p) * n;
++        acc[k] = 0.0f;
++    }
+     if (d[0] == TR_KIND_NVFP4) {
+         device const uchar * q  = (device const uchar *) (codes + (int64_t) (uint) d[2]);
+         device const uchar * sc = q + (int64_t) m * n / 2;
+@@ -168,52 +192,116 @@ kernel void kernel_trellis_mm_mv(
+             const int64_t c   = b * 16 + j;
+             const uchar   byt = q[(r * n + c) / 2];
+             const uchar   nib = c & 1 ? byt >> 4 : byt & 15;
+-            const float   v   = nib & 8 ? -ktr_e2m1[nib & 7] : ktr_e2m1[nib & 7];
+-            acc += v * f8_e4m3_to_fp32(sc[(r * n + c) / 16]) * xo[c];
++            const float   v   = (nib & 8 ? -ktr_e2m1[nib & 7] : ktr_e2m1[nib & 7]) * f8_e4m3_to_fp32(sc[(r * n + c) / 16]);
++            for (int k = 0; k < G; ++k) {
++                acc[k] += v * xs[k][c];
++            }
+         }
+     } else {
+-        const int kind   = d[0];
+-        const int bits   = d[1];
+-        const int V      = kind == TR_KIND_VHASH ? 4 : 1;
+-        const int steps  = 256 / V;
+-        const int n_bits = steps * bits;
++        const int V      = d[0] == TR_KIND_VHASH ? 4 : 1;
++        const int n_bits = (256 / V) * d[1];
+         const int step   = V == 4 ? tid >> 2 : tid;
+-        const int vv     = tid & 3;
+-        const uint a0 = (uint) d[4], a1 = (uint) d[5];
+         device const half * t = lut + (int64_t) (uint) d[3];
+         device const half * g = (device const half *) (gamma + (int64_t) im * args.gamma_nb1);
+         device const ushort * w0 = codes + (int64_t) (uint) d[2] + (int64_t) a * Nb * (n_bits / 16);
+         const int gw = args.has_rbs ? n / args.rbs_ne0 : 1;
+         for (int b = 0; b < Nb; ++b) {
+-            const uint s = tr_state(w0 + (int64_t) b * (n_bits / 16), step * bits, n_bits);
+-            float val;
+-            if (kind == TR_KIND_VHASH) {
+-                const uint h = ((s * a0) >> 16) | ((s * a1) & 0xFFFF0000u);
+-                val = (float) t[(h >> (8 * vv)) & 255];
+-            } else {
+-                const uint i0 = ((s * a0) & 0xFFFF) >> 10;
+-                const uint i1 = ((s * a1) & 0xFFFF) >> 10;
+-                val = (float) t[i0 + i1];
++            const float val = tr_weight(d, t, g, rbs, args, w0, a, b, i, step, tid & 3, n_bits, Mb, Nb, gw);
++            const int c = b * 16 + j;
++            for (int k = 0; k < G; ++k) {
++                acc[k] += val * xs[k][c];
+             }
+-            const int sidx = a + b;
+-            const int wv = d[6] == 1 ? b : (sidx <= Nb - 1 ? Mb + Nb - 1 - sidx : Mb + Nb - 2 - sidx);
+-            val *= (float) g[wv];
+-            if (args.has_rbs) {
+-                val *= rbs[(int64_t) (a * 16 + i) * args.rbs_ne0 + (b * 16) / gw];
+-            }
+-            acc += val * xo[b * 16 + j];
+         }
+     }
+     // lanes 0-15 and 16-31 of a simdgroup are two rows: sum each group of 16 into its first lane
+-    for (ushort off = 8; off > 0; off >>= 1) {
+-        acc += simd_shuffle_down(acc, off);
++    for (int k = 0; k < G; ++k) {
++        float v = acc[k];
++        for (ushort off = 8; off > 0; off >>= 1) {
++            v += simd_shuffle_down(v, off);
++        }
++        if (k < ns && (tiisg & 15) == 0) {
++            const int slot = sl[k];
++            device float * yo = (device float *) (dst + (int64_t) (slot % args.n_used) * args.dst_nb1 + (int64_t) (slot / args.n_used) * args.dst_nb2) + p * m;
++            yo[a * 16 + i] = v;
++        }
++    }
++}
++
++// grid (m/16, groups*n_part): dense groups of G slots, or one slot per group with ids
++template <int G>
++kernel void kernel_trellis_mm_mv(
++        constant ggml_metal_kargs_trellis_mm & args,
++        device const ushort  * codes,
++        device const int32_t * desc,
++        device const char    * gamma,
++        device const half    * lut,
++        device const char    * ids,
++        device const float   * rbs,
++        device const float   * xr,
++        device       char    * dst,
++        uint3   tgpig[[threadgroup_position_in_grid]],
++        ushort  tiisg[[thread_index_in_simdgroup]],
++        ushort3 tpitg[[thread_position_in_threadgroup]]) {
++    const int grp   = tgpig.y / args.n_part;
++    const int p     = tgpig.y % args.n_part;
++    const int slot0 = grp * G;
++    const int ns    = min(G, args.n_slot - slot0);
++    int sl[G];
++    for (int k = 0; k < G; ++k) {
++        sl[k] = slot0 + min(k, ns - 1);
++    }
++    const int e = tr_expert(args, ids, slot0);
++    tr_strip<G>(args, codes, desc, gamma, lut, rbs, xr, dst, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg);
++}
++
++typedef decltype(kernel_trellis_mm_mv<1>) kernel_trellis_mm_mv_t;
++template [[host_name("kernel_trellis_mm_mv_1")]] kernel kernel_trellis_mm_mv_t kernel_trellis_mm_mv<1>;
++template [[host_name("kernel_trellis_mm_mv_8")]] kernel kernel_trellis_mm_mv_t kernel_trellis_mm_mv<8>;
++
++// grid (m/16, n_exp*n_part): the slots routed to expert e, G at a time. list holds the slot list (n_slot ints).
++template <int G>
++kernel void kernel_trellis_mm_mv_moe(
++        constant ggml_metal_kargs_trellis_mm & args,
++        device const ushort  * codes,
++        device const int32_t * desc,
++        device const char    * gamma,
++        device const half    * lut,
++        device const char    * ids,
++        device const float   * rbs,
++        device const float   * xr,
++        device       char    * dst,
++        threadgroup  int     * list [[threadgroup(0)]],
++        uint3   tgpig[[threadgroup_position_in_grid]],
++        ushort  tiisg[[thread_index_in_simdgroup]],
++        ushort3 tpitg[[thread_position_in_threadgroup]],
++        ushort3   ntg[[threads_per_threadgroup]]) {
++    const int e = tgpig.y / args.n_part;
++    const int p = tgpig.y % args.n_part;
++    threadgroup atomic_int cnt;
++    if (tpitg.x == 0) {
++        atomic_store_explicit(&cnt, 0, memory_order_relaxed);
+     }
+-    if ((tiisg & 15) == 0) {
+-        device float * yo = (device float *) (dst + (int64_t) (slot % args.n_used) * args.dst_nb1 + (int64_t) (slot / args.n_used) * args.dst_nb2) + p * m;
+-        yo[a * 16 + i] = acc;
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    for (int s = tpitg.x; s < args.n_slot; s += ntg.x) {
++        if (tr_expert(args, ids, s) == e) {
++            list[atomic_fetch_add_explicit(&cnt, 1, memory_order_relaxed)] = s;
++        }
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    const int total = atomic_load_explicit(&cnt, memory_order_relaxed);
++    for (int k0 = 0; k0 < total; k0 += G) {
++        const int ns = min(G, total - k0);
++        int sl[G];
++        for (int k = 0; k < G; ++k) {
++            sl[k] = list[k0 + min(k, ns - 1)];
++        }
++        tr_strip<G>(args, codes, desc, gamma, lut, rbs, xr, dst, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg);
+     }
+ }
+ 
++typedef decltype(kernel_trellis_mm_mv_moe<8>) kernel_trellis_mm_mv_moe_t;
++template [[host_name("kernel_trellis_mm_mv_moe_8")]]  kernel kernel_trellis_mm_mv_moe_t kernel_trellis_mm_mv_moe<8>;
++
+ // phase 3: dst = scale * sv * H_out(z) * out, in place, one threadgroup per (slot, part)
+ kernel void kernel_trellis_mm_out(
+         constant ggml_metal_kargs_trellis_mm & args,
+@@ -243,14 +331,23 @@ kernel void kernel_trellis_mm_out(
+         }
+         return;
+     }
+-    for (int r = tid; r < m; r += wg) {
+-        sh[r] = yo[r];
+-    }
+-    threadgroup_barrier(mem_flags::mem_threadgroup);
+-    tr_fwht_tg(sh, m, args.rot_out, tid, wg);
+     device const uchar * sv = (device const uchar *) (signs + (int64_t) im * args.signs_nb1) + n / 8;
+-    for (int r = tid; r < m; r += wg) {
+-        yo[r] = sc * sh[r] * tr_sign(sv, r) * (so ? so[r] : 1.0f);
++    // the rotation mixes rows within blocks of rot_out only: rotate one block at a time, so m is not bounded by
++    // threadgroup memory (the output head has m = n_vocab)
++    const int B = args.rot_out > 1 ? args.rot_out : 256;
++    for (int r0 = 0; r0 < m; r0 += B) {
++        const int nb = min(B, m - r0);
++        for (int r = tid; r < nb; r += wg) {
++            sh[r] = yo[r0 + r];
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++        if (args.rot_out > 1) {
++            tr_fwht_tg(sh, nb, args.rot_out, tid, wg);
++        }
++        for (int r = tid; r < nb; r += wg) {
++            yo[r0 + r] = sc * sh[r] * tr_sign(sv, r0 + r) * (so ? so[r0 + r] : 1.0f);
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
+ }
+ 
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 95d7808..ce3d1ae 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -14511,6 +14511,9 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     test_cases.emplace_back(new test_trellis_mm());
+     test_cases.emplace_back(new test_trellis_mm(64, 96, 1, 0, 1, 1, true, 1, 1));
+     test_cases.emplace_back(new test_trellis_mm(160, 128, 1, 0, 1, 2, true, 32, 160));
++    // an output dimension larger than threadgroup memory, as in the output head (m = n_vocab), rotated in blocks
++    test_cases.emplace_back(new test_trellis_mm(16384, 96, 1, 0, 1, 2, true, 96, 64, 0));
++    test_cases.emplace_back(new test_trellis_mm(16384, 96, 1, 0, 1, 1, true, 96, 1, 4));
+     test_cases.emplace_back(new test_trellis_mm(96, 192, 1, 0, 1, 4, true, 48, 96, -1, 4));
+     test_cases.emplace_back(new test_trellis_mm(48, 256, 1, 0, 1, 3, true, 256, 1, 3, 2, true));
+     for (int cfg = 0; cfg < 9; ++cfg) {
+-- 
+2.55.0
+
