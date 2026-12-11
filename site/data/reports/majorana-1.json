@@ -1,0 +1,68 @@
+{
+ "checks": {
+  "metal": {
+   "ok": false,
+   "why": "'Say OK.': too slow: 121.2 s (limit 120 s)",
+   "seconds": 121.2,
+   "when": "2026-12-11 08:22"
+  },
+  "vulkan": {
+   "ok": false,
+   "why": "'Say OK.': too slow: 128.6 s (limit 120 s)",
+   "seconds": 128.6,
+   "when": "2026-12-11 09:26"
+  }
+ },
+ "cpu_mib": 5289.65,
+ "gpu_mib": 143.22,
+ "offloaded": "49/49",
+ "answer": "Paris. It was chosen because",
+ "prompt_tok_s": 0.23,
+ "write_tok_s": 0.11,
+ "s_per_token": 7.9,
+ "cpu_percent": 200.0,
+ "inkling_read_tok_s": 757,
+ "inkling_when": "2026-12-07 12:08",
+ "kernels": {
+  "CUDA": 3,
+  "CPU": 1,
+  "Metal": 0,
+  "Vulkan": 0
+ },
+ "cuda_lines": 3680,
+ "cuda_kernels": 11,
+ "cpu_ref_lines": 369,
+ "trellis_tests": 2,
+ "optests": {
+  "metal": {
+   "MACH1_RT_MM": "10/10 pass",
+   "MACH1_HEAD_MM": "1/1 pass",
+   "MACH1_EMBED_GATHER": "1/1 pass",
+   "MACH1_DA_MM": "20/20 pass",
+   "MACH1_INT_MM": "3/3 pass",
+   "MACH1_DA_EMBED": "2/2 pass",
+   "MACH1_D4_MM": "5/5 pass",
+   "MACH1_EXP_MM": "not supported",
+   "MACH1_EXP_BASIS": "not supported",
+   "MACH1_NE_MM": "not supported",
+   "MACH1_EMBED_ROWS": "not supported",
+   "TRELLIS_MM": "not supported",
+   "TRELLIS_GET_ROWS": "not supported"
+  },
+  "vulkan": {
+   "MACH1_RT_MM": "9/9 pass",
+   "MACH1_HEAD_MM": "1/1 pass",
+   "MACH1_EMBED_GATHER": "1/1 pass",
+   "MACH1_DA_MM": "20/20 pass",
+   "MACH1_INT_MM": "3/3 pass",
+   "MACH1_DA_EMBED": "2/2 pass",
+   "MACH1_D4_MM": "5/5 pass",
+   "MACH1_EXP_MM": "6/6 pass",
+   "MACH1_EXP_BASIS": "4/4 pass",
+   "MACH1_NE_MM": "2/2 pass",
+   "MACH1_EMBED_ROWS": "1/1 pass",
+   "TRELLIS_MM": "not supported",
+   "TRELLIS_GET_ROWS": "not supported"
+  }
+ }
+}
