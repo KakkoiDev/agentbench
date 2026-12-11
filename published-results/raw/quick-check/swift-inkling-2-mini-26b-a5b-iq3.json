@@ -1,0 +1,238 @@
+{
+ "model": "swift-inkling-2-mini:26b-a5b-iq3",
+ "when": "2026-12-11 16:35",
+ "works": {
+  "ok": true,
+  "items": [
+   {
+    "q": "Say OK.",
+    "seconds": 1.1,
+    "tokens": 35,
+    "answer": "OK",
+    "ok": true,
+    "tok_s": 31.8
+   },
+   {
+    "q": "What is 17*23? Answer with the number only.",
+    "seconds": 1.8,
+    "tokens": 53,
+    "answer": "391",
+    "ok": true,
+    "tok_s": 29.4
+   }
+  ],
+  "limit_s": 120,
+  "together": {
+   "ok": true,
+   "seconds": 8.7,
+   "answers": [
+    "23×17 = 391; 4×230 = 920; total = 1311.\nAnswer: 1311",
+    "09:47→14:12 = 4h25m = 265 min; 265−38 = 227 min.\nAnswer: 227"
+   ],
+   "right": 2
+  }
+ },
+ "idle_gb": 16.48,
+ "prefill": {
+  "4k": {
+   "tokens": 4690,
+   "seconds": 21.05,
+   "tok_s": 223
+  },
+  "32k": {
+   "tokens": 33050,
+   "seconds": 219.25,
+   "tok_s": 151
+  }
+ },
+ "recall": [
+  {
+   "tokens": 4690,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-2468"
+  },
+  {
+   "tokens": 33050,
+   "depth": 0.2,
+   "ok": true,
+   "answer": "cobalt-otter-2469"
+  },
+  {
+   "tokens": 32127,
+   "depth": 0.8,
+   "ok": true,
+   "answer": "quartz-otter-2470"
+  }
+ ],
+ "decode_tok_s": 30.1,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 4.11,
+   "tokens": 121,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.36,
+   "tokens": 63,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.32,
+   "tokens": 63,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 2.4,
+   "tokens": 67,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 6.19,
+   "tokens": 188,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 20.36,
+   "tokens": 581,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for p in parts:\n        if not (p.isascii() and p.i"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": false,
+   "seconds": 14.5,
+   "tokens": 424,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    intervals = sorted(intervals, key=lambda x: (x[0], x[1]))\n    merged = []\n    for s, e i"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 12.27,
+   "tokens": 347,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    ran"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 3.96,
+   "tokens": 83,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"body\\\": \\\"I'll be 10 minutes late.\\\", \\\"subject\\\": \\\"Lunch\\\", \\\"to\\\": \\\"bob@example.com\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 3.27,
+   "tokens": 94,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.12,
+   "tokens": 89,
+   "answer": "Tomorrow's meeting starts at 3 p.m."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.35,
+   "tokens": 93,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "wall_s": 3.3,
+   "tok_s": 31.0,
+   "tokens": 103,
+   "right": 1,
+   "errors": 0,
+   "latency_s": [
+    3.32
+   ],
+   "free_gb_before": 2.5,
+   "speedup": 1.0
+  },
+  {
+   "n": 2,
+   "queued": true,
+   "slots": 1,
+   "wall_s": 11.1,
+   "tok_s": 31.0,
+   "tokens": 345,
+   "right": 2,
+   "errors": 0,
+   "latency_s": [
+    3.17,
+    11.14
+   ],
+   "free_gb_before": 2.5,
+   "speedup": 1.0
+  },
+  {
+   "n": 4,
+   "queued": true,
+   "slots": 1,
+   "wall_s": 25.8,
+   "tok_s": 30.1,
+   "tokens": 776,
+   "right": 3,
+   "errors": 0,
+   "latency_s": [
+    11.13,
+    16.2,
+    21.49,
+    25.81
+   ],
+   "free_gb_before": 2.6,
+   "speedup": 0.97
+  }
+ ],
+ "peak_gb": 19.78,
+ "agent": {
+  "run": "results/agentic-v1-quick-swift-inkling-2-mini-26b-a5b-iq3-1796975153",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 70.2
+ },
+ "minutes": 11.9,
+ "score": {
+  "smarts": 11,
+  "of": 12,
+  "recall": 3,
+  "agent": true,
+  "median_answer_s": 3.96,
+  "mean_answer_tokens": 184,
+  "parallel_right": "6/7"
+ },
+ "placement": {
+  "gpu_percent": 100,
+  "ok": true,
+  "why": null
+ }
+}

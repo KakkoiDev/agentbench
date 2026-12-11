@@ -1,0 +1,629 @@
+From 58f360f0bc8baa66bc210e99a6e35f7147cedd16 Mon Sep 17 00:00:00 2001
+From: KakkoiDev <contact@kakkoi.dev>
+Date: Fri, 11 Dec 2026 15:10:24 +0900
+Subject: [PATCH 5/6] metal trellis: tiled simdgroup-matrix kernel for prompts,
+ 64-bit code windows, cheaper Hadamard
+
+- kernel_trellis_mm_mm(_moe): 16+ tokens decode each 16x16 tile once into threadgroup memory and multiply it
+  against 32 tokens with simdgroup 8x8 matrices; inputs for 4 tile columns are loaded per threadgroup barrier
+- shared tr_dec decoder: the lane's 8 states come from one 64-bit window of four code words
+- the tile's gamma / row scale (or NVFP4 block scale) is applied once to the dot product, float4 dots
+- Hadamard: bit-op indexing, two butterfly levels per barrier
+- perf cases at 512 tokens
+
+Majorana-1 on M-series: writing 17.8 -> 21.8 tok/s, 438-token prompt 81 -> 160 tok/s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-metal/ggml-metal-ops.cpp    |  17 +-
+ ggml/src/ggml-metal/kernels/trellis.metal | 456 +++++++++++++++-------
+ tests/test-backend-ops.cpp                |   2 +-
+ 3 files changed, 335 insertions(+), 140 deletions(-)
+
+diff --git a/ggml/src/ggml-metal/ggml-metal-ops.cpp b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+index 7cb469b..0da86a2 100644
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -7595,8 +7595,15 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         const bool moe   = ids && n_slot > n_used && (size_t) n_slot*sizeof(int32_t) <= 16384;
+         // tokens per decoded weight: 8 measured fastest on M6 (16 and 32: 1.3-2x slower, register pressure)
+         const int G = 8;
++        // prompts: the tiled matmul (kernel_trellis_mm_mm*: each weight decoded once per 32 tokens, multiplied on the
++        // matrix units) when there are enough tokens per matrix
++        const int tokens = ids ? n_slot/n_used : n_slot;
++        // 16 or more tokens: the tiled simdgroup-matrix kernel (for MoE, when the slots are grouped by expert)
++        const bool mm = tokens >= 16 && (!ids || moe);
+         char name[64];
+-        if (moe) {
++        if (mm) {
++            snprintf(name, sizeof(name), "%s", ids ? "kernel_trellis_mm_mm_moe" : "kernel_trellis_mm_mm");
++        } else if (moe) {
+             snprintf(name, sizeof(name), "kernel_trellis_mm_mv_moe_%d", G);
+         } else {
+             snprintf(name, sizeof(name), "kernel_trellis_mm_mv_%d", !ids && n_slot > 1 ? G : 1);
+@@ -7612,7 +7619,13 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         ggml_metal_encoder_set_buffer  (enc, bid_rbs,                         6);
+         ggml_metal_encoder_set_buffer  (enc, bid_xr,                          7);
+         ggml_metal_encoder_set_buffer  (enc, bid_dst,                         8);
+-        if (moe) {
++        if (mm) {
++            const int T = 32, B = 4; // TR_MM_T, TR_MM_B in kernels/trellis.metal
++            const size_t base = (256 + 16*T*B + 8*256)*sizeof(float);
++            ggml_metal_encoder_set_threadgroup_memory_size(enc, base + (ids ? GGML_PAD(n_slot*sizeof(uint16_t), 16) : 0), 0);
++            const int ny = ids ? n_exp*n_part : ((n_slot + T - 1)/T)*n_part;
++            ggml_metal_encoder_dispatch_threadgroups(enc, (m/16 + 7)/8, ny, 1, 256, 1, 1);
++        } else if (moe) {
+             ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD(n_slot*sizeof(int32_t), 16), 0);
+             ggml_metal_encoder_dispatch_threadgroups(enc, m/16, n_exp*n_part, 1, 256, 1, 1);
+         } else {
+diff --git a/ggml/src/ggml-metal/kernels/trellis.metal b/ggml/src/ggml-metal/kernels/trellis.metal
+index ed75927..2d5c538 100644
+--- a/ggml/src/ggml-metal/kernels/trellis.metal
++++ b/ggml/src/ggml-metal/kernels/trellis.metal
+@@ -19,32 +19,50 @@ constant float ktr_e2m1[8] = { 0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f };
+ #define TR_KIND_VHASH 3
+ 
+ // orthonormal Walsh-Hadamard transform of every block of `block` values in sh[0, dim): the power-of-two transform of each
+-// length-p2 run, then the order-12 or order-20 factor across the runs of a block (as trellis_fwht on the CPU)
++// length-p2 run, then the order-12 or order-20 factor across the runs of a block (as trellis_fwht on the CPU).
++// Runs start at multiples of p2, so a level-h butterfly pairs index i with i ^ h over the whole vector: bit operations,
++// no division. Two levels per pass (4 values per thread) halve the barriers; the 1/sqrt(block) scale rides on the last
++// pass.
+ static void tr_fwht_tg(threadgroup float * sh, int dim, int block, ushort tid, ushort wg) {
+     if (block <= 1) {
+         return;
+     }
+     const int radix = block % 12 == 0 ? 12 : (block % 20 == 0 ? 20 : 1);
+     const int p2 = block / radix;
+-    for (int h = 1; h < p2; h *= 2) {
+-        const int half_run = p2 / 2;
++    const float s = 1.0f / sqrt((float) block);
++    int h = 1;
++    for (; h * 2 < p2; h *= 4) {
++        const bool last = radix == 1 && h * 4 >= p2;
++        const float f = last ? s : 1.0f;
++        const int lh = ctz(h);
++        for (int k = tid; k < dim / 4; k += wg) {
++            const int base = ((k >> lh) << (lh + 2)) | (k & (h - 1));
++            const float a0 = sh[base], a1 = sh[base + h], a2 = sh[base + 2 * h], a3 = sh[base + 3 * h];
++            const float b0 = a0 + a1, b1 = a0 - a1, b2 = a2 + a3, b3 = a2 - a3;
++            sh[base]         = (b0 + b2) * f;
++            sh[base + 2 * h] = (b0 - b2) * f;
++            sh[base + h]     = (b1 + b3) * f;
++            sh[base + 3 * h] = (b1 - b3) * f;
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++    }
++    if (h < p2) {
++        const float f = radix == 1 ? s : 1.0f;
++        const int lh = ctz(h);
+         for (int k = tid; k < dim / 2; k += wg) {
+-            const int run  = k / half_run;
+-            const int r    = k % half_run;
+-            const int base = run * p2;
+-            const int i    = (r / h) * 2 * h + (r % h);
+-            const float a = sh[base + i];
+-            const float b = sh[base + i + h];
+-            sh[base + i]     = a + b;
+-            sh[base + i + h] = a - b;
++            const int i = ((k >> lh) << (lh + 1)) | (k & (h - 1));
++            const float a = sh[i], b = sh[i + h];
++            sh[i]     = (a + b) * f;
++            sh[i + h] = (a - b) * f;
+         }
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
+     if (radix > 1) {
+         constant uint * H = radix == 12 ? ktr_h12 : ktr_h20;
++        const int lp = ctz(p2);
+         for (int q = tid; q < dim / radix; q += wg) {
+-            const int blk = q / p2;
+-            const int k   = q % p2;
++            const int blk = q >> lp;
++            const int k   = q & (p2 - 1);
+             threadgroup float * x = sh + blk * block;
+             float v[20];
+             for (int c = 0; c < radix; ++c) {
+@@ -55,16 +73,11 @@ static void tr_fwht_tg(threadgroup float * sh, int dim, int block, ushort tid, u
+                 for (int c = 0; c < radix; ++c) {
+                     acc += (H[a] >> c) & 1 ? v[c] : -v[c];
+                 }
+-                x[a * p2 + k] = acc;
++                x[a * p2 + k] = acc * s;
+             }
+         }
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
+-    const float s = 1.0f / sqrt((float) block);
+-    for (int i = tid; i < dim; i += wg) {
+-        sh[i] *= s;
+-    }
+-    threadgroup_barrier(mem_flags::mem_threadgroup);
+ }
+ 
+ static inline float tr_sign(device const uchar * bits, int i) {
+@@ -101,32 +114,20 @@ static inline int tr_expert(constant ggml_metal_kargs_trellis_mm & args, device
+ }
+ 
+ // phase 1: xr = H_in(su * in * x), one threadgroup per (slot, part)
+-kernel void kernel_trellis_mm_in(
+-        constant ggml_metal_kargs_trellis_mm & args,
+-        device const char    * x,
+-        device const char    * ids,
+-        device const int32_t * desc,
+-        device const char    * signs,
+-        device const char    * io,
+-        device       float   * xr,
+-        threadgroup  float   * sh [[threadgroup(0)]],
+-        uint3   tgpig[[threadgroup_position_in_grid]],
+-        ushort3 tpitg[[thread_position_in_threadgroup]],
+-        ushort3   ntg[[threads_per_threadgroup]]) {
+-    const int sp   = tgpig.x;
+-    const int slot = sp / args.n_part;
+-    const int p    = sp % args.n_part;
+-    const int e    = tr_expert(args, ids, slot);
+-    const int im   = e * args.n_part + p;
+-    const int n    = args.n;
+-    const ushort tid = tpitg.x, wg = ntg.x;
++// the input rotation of one (slot, part) into sh[0, n): sh = H_in(su * in * x); NVFP4 matrices get only the scale
++static void tr_rotate_in(constant ggml_metal_kargs_trellis_mm & args, device const char * x, device const char * ids,
++        device const int32_t * desc, device const char * signs, device const char * io, int slot, int p,
++        threadgroup float * sh, ushort tid, ushort wg) {
++    const int e  = tr_expert(args, ids, slot);
++    const int im = e * args.n_part + p;
++    const int n  = args.n;
+     device const float * xs = (device const float *) (x + (int64_t) (slot % args.n_used % args.n_x) * args.x_nb1 + (int64_t) (slot / args.n_used) * args.x_nb2);
+     device const float * si = args.has_io ? (device const float *) (io + (int64_t) e * args.io_nb1) : nullptr;
+-    device       float * xo = xr + (int64_t) sp * n;
+     if (desc[im * 8] == TR_KIND_NVFP4) {
+         for (int c = tid; c < n; c += wg) {
+-            xo[c] = si ? xs[c] * si[c] : xs[c];
++            sh[c] = si ? xs[c] * si[c] : xs[c];
+         }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
+         return;
+     }
+     device const uchar * su = (device const uchar *) (signs + (int64_t) im * args.signs_nb1);
+@@ -135,7 +136,24 @@ kernel void kernel_trellis_mm_in(
+     }
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+     tr_fwht_tg(sh, n, args.rot_in, tid, wg);
+-    for (int c = tid; c < n; c += wg) {
++}
++
++kernel void kernel_trellis_mm_in(
++        constant ggml_metal_kargs_trellis_mm & args,
++        device const char    * x,
++        device const char    * ids,
++        device const int32_t * desc,
++        device const char    * signs,
++        device const char    * io,
++        device       float   * xr,
++        threadgroup  float   * sh [[threadgroup(0)]],
++        uint3   tgpig[[threadgroup_position_in_grid]],
++        ushort3 tpitg[[thread_position_in_threadgroup]],
++        ushort3   ntg[[threads_per_threadgroup]]) {
++    const int sp = tgpig.x;
++    tr_rotate_in(args, x, ids, desc, signs, io, sp / args.n_part, sp % args.n_part, sh, tpitg.x, ntg.x);
++    device float * xo = xr + (int64_t) sp * args.n;
++    for (int c = tpitg.x; c < args.n; c += ntg.x) {
+         xo[c] = sh[c];
+     }
+ }
+@@ -146,109 +164,136 @@ kernel void kernel_trellis_mm_in(
+ // when there is a single token. MoE with several tokens: one threadgroup per (strip, expert) gathers the slots routed to
+ // its expert and takes them 8 at a time.
+ 
++// The decode of one lane's share of a tile. In a tile (16x16 weights), lane L of a simdgroup owns the 8 weights
++// 8L .. 8L + 7: row L/2, columns 8(L%2) .. + 7. Their states (HASH: steps 8L .. 8L+7; VHASH: steps 2L, 2L+1, 4 weights
++// each) lie in one window of at most 59 bits of the tile's stream, so a lane reads 4 code words per tile (the same 4
++// offsets in every tile, wrapping to the start of the stream) and cuts its 8 or 2 states from one 64-bit value.
++struct tr_dec {
++    bool nvfp4, vhash, colg, has_rbs;
++    int  bits, stride, off0, a, Mb, Nb, gw;
++    int  q0, q1, q2, q3;
++    uint a0, a1;
++    ushort h0, h1;
++    device const ushort * w0;
++    device const half   * g;
++    device const float  * rr;
++    device const uchar  * qr;
++    device const uchar  * sr;
++};
++
++static tr_dec tr_dec_init(constant ggml_metal_kargs_trellis_mm & args, device const int32_t * d, device const ushort * codes,
++        device const char * gamma, device const float * rbs, int im, int a, ushort L) {
++    tr_dec r;
++    const int n = args.n, m = args.m;
++    const int i = L >> 1, j0 = (L & 1) * 8;
++    r.a = a; r.Mb = m / 16; r.Nb = n / 16;
++    r.nvfp4 = d[0] == TR_KIND_NVFP4;
++    r.vhash = d[0] == TR_KIND_VHASH;
++    r.has_rbs = args.has_rbs != 0;
++    r.gw = r.has_rbs ? n / args.rbs_ne0 : 1;
++    r.rr = r.has_rbs ? rbs + (a * 16 + i) * args.rbs_ne0 : rbs;
++    if (r.nvfp4) {
++        // row r: n/2 bytes of e2m1 nibbles, then (after all rows) one e4m3 scale per 16 weights; 32-bit offsets only
++        // (64-bit division is emulated on the GPU)
++        device const uchar * q  = (device const uchar *) (codes + (uint) d[2]);
++        device const uchar * sc = q + (uint) (m * n / 2);
++        const uint row = a * 16 + i;
++        r.qr = q  + row * (uint) (n / 2) + (j0 >> 1);
++        r.sr = sc + row * (uint) (n / 16);
++        return r;
++    }
++    r.bits   = d[1];
++    r.stride = (r.vhash ? 64 : 256) * r.bits / 16;    // words per tile
++    r.a0 = (uint) d[4]; r.a1 = (uint) d[5];
++    r.h0 = (ushort) r.a0; r.h1 = (ushort) r.a1;       // HASH needs only the low 16 bits of the products
++    r.g    = (device const half *) (gamma + (int64_t) im * args.gamma_nb1);
++    r.colg = d[6] == 1;
++    const int fb = (r.vhash ? 2 : 8) * L * r.bits;    // the lane's first state bit
++    const int q  = fb >> 4;
++    r.off0 = fb & 15;
++    r.q0 = q;
++    r.q1 = (q + 1) % r.stride;
++    r.q2 = (q + 2) % r.stride;
++    r.q3 = (q + 3) % r.stride;
++    r.w0 = codes + (uint) d[2] + (uint) (a * r.Nb * r.stride);
++    return r;
++}
++
++// the lane's 8 weights of tile (a, b); returns the factor they all take (the tile's gamma and row-group scale, or the
++// NVFP4 block scale), which the caller applies once to their dot product
++static inline float tr_dec_tile(thread const tr_dec & r, threadgroup const float * tl, int b, thread float * v) {
++    if (r.nvfp4) {
++        for (int u = 0; u < 4; ++u) {
++            const uchar byt = r.qr[b * 8 + u];
++            const uint lo = byt & 15, hi = byt >> 4;
++            v[2 * u]     = lo & 8 ? -ktr_e2m1[lo & 7] : ktr_e2m1[lo & 7];
++            v[2 * u + 1] = hi & 8 ? -ktr_e2m1[hi & 7] : ktr_e2m1[hi & 7];
++        }
++        return f8_e4m3_to_fp32(r.sr[b]);
++    }
++    device const ushort * w = r.w0 + b * r.stride;
++    const ulong win = ((ulong) w[r.q0] << 48) | ((ulong) w[r.q1] << 32) | ((ulong) w[r.q2] << 16) | (ulong) w[r.q3];
++    const int sidx = r.a + b;
++    float gb = (float) r.g[r.colg ? b : (sidx <= r.Nb - 1 ? r.Mb + r.Nb - 1 - sidx : r.Mb + r.Nb - 2 - sidx)];
++    if (r.has_rbs) {
++        gb *= r.rr[(b * 16) / r.gw];
++    }
++    if (r.vhash) {
++        for (int t = 0; t < 2; ++t) {
++            const uint s = (uint) (win >> (48 - r.off0 - t * r.bits)) & 0xFFFF;
++            const uint h = ((s * r.a0) >> 16) | ((s * r.a1) & 0xFFFF0000u);
++            v[4 * t + 0] = tl[ h        & 255];
++            v[4 * t + 1] = tl[(h >>  8) & 255];
++            v[4 * t + 2] = tl[(h >> 16) & 255];
++            v[4 * t + 3] = tl[ h >> 24       ];
++        }
++    } else {
++        for (int t = 0; t < 8; ++t) {
++            const ushort s = (ushort) (win >> (48 - r.off0 - t * r.bits));
++            v[t] = tl[((ushort) (s * r.h0) >> 10) + ((ushort) (s * r.h1) >> 10)];
++        }
++    }
++    return gb;
++}
++
++// fill the codebook (256 floats of threadgroup memory) for matrix im; all 256 threads call it
++static inline void tr_fill_lut(constant ggml_metal_kargs_trellis_mm & args, device const int32_t * d, device const half * lut,
++        threadgroup float * tl, int tid) {
++    if (d[0] != TR_KIND_NVFP4) {
++        tl[tid] = (float) lut[(uint) d[3] + min(tid, args.n_lut - 1 - d[3])];
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++}
++
+ // z rows [16a, 16a + 16) of matrix im for the ns <= G slots in sl (inputs xr rows sl[k]*n_part + p).
+-// 256 threads = 8 simdgroups; simdgroup sg takes tiles b = sg, sg + 8, ...; in a tile, lane L owns the 8 weights
+-// 8L .. 8L + 7 (row L/2, columns 8(L%2) .. + 7), decodes them as 8 independent chains (their states share code words)
+-// and dots them with the input; the lane pairs and then the simdgroups are summed at the end.
+-// tl: threadgroup floats, 256 of codebook, 512 of tile gammas (n/16 <= 512), 8*16*G of partial sums.
+-template <int G>
++// 256 threads = 8 simdgroups; simdgroup sg takes tiles b = sg, sg + 8, ...; each lane decodes its 8 weights of a tile
++// (tr_dec) and dots them with the inputs; the lane pairs and then the simdgroups are summed at the end.
++// tl: threadgroup floats, 256 of codebook, then 8*16*G of partial sums.
++template <int G, typename XP>
+ static void tr_strip(constant ggml_metal_kargs_trellis_mm & args, device const ushort * codes, device const int32_t * desc,
+-        device const char * gamma, device const half * lut, device const float * rbs, device const float * xr,
++        device const char * gamma, device const half * lut, device const float * rbs, XP xr,
+         device char * dst, threadgroup float * tl, thread const int * sl, int ns, int a, int p, int im, int tid,
+         ushort L, ushort sg) {
+-    const int n = args.n, m = args.m, Mb = m / 16, Nb = n / 16;
++    const int n = args.n, m = args.m, Nb = n / 16;
+     const int i = L >> 1, j0 = (L & 1) * 8;
+     device const int32_t * d = desc + im * 8;
+-    threadgroup float * gs  = tl + 256;
+-    threadgroup float * red = tl + 256 + 512;
+-    device const float * xs[G];
++    threadgroup float * red = tl + 256;
++    XP xs[G];
+     float acc[G];
+     for (int k = 0; k < G; ++k) {
+         xs[k]  = xr + (int64_t) (sl[min(k, ns - 1)] * args.n_part + p) * n + j0;
+         acc[k] = 0.0f;
+     }
+-    if (d[0] == TR_KIND_NVFP4) {
+-        // row r: n/2 bytes of e2m1 nibbles, then (after all rows) one e4m3 scale per 16 weights; 32-bit offsets only
+-        // (64-bit division is emulated on the GPU)
+-        device const uchar * q  = (device const uchar *) (codes + (uint) d[2]);
+-        device const uchar * sc = q + (uint) (m * n / 2);
+-        const uint r = a * 16 + i;
+-        device const uchar * qr = q  + r * (uint) (n / 2) + (j0 >> 1);
+-        device const uchar * sr = sc + r * (uint) (n / 16);
+-        for (int b = sg; b < Nb; b += 8) {
+-            float v[8];
+-            for (int u = 0; u < 4; ++u) {
+-                const uchar byt = qr[b * 8 + u];
+-                const uint lo = byt & 15, hi = byt >> 4;
+-                v[2 * u]     = lo & 8 ? -ktr_e2m1[lo & 7] : ktr_e2m1[lo & 7];
+-                v[2 * u + 1] = hi & 8 ? -ktr_e2m1[hi & 7] : ktr_e2m1[hi & 7];
+-            }
+-            const float sb = f8_e4m3_to_fp32(sr[b]);
+-            for (int k = 0; k < G; ++k) {
+-                device const float * x8 = xs[k] + b * 16;
+-                float t = 0.0f;
+-                for (int u = 0; u < 8; ++u) {
+-                    t += v[u] * x8[u];
+-                }
+-                acc[k] += sb * t;
+-            }
+-        }
+-    } else {
+-        const bool vhash  = d[0] == TR_KIND_VHASH;
+-        const int  bits   = d[1];
+-        const int  stride = (vhash ? 64 : 256) * bits / 16;   // words per tile
+-        const uint a0 = (uint) d[4], a1 = (uint) d[5];
+-        const ushort h0 = (ushort) a0, h1 = (ushort) a1;      // HASH needs only the low 16 bits of the products
+-        // per strip, in threadgroup memory: the codebook (indexed at random) and the gamma of every tile
+-        device const half * g = (device const half *) (gamma + (int64_t) im * args.gamma_nb1);
+-        const bool colg = d[6] == 1;
+-        tl[tid] = (float) lut[(uint) d[3] + min(tid, args.n_lut - 1 - d[3])];
+-        for (int b = tid; b < Nb; b += 256) {
+-            const int sidx = a + b;
+-            gs[b] = (float) g[colg ? b : (sidx <= Nb - 1 ? Mb + Nb - 1 - sidx : Mb + Nb - 2 - sidx)];
+-        }
+-        threadgroup_barrier(mem_flags::mem_threadgroup);
+-        // the states of this lane's steps (HASH: 8L .. 8L+7, VHASH: 2L, 2L+1) start at the same bits of every tile:
+-        // word, next word (wrapping to the first) and shift, fixed for the whole strip
+-        const int nst = vhash ? 2 : 8;
+-        int iw0[8], iw1[8];
+-        uint sh[8];
+-        for (int t = 0; t < 8; ++t) {
+-            const int pb = ((vhash ? 2 : 8) * L + min(t, nst - 1)) * bits;
+-            iw0[t] = pb >> 4;
+-            iw1[t] = iw0[t] + 1 == stride ? 0 : iw0[t] + 1;
+-            sh[t]  = 16 - (pb & 15);
+-        }
+-        device const ushort * w0 = codes + (uint) d[2] + (uint) (a * Nb * stride);
+-        device const float  * rr = args.has_rbs ? rbs + (a * 16 + i) * args.rbs_ne0 : rbs;
+-        const int gw = args.has_rbs ? n / args.rbs_ne0 : 1;
+-        for (int b = sg; b < Nb; b += 8) {
+-            device const ushort * w = w0 + b * stride;
+-            float v[8];
+-            if (vhash) {
+-                for (int t = 0; t < 2; ++t) {
+-                    const uint s = ((((uint) w[iw0[t]] << 16) | (uint) w[iw1[t]]) >> sh[t]) & 0xFFFF;
+-                    const uint h = ((s * a0) >> 16) | ((s * a1) & 0xFFFF0000u);
+-                    v[4 * t + 0] = tl[ h        & 255];
+-                    v[4 * t + 1] = tl[(h >>  8) & 255];
+-                    v[4 * t + 2] = tl[(h >> 16) & 255];
+-                    v[4 * t + 3] = tl[ h >> 24       ];
+-                }
+-            } else {
+-                for (int t = 0; t < 8; ++t) {
+-                    const ushort s = (ushort) (((((uint) w[iw0[t]] << 16) | (uint) w[iw1[t]]) >> sh[t]) & 0xFFFF);
+-                    v[t] = tl[((ushort) (s * h0) >> 10) + ((ushort) (s * h1) >> 10)];
+-                }
+-            }
+-            const float gb = args.has_rbs ? gs[b] * rr[(b * 16) / gw] : gs[b];
+-            for (int k = 0; k < G; ++k) {
+-                device const float * x8 = xs[k] + b * 16;
+-                float t = 0.0f;
+-                for (int u = 0; u < 8; ++u) {
+-                    t += v[u] * x8[u];
+-                }
+-                acc[k] += gb * t;
+-            }
++    tr_fill_lut(args, d, lut, tl, tid);
++    const tr_dec r = tr_dec_init(args, d, codes, gamma, rbs, im, a, L);
++    for (int b = sg; b < Nb; b += 8) {
++        float v[8];
++        const float f = tr_dec_tile(r, tl, b, v);
++        for (int k = 0; k < G; ++k) {
++            XP x8 = xs[k] + b * 16;
++            const float t = dot(float4(v[0], v[1], v[2], v[3]), float4(x8[0], x8[1], x8[2], x8[3]))
++                          + dot(float4(v[4], v[5], v[6], v[7]), float4(x8[4], x8[5], x8[6], x8[7]));
++            acc[k] += f * t;
+         }
+     }
+     // lane pairs hold the two halves of a row; then the 8 simdgroups' partial sums go through threadgroup memory
+@@ -272,6 +317,143 @@ static void tr_strip(constant ggml_metal_kargs_trellis_mm & args, device const u
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+ }
+ 
++// Prompts: a tiled matmul. A threadgroup owns 128 rows (8 tile rows, one per simdgroup) against up to TR_MM_T tokens.
++// For each tile column b: all threads load the inputs' 16 values for b into threadgroup memory, each simdgroup decodes
++// its tile (a, b) once into threadgroup memory, then multiplies it with every token on the 8x8 matrix units.
++// MOE: grid (ceil(Mb/8), n_exp*n_part), the threadgroup gathers the slots routed to its expert and takes them
++// TR_MM_T at a time; dense: grid (ceil(Mb/8), ceil(n_slot/TR_MM_T)*n_part).
++// The inputs for TR_MM_B tile columns are loaded at once, so the threadgroup waits once per TR_MM_B columns; the
++// decoded tile is per simdgroup and needs only simdgroup barriers.
++// Threadgroup memory: 256 codebook, 16*T*B inputs, 8*256 tiles (also the output staging), then the MoE slot list
++// (16-bit slot numbers).
++#define TR_MM_T 32
++#define TR_MM_B 4
++
++template <bool MOE>
++kernel void kernel_trellis_mm_mm(
++        constant ggml_metal_kargs_trellis_mm & args,
++        device const ushort  * codes,
++        device const int32_t * desc,
++        device const char    * gamma,
++        device const half    * lut,
++        device const char    * ids,
++        device const float   * rbs,
++        device const float   * xr,
++        device       char    * dst,
++        threadgroup  float   * shm [[threadgroup(0)]],
++        uint3   tgpig[[threadgroup_position_in_grid]],
++        ushort  tiisg[[thread_index_in_simdgroup]],
++        ushort  sgitg[[simdgroup_index_in_threadgroup]],
++        ushort3 tpitg[[thread_position_in_threadgroup]]) {
++    constexpr int T = TR_MM_T, BB = TR_MM_B;
++    const int tid = tpitg.x, L = tiisg, sg = sgitg;
++    const int n = args.n, m = args.m, Mb = m / 16, Nb = n / 16;
++    const int a = tgpig.x * 8 + sg;
++    const bool live = a < Mb;
++    const int p = tgpig.y % args.n_part;
++    threadgroup float * tl   = shm;
++    threadgroup float * xs   = shm + 256;
++    threadgroup float  * ws   = shm + 256 + 16 * T * BB + sg * 256;
++    threadgroup ushort * list = (threadgroup ushort *) (shm + 256 + 16 * T * BB + 8 * 256);
++    threadgroup atomic_int cnt;
++    int e = 0, total, first = 0;
++    if (MOE) {
++        e = tgpig.y / args.n_part;
++        if (tid == 0) {
++            atomic_store_explicit(&cnt, 0, memory_order_relaxed);
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++        for (int s = tid; s < args.n_slot; s += 256) {
++            if (tr_expert(args, ids, s) == e) {
++                list[atomic_fetch_add_explicit(&cnt, 1, memory_order_relaxed)] = (ushort) s;
++            }
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++        total = atomic_load_explicit(&cnt, memory_order_relaxed);
++        if (total == 0) {
++            return;
++        }
++    } else {
++        first = (tgpig.y / args.n_part) * T;
++        total = min(T, args.n_slot - first);
++    }
++    const int im = e * args.n_part + p;
++    device const int32_t * d = desc + im * 8;
++    tr_fill_lut(args, d, lut, tl, tid);
++    const tr_dec r = tr_dec_init(args, d, codes, gamma, rbs, im, live ? a : 0, L);
++    const int i = L >> 1, j0 = (L & 1) * 8;
++    for (int k0 = 0; k0 < total; k0 += T) {
++        const int ns = min(T, total - k0);
++        simdgroup_float8x8 acc[2][T / 8];
++        for (int ri = 0; ri < 2; ++ri) {
++            for (int c = 0; c < T / 8; ++c) {
++                acc[ri][c] = make_filled_simdgroup_matrix<float, 8>(0.0f);
++            }
++        }
++        for (int b0 = 0; b0 < Nb; b0 += BB) {
++            const int nbb = min(BB, Nb - b0);
++            // inputs: xs[(bb*16 + k)*T + t] = value (b0 + bb)*16 + k of token t (0 past the last token)
++            for (int o = tid; o < 16 * T * nbb; o += 256) {
++                const int k = o / T, t = o % T;
++                float v = 0.0f;
++                if (t < ns) {
++                    const int slot = MOE ? (int) list[k0 + t] : first + k0 + t;
++                    v = xr[(int64_t) (slot * args.n_part + p) * n + b0 * 16 + k];
++                }
++                xs[o] = v;
++            }
++            threadgroup_barrier(mem_flags::mem_threadgroup);
++            if (live) {
++                for (int bb = 0; bb < nbb; ++bb) {
++                    float v[8];
++                    const float f = tr_dec_tile(r, tl, b0 + bb, v);
++                    for (int u = 0; u < 8; ++u) {
++                        ws[i * 16 + j0 + u] = f * v[u];
++                    }
++                    simdgroup_barrier(mem_flags::mem_threadgroup);
++                    threadgroup const float * xb = xs + bb * 16 * T;
++                    for (int kk = 0; kk < 16; kk += 8) {
++                        simdgroup_float8x8 A0, A1;
++                        simdgroup_load(A0, ws + kk,          16);
++                        simdgroup_load(A1, ws + 8 * 16 + kk, 16);
++                        for (int c = 0; c < T / 8; ++c) {
++                            simdgroup_float8x8 B;
++                            simdgroup_load(B, xb + kk * T + c * 8, T);
++                            simdgroup_multiply_accumulate(acc[0][c], A0, B, acc[0][c]);
++                            simdgroup_multiply_accumulate(acc[1][c], A1, B, acc[1][c]);
++                        }
++                    }
++                    simdgroup_barrier(mem_flags::mem_threadgroup);
++                }
++            }
++            threadgroup_barrier(mem_flags::mem_threadgroup);
++        }
++        // out: each 8x8 block (8 rows x 8 tokens) through the simdgroup's tile memory, 2 values per lane
++        if (live) {
++            for (int ri = 0; ri < 2; ++ri) {
++                for (int c = 0; c < T / 8; ++c) {
++                    simdgroup_store(acc[ri][c], ws, 8);
++                    simdgroup_barrier(mem_flags::mem_threadgroup);
++                    for (int q = 0; q < 2; ++q) {
++                        const int idx = L * 2 + q, row = idx / 8, t = c * 8 + idx % 8;
++                        if (t < ns) {
++                            const int slot = MOE ? (int) list[k0 + t] : first + k0 + t;
++                            device float * yo = (device float *) (dst + (int64_t) (slot % args.n_used) * args.dst_nb1 + (int64_t) (slot / args.n_used) * args.dst_nb2) + p * m;
++                            yo[a * 16 + ri * 8 + row] = ws[idx];
++                        }
++                    }
++                    simdgroup_barrier(mem_flags::mem_threadgroup);
++                }
++            }
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++    }
++}
++
++typedef decltype(kernel_trellis_mm_mm<false>) kernel_trellis_mm_mm_t;
++template [[host_name("kernel_trellis_mm_mm")]]     kernel kernel_trellis_mm_mm_t kernel_trellis_mm_mm<false>;
++template [[host_name("kernel_trellis_mm_mm_moe")]] kernel kernel_trellis_mm_mm_t kernel_trellis_mm_mm<true>;
++
+ // grid (m/16, groups*n_part): dense groups of G slots, or one slot per group with ids
+ template <int G>
+ kernel void kernel_trellis_mm_mv(
+@@ -297,8 +479,8 @@ kernel void kernel_trellis_mm_mv(
+         sl[k] = slot0 + min(k, ns - 1);
+     }
+     const int e = tr_expert(args, ids, slot0);
+-    threadgroup float tl[256 + 512 + 8 * 16 * G];
+-    tr_strip<G>(args, codes, desc, gamma, lut, rbs, xr, dst, tl, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg, sgitg);
++    threadgroup float tl[256 + 8 * 16 * G];
++    tr_strip<G, device const float *>(args, codes, desc, gamma, lut, rbs, xr, dst, tl, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg, sgitg);
+ }
+ 
+ typedef decltype(kernel_trellis_mm_mv<1>) kernel_trellis_mm_mv_t;
+@@ -337,14 +519,14 @@ kernel void kernel_trellis_mm_mv_moe(
+     }
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+     const int total = atomic_load_explicit(&cnt, memory_order_relaxed);
+-    threadgroup float tl[256 + 512 + 8 * 16 * G];
++    threadgroup float tl[256 + 8 * 16 * G];
+     for (int k0 = 0; k0 < total; k0 += G) {
+         const int ns = min(G, total - k0);
+         int sl[G];
+         for (int k = 0; k < G; ++k) {
+             sl[k] = list[k0 + min(k, ns - 1)];
+         }
+-        tr_strip<G>(args, codes, desc, gamma, lut, rbs, xr, dst, tl, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg, sgitg);
++        tr_strip<G, device const float *>(args, codes, desc, gamma, lut, rbs, xr, dst, tl, sl, ns, tgpig.x, p, e * args.n_part + p, tpitg.x, tiisg, sgitg);
+     }
+ }
+ 
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index 79e70f8..62df1e5 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -18380,7 +18380,7 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
+ 
+     // Majorana 1 shapes, one token and a 128-token prompt: dense attention (HASH 4-bit), MoE gate_up and down
+     // (128 experts, 8 used, every kind and rate), and the largest piece of the output head
+-    for (int64_t T : {1, 128}) {
++    for (int64_t T : {1, 128, 512}) {
+         test_cases.emplace_back(new test_trellis_mm(3072, 2304, 1, 0, 1, T, true, 768, 3072, 3, 0, false, true));
+         test_cases.emplace_back(new test_trellis_mm(2304, 3072, 1, 0, 1, T, true, 3072, 768, 3, 0, false, true));
+         test_cases.emplace_back(new test_trellis_mm(1152, 2304, 2, 128, 8, T, true, 768, 384));
+-- 
+2.55.0
+

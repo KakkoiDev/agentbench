@@ -1,0 +1,152 @@
+{
+ "model": "flint-1.1:40b-ud-q3_k_xl@think-off",
+ "when": "2026-12-08 10:07",
+ "idle_gb": 21.95,
+ "prefill": {
+  "4k": {
+   "tokens": 3520,
+   "seconds": 5.52,
+   "tok_s": 638
+  },
+  "32k": {
+   "tokens": 23253,
+   "seconds": 45.53,
+   "tok_s": 511
+  }
+ },
+ "recall": [
+  {
+   "tokens": 3520,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-1432"
+  },
+  {
+   "tokens": 23253,
+   "depth": 0.2,
+   "ok": true,
+   "answer": ""
+  },
+  {
+   "tokens": 22777,
+   "depth": 0.8,
+   "ok": true,
+   "answer": ""
+  }
+ ],
+ "decode_tok_s": 59.7,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 0.54,
+   "tokens": 24,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 0.59,
+   "tokens": 30,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.41,
+   "tokens": 74,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 1.51,
+   "tokens": 83,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.96,
+   "tokens": 230,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 48.25,
+   "tokens": 2785,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part or any(c not"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 7.87,
+   "tokens": 454,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals.sort(key=lambda x: (x[0], x[1]))\n    m"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 7.29,
+   "tokens": 420,
+   "answer": "import re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = re.findall(r\"[a-zA-Z]+\", text.lower())\n    counts = Counter(words)\n    ranked = s"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 1.96,
+   "tokens": 86,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"to\\\": \\\"bob@example.com\\\", \\\"subject\\\": \\\"Lunch\\\", \\\"body\\\": \\\"I'll be 10 minutes late.\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 1.49,
+   "tokens": 82,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 2.28,
+   "tokens": 127,
+   "answer": "Tomorrow's meeting will begin at 3 PM."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 1.29,
+   "tokens": 71,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "peak_gb": 23.66,
+ "agent": {
+  "run": "results/agentic-v1-quick-flint-1.1-40b-ud-q3_k_xl-1796692229",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 46.6
+ },
+ "minutes": 4.0,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 3,
+  "agent": true,
+  "median_answer_s": 1.96,
+  "mean_answer_tokens": 372
+ }
+}

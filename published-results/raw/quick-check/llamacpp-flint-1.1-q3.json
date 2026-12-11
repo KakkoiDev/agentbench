@@ -1,0 +1,175 @@
+{
+ "model": "llamacpp/flint-1.1-q3",
+ "when": "2026-12-09 15:38",
+ "idle_gb": 20.94,
+ "prefill": {
+  "4k": {
+   "tokens": 2829,
+   "seconds": 2.72,
+   "tok_s": 1040
+  },
+  "32k": {
+   "tokens": 23746,
+   "seconds": 30.04,
+   "tok_s": 790
+  }
+ },
+ "recall": [
+  {
+   "tokens": 2829,
+   "depth": 0.5,
+   "ok": true,
+   "answer": "amber-otter-655"
+  },
+  {
+   "tokens": 23746,
+   "depth": 0.2,
+   "ok": true,
+   "answer": "cobalt-otter-656"
+  },
+  {
+   "tokens": 24349,
+   "depth": 0.8,
+   "ok": true,
+   "answer": "quartz-otter-657"
+  }
+ ],
+ "decode_tok_s": 58.4,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.28,
+   "tokens": 67,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 0.97,
+   "tokens": 53,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 1.42,
+   "tokens": 76,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.13,
+   "tokens": 178,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 11.66,
+   "tokens": 672,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 23.72,
+   "tokens": 1355,
+   "answer": "def is_valid_ipv4(s: str) -> bool:\n    parts = s.split('.')\n    if len(parts) != 4:\n        return False\n    for part in parts:\n        if not part or any(c not"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 14.98,
+   "tokens": 857,
+   "answer": "```python\ndef merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, k"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 15.61,
+   "tokens": 888,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    text_lower = text.lower()\n    words = re.findall(r\"[a-z]+\", text_lower)\n    cou"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 2.18,
+   "tokens": 103,
+   "answer": "[{\"name\": \"send_email\", \"arguments\": \"{\\\"to\\\":\\\"bob@example.com\\\",\\\"subject\\\":\\\"Lunch\\\",\\\"body\\\":\\\"I'll be 10 minutes late.\\\"}\"}]"
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 2.32,
+   "tokens": 129,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 2.89,
+   "tokens": 161,
+   "answer": "The meeting tomorrow will start at 3 p.m."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.15,
+   "tokens": 176,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "skipped": "1.7 GB free (floor 2.0)"
+  },
+  {
+   "n": 2,
+   "skipped": "the server takes 1 at once"
+  },
+  {
+   "n": 4,
+   "skipped": "the server takes 1 at once"
+  }
+ ],
+ "peak_gb": 21.63,
+ "agent": {
+  "run": "results/agentic-v1-quick-llamacpp-flint-1.1-q3-1796798499",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 42.9
+ },
+ "minutes": 3.8,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 3,
+  "agent": true,
+  "median_answer_s": 3.13,
+  "mean_answer_tokens": 393,
+  "parallel_right": "0/0"
+ },
+ "placement": {
+  "cpu_mib": 311.58,
+  "gpu_mib": 17368.39,
+  "splits": 2,
+  "ok": true,
+  "why": null,
+  "log": "results/engine-logs/llamacpp-flint-1.1-q3-placement.log"
+ }
+}

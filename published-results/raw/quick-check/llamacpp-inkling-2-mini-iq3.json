@@ -1,0 +1,184 @@
+{
+ "model": "llamacpp/inkling-2-mini-iq3",
+ "when": "2026-12-09 04:56",
+ "idle_gb": 15.74,
+ "prefill": {
+  "4k": {
+   "tokens": 3823,
+   "seconds": 26.28,
+   "tok_s": 145
+  },
+  "32k": {
+   "tokens": 33568,
+   "seconds": 524.57,
+   "tok_s": 64
+  }
+ },
+ "recall": [
+  {
+   "tokens": 3823,
+   "depth": 0.5,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 33568,
+   "depth": 0.2,
+   "ok": false,
+   "answer": ""
+  },
+  {
+   "tokens": 33100,
+   "depth": 0.8,
+   "ok": false,
+   "answer": ""
+  }
+ ],
+ "decode_tok_s": 20.3,
+ "smarts": [
+  {
+   "id": "minutes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 5.33,
+   "tokens": 118,
+   "answer": "155"
+  },
+  {
+   "id": "arith",
+   "kind": "math",
+   "ok": true,
+   "seconds": 2.7,
+   "tokens": 63,
+   "answer": "1463"
+  },
+  {
+   "id": "boxes",
+   "kind": "math",
+   "ok": true,
+   "seconds": 3.39,
+   "tokens": 77,
+   "answer": "10"
+  },
+  {
+   "id": "youngest",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 3.39,
+   "tokens": 76,
+   "answer": "Carol"
+  },
+  {
+   "id": "letters",
+   "kind": "logic",
+   "ok": true,
+   "seconds": 10.51,
+   "tokens": 238,
+   "answer": "6"
+  },
+  {
+   "id": "ipv4",
+   "kind": "code",
+   "ok": true,
+   "seconds": 22.89,
+   "tokens": 455,
+   "answer": "```python\ndef is_valid_ipv4(s: str) -> bool:\n    if not isinstance(s, str):\n        return False\n    parts = s.split('.')\n    if len(parts) != 4:\n        return"
+  },
+  {
+   "id": "intervals",
+   "kind": "code",
+   "ok": true,
+   "seconds": 22.55,
+   "tokens": 449,
+   "answer": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    if not intervals:\n        return []\n    intervals = sorted(intervals, key=lambda x: (x[0"
+  },
+  {
+   "id": "bugfix",
+   "kind": "code",
+   "ok": true,
+   "seconds": 23.53,
+   "tokens": 440,
+   "answer": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, k):\n    words = [w.lower() for w in re.findall(r\"[A-Za-z]+\", text)]\n    counts = Counte"
+  },
+  {
+   "id": "tool",
+   "kind": "tools",
+   "ok": true,
+   "seconds": 10.69,
+   "tokens": 177,
+   "answer": "I'll send that email now."
+  },
+  {
+   "id": "json",
+   "kind": "format",
+   "ok": true,
+   "seconds": 4.46,
+   "tokens": 99,
+   "answer": "{\"city\":\"Paris\",\"country\":\"France\"}"
+  },
+  {
+   "id": "ja",
+   "kind": "language",
+   "ok": true,
+   "seconds": 7.5,
+   "tokens": 174,
+   "answer": "Tomorrow's meeting starts at 3 p.m."
+  },
+  {
+   "id": "fr",
+   "kind": "language",
+   "ok": true,
+   "seconds": 3.95,
+   "tokens": 95,
+   "answer": "La capitale du Canada est Ottawa."
+  }
+ ],
+ "parallel": [
+  {
+   "n": 1,
+   "wall_s": 6.0,
+   "tok_s": 22.2,
+   "tokens": 134,
+   "right": 1,
+   "errors": 0,
+   "latency_s": [
+    6.05
+   ],
+   "free_gb_before": 7.8,
+   "speedup": 1.0
+  },
+  {
+   "n": 2,
+   "skipped": "the server takes 1 at once"
+  },
+  {
+   "n": 4,
+   "skipped": "the server takes 1 at once"
+  }
+ ],
+ "peak_gb": 21.33,
+ "agent": {
+  "run": "results/agentic-v1-quick-llamacpp-inkling-2-mini-iq3-1796761077",
+  "solved": true,
+  "hidden": "4/4",
+  "wall_s": 121.2
+ },
+ "minutes": 23.3,
+ "score": {
+  "smarts": 12,
+  "of": 12,
+  "recall": 0,
+  "agent": true,
+  "median_answer_s": 7.5,
+  "mean_answer_tokens": 205,
+  "parallel_right": "1/1"
+ },
+ "placement": {
+  "cpu_mib": 883.41,
+  "gpu_mib": 10001.15,
+  "splits": 98,
+  "ok": false,
+  "why": "the graph runs in 98 pieces (an op falls back to the CPU: GGML_SCHED_DEBUG=2 names it; flash attention is a common one)",
+  "log": "results/engine-logs/llamacpp-inkling-2-mini-iq3-placement.log"
+ }
+}

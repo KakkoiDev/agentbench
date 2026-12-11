@@ -1,0 +1,26 @@
+== MACH1_RT_MM
+  9/9 tests passed
+== MACH1_HEAD_MM
+  1/1 tests passed
+== MACH1_EMBED_GATHER
+  1/1 tests passed
+== MACH1_DA_MM
+  20/20 tests passed
+== MACH1_INT_MM
+  3/3 tests passed
+== MACH1_DA_EMBED
+  2/2 tests passed
+== MACH1_D4_MM
+  5/5 tests passed
+== MACH1_EXP_MM
+  6/6 tests passed
+== MACH1_EXP_BASIS
+  4/4 tests passed
+== MACH1_NE_MM
+  2/2 tests passed
+== MACH1_EMBED_ROWS
+  1/1 tests passed
+== TRELLIS_MM
+  no test case ran: the selected test cases are not supported
+== TRELLIS_GET_ROWS
+  no test case ran: the selected test cases are not supported

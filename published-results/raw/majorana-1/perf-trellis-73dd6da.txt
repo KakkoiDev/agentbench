@@ -1,0 +1,17 @@
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=3072,cfg=3,n_rbs=0,colg=0,io=1):                 16384 runs -    77.52 us/run -     3477 kB/run -   42.78 GB/s
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=1):                 16384 runs -    88.79 us/run -     3477 kB/run -   37.34 GB/s
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=-1,n_rbs=0,colg=0,io=0):                6398 runs -   297.88 us/run -    10489 kB/run -   33.58 GB/s
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=-1,n_rbs=0,colg=0,io=0):               12730 runs -   135.19 us/run -     5271 kB/run -   37.19 GB/s
+  TRELLIS_MM(m=138224,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=256,rot_out=1,cfg=3,n_rbs=9,colg=0,io=0):                    432 runs -  2701.61 us/run -   156050 kB/run -   55.09 GB/s
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=3,n_rbs=0,colg=0,io=0):                 3224 runs -   370.75 us/run -    20817 kB/run -   53.55 GB/s
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 6406 runs -   199.07 us/run -    10476 kB/run -   50.19 GB/s
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  16384 runs -    73.73 us/run -     2610 kB/run -   33.76 GB/s
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=8,n_rbs=0,colg=0,io=0):                 5736 runs -   229.05 us/run -    23409 kB/run -   97.47 GB/s
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                11404 runs -    95.64 us/run -    11772 kB/run -  117.39 GB/s
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=8,n_rbs=0,colg=0,io=0):                  49152 runs -    23.06 us/run -     2934 kB/run -  121.34 GB/s
+  TRELLIS_MM(m=1152,n=2304,n_part=2,n_exp=128,n_used=8,n_tokens=1,shared_x=1,rot_in=768,rot_out=384,cfg=10,n_rbs=0,colg=0,io=0):                7332 runs -   223.03 us/run -     9153 kB/run -   39.14 GB/s
+  TRELLIS_MM(m=2304,n=1152,n_part=1,n_exp=128,n_used=8,n_tokens=1,shared_x=0,rot_in=384,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):               14452 runs -   132.11 us/run -     4644 kB/run -   33.52 GB/s
+  TRELLIS_MM(m=2304,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=10,n_rbs=0,colg=0,io=0):                 16384 runs -    61.11 us/run -     1152 kB/run -   17.98 GB/s
+  TRELLIS_MM(m=3072,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                  16384 runs -    92.29 us/run -     3477 kB/run -   35.93 GB/s
+  TRELLIS_MM(m=1024,n=2304,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=768,rot_out=1024,cfg=3,n_rbs=0,colg=0,io=0):                 32768 runs -    36.12 us/run -     1165 kB/run -   30.76 GB/s
+  TRELLIS_MM(m=2304,n=3072,n_part=1,n_exp=0,n_used=1,n_tokens=1,shared_x=1,rot_in=3072,rot_out=768,cfg=3,n_rbs=0,colg=0,io=0):                 16384 runs -    88.03 us/run -     3477 kB/run -   37.67 GB/s

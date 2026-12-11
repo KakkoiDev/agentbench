@@ -2,12 +2,27 @@
  "model": "llamacpp/twil-8b",
  "made": "benches/harden.py (dev items; no held-out check yet)",
  "rule": "most items right, then fastest",
- "best": "cap-2k",
- "serve": "llamacpp/twil-8b",
+ "best": "fanout-k4-m1-cap-2k@twil-8b [llamacpp/twil-8b-iq3m]",
+ "serve": "llamacpp/twil-8b-iq3m",
  "kept": [
-  "cap-2k"
+  "cap-1k",
+  "fanout-k4-m1-cap-2k",
+  "fanout-k4-m1-cap-2k@twil-8b [llamacpp/twil-8b-iq3m]",
+  "cap-2k",
+  "cap-4k",
+  "fanout-k4-m1"
  ],
  "configs": {
+  "cap-1k": {
+   "passed": "41/44",
+   "thinking_chars": 114955,
+   "mean_seconds": 81.6,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b",
+   "keep": true,
+   "items_vs_baseline": 1,
+   "thinking_cut": 0.55
+  },
   "nowait": {
    "passed": "40/44",
    "thinking_chars": 271766,
@@ -18,6 +33,16 @@
    "items_vs_baseline": 0,
    "thinking_cut": -0.05
   },
+  "fanout-k4-m1-cap-2k": {
+   "passed": "42/44",
+   "thinking_chars": 145192,
+   "mean_seconds": 55.8,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b",
+   "keep": true,
+   "items_vs_baseline": 2,
+   "thinking_cut": 0.44
+  },
   "cap-2k": {
    "passed": "41/44",
    "thinking_chars": 178992,
@@ -27,6 +52,16 @@
    "keep": true,
    "items_vs_baseline": 1,
    "thinking_cut": 0.31
+  },
+  "cap-4k": {
+   "passed": "41/44",
+   "thinking_chars": 237672,
+   "mean_seconds": 94.0,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b",
+   "keep": true,
+   "items_vs_baseline": 1,
+   "thinking_cut": 0.08
   },
   "baseline": {
    "passed": "40/44",
@@ -54,12 +89,46 @@
    "keep": false,
    "items_vs_baseline": -3,
    "thinking_cut": 0.98
+  },
+  "concise": {
+   "passed": "42/44",
+   "thinking_chars": 319424,
+   "mean_seconds": 150.7,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b",
+   "keep": false,
+   "items_vs_baseline": 2,
+   "thinking_cut": -0.24
+  },
+  "fanout-k4-m1": {
+   "passed": "42/44",
+   "thinking_chars": 238246,
+   "mean_seconds": 89.2,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b",
+   "keep": true,
+   "items_vs_baseline": 2,
+   "thinking_cut": 0.08
+  },
+  "fanout-k4-m1-cap-2k@twil-8b [llamacpp/twil-8b-iq3m]": {
+   "passed": "42/44",
+   "thinking_chars": 149895,
+   "mean_seconds": 51.5,
+   "seeds": 2,
+   "serve": "llamacpp/twil-8b-iq3m",
+   "keep": true,
+   "items_vs_baseline": 2,
+   "thinking_cut": 0.42
   }
  },
  "profile": {
   "sampling": {
    "temperature": 1.0,
    "top_p": 0.95
+  },
+  "fanout": {
+   "k": 4,
+   "m": 1
   },
   "think": {
    "cap_tokens": 2000

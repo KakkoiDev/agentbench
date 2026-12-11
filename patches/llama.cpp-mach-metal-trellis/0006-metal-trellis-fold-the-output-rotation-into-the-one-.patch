@@ -1,0 +1,216 @@
+From 2741863d866bed0ed081e9b2e770527904778c00 Mon Sep 17 00:00:00 2001
+From: KakkoiDev <contact@kakkoi.dev>
+Date: Fri, 11 Dec 2026 15:19:05 +0900
+Subject: [PATCH 6/6] metal trellis: fold the output rotation into the one-slot
+ decode kernel
+
+kernel_trellis_mm_mv_o: rows without an output rotation are finished by the threadgroup that computed them; with a
+rotation, each threadgroup counts its strip on a per-block device counter (zeroed by the input-rotation kernel) and
+the last of a block's strips rotates it. One token takes two dispatches instead of three.
+Dense one-token ops 73 -> 52-63 us; Majorana-1 writing 21.8 -> 22.1 tok/s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ggml/src/ggml-metal/ggml-metal-ops.cpp    | 30 ++++++--
+ ggml/src/ggml-metal/kernels/trellis.metal | 83 +++++++++++++++++++++++
+ 2 files changed, 108 insertions(+), 5 deletions(-)
+
+diff --git a/ggml/src/ggml-metal/ggml-metal-ops.cpp b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+index 0da86a2..d0b36d1 100644
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -7511,7 +7511,11 @@ size_t ggml_metal_op_trellis_mm_extra(const struct ggml_tensor * op) {
+     const int64_t n      = op->src[6]->ne[0];
+     const int64_t n_part = ggml_get_op_params_i32(op, 1);
+     const int64_t n_slot = op->ne[1]*op->ne[2];
+-    return GGML_PAD(n*n_part*n_slot*sizeof(float), 64) + 64;
++    // the input rotations, then the output-block counters of kernel_trellis_mm_mv_o
++    const int64_t m       = ggml_get_op_params_i32(op, 0);
++    const int64_t rot_out = ggml_get_op_params_i32(op, 3);
++    const int64_t n_ctr   = rot_out > 1 ? n_part*n_slot*(m/rot_out) : 0;
++    return GGML_PAD(n*n_part*n_slot*sizeof(float), 64) + GGML_PAD(n_ctr*sizeof(int32_t), 64) + 64;
+ }
+ 
+ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+@@ -7566,6 +7570,8 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+     const ggml_metal_buffer_id bid_dst = ggml_metal_get_buffer_id(op);
+     ggml_metal_buffer_id bid_xr = bid_dst;
+     bid_xr.offs += GGML_PAD(ggml_nbytes(op), 64);
++    ggml_metal_buffer_id bid_ctr = bid_xr;
++    bid_ctr.offs += GGML_PAD((size_t) n*n_part*n_slot*sizeof(float), 64);
+     // optional sources: bind any valid buffer, the kernel does not read it
+     const ggml_metal_buffer_id bid_ids = ggml_metal_get_buffer_id(ids ? ids : x);
+     const ggml_metal_buffer_id bid_io  = ggml_metal_get_buffer_id(io  ? io  : x);
+@@ -7583,11 +7589,13 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(signs), 4);
+         ggml_metal_encoder_set_buffer  (enc, bid_io,                          5);
+         ggml_metal_encoder_set_buffer  (enc, bid_xr,                          6);
++        ggml_metal_encoder_set_buffer  (enc, bid_ctr,                         7);
+         ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD(n*sizeof(float), 16), 0);
+         ggml_metal_encoder_dispatch_threadgroups(enc, n_slot*n_part, 1, 1, 256, 1, 1);
+     }
+     ggml_metal_op_concurrency_reset(ctx);
+ 
++    bool fuse_out = false;
+     {
+         // MoE with several tokens: one threadgroup per (strip, expert) takes its slots 8 at a time (the slot list lives
+         // in threadgroup memory); otherwise dense groups of 8 slots, or one slot per group
+@@ -7600,8 +7608,14 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         const int tokens = ids ? n_slot/n_used : n_slot;
+         // 16 or more tokens: the tiled simdgroup-matrix kernel (for MoE, when the slots are grouped by expert)
+         const bool mm = tokens >= 16 && (!ids || moe);
++        // one slot per threadgroup: phase 3 folded into the decode kernel (kernel_trellis_mm_mv_o)
++        const int rot_out = ggml_get_op_params_i32(op, 3);
++        fuse_out = !mm && !moe && (ids || n_slot == 1) &&
++            (rot_out <= 1 || (rot_out <= 3072 && rot_out % 16 == 0 && m % rot_out == 0));
+         char name[64];
+-        if (mm) {
++        if (fuse_out) {
++            snprintf(name, sizeof(name), "kernel_trellis_mm_mv_o");
++        } else if (mm) {
+             snprintf(name, sizeof(name), "%s", ids ? "kernel_trellis_mm_mm_moe" : "kernel_trellis_mm_mm");
+         } else if (moe) {
+             snprintf(name, sizeof(name), "kernel_trellis_mm_mv_moe_%d", G);
+@@ -7619,7 +7633,13 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         ggml_metal_encoder_set_buffer  (enc, bid_rbs,                         6);
+         ggml_metal_encoder_set_buffer  (enc, bid_xr,                          7);
+         ggml_metal_encoder_set_buffer  (enc, bid_dst,                         8);
+-        if (mm) {
++        if (fuse_out) {
++            ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(signs), 9);
++            ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(scale), 10);
++            ggml_metal_encoder_set_buffer  (enc, bid_io,                          11);
++            ggml_metal_encoder_set_buffer  (enc, bid_ctr,                         12);
++            ggml_metal_encoder_dispatch_threadgroups(enc, m/16, n_slot*n_part, 1, 256, 1, 1);
++        } else if (mm) {
+             const int T = 32, B = 4; // TR_MM_T, TR_MM_B in kernels/trellis.metal
+             const size_t base = (256 + 16*T*B + 8*256)*sizeof(float);
+             ggml_metal_encoder_set_threadgroup_memory_size(enc, base + (ids ? GGML_PAD(n_slot*sizeof(uint16_t), 16) : 0), 0);
+@@ -7635,7 +7655,7 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+     }
+     ggml_metal_op_concurrency_reset(ctx);
+ 
+-    {
++    if (!fuse_out) {
+         auto pipeline = ggml_metal_library_get_pipeline_mach1(lib, "kernel_trellis_mm_out", -1);
+         ggml_metal_encoder_set_pipeline(enc, pipeline);
+         ggml_metal_encoder_set_bytes   (enc, &args, sizeof(args), 0);
+@@ -7648,8 +7668,8 @@ int ggml_metal_op_trellis_mm(ggml_metal_op_t ctx, int idx) {
+         const int rot_out = ggml_get_op_params_i32(op, 3);
+         ggml_metal_encoder_set_threadgroup_memory_size(enc, GGML_PAD((rot_out > 1 ? rot_out : 256)*sizeof(float), 16), 0);
+         ggml_metal_encoder_dispatch_threadgroups(enc, n_slot*n_part, 1, 1, 256, 1, 1);
++        ggml_metal_op_concurrency_reset(ctx);
+     }
+-    ggml_metal_op_concurrency_reset(ctx);
+ 
+     return 1;
+ }
+diff --git a/ggml/src/ggml-metal/kernels/trellis.metal b/ggml/src/ggml-metal/kernels/trellis.metal
+index 2d5c538..ea673b3 100644
+--- a/ggml/src/ggml-metal/kernels/trellis.metal
++++ b/ggml/src/ggml-metal/kernels/trellis.metal
+@@ -146,11 +146,19 @@ kernel void kernel_trellis_mm_in(
+         device const char    * signs,
+         device const char    * io,
+         device       float   * xr,
++        device       atomic_int * ctr,
+         threadgroup  float   * sh [[threadgroup(0)]],
+         uint3   tgpig[[threadgroup_position_in_grid]],
+         ushort3 tpitg[[thread_position_in_threadgroup]],
+         ushort3   ntg[[threads_per_threadgroup]]) {
+     const int sp = tgpig.x;
++    // the counters of kernel_trellis_mm_mv_o (one per rot_out block of this slot and part)
++    if (args.rot_out > 1) {
++        const int nblk = args.m / args.rot_out;
++        for (int k = tpitg.x; k < nblk; k += ntg.x) {
++            atomic_store_explicit(ctr + sp * nblk + k, 0, memory_order_relaxed);
++        }
++    }
+     tr_rotate_in(args, x, ids, desc, signs, io, sp / args.n_part, sp % args.n_part, sh, tpitg.x, ntg.x);
+     device float * xo = xr + (int64_t) sp * args.n;
+     for (int c = tpitg.x; c < args.n; c += ntg.x) {
+@@ -487,6 +495,81 @@ typedef decltype(kernel_trellis_mm_mv<1>) kernel_trellis_mm_mv_t;
+ template [[host_name("kernel_trellis_mm_mv_1")]] kernel kernel_trellis_mm_mv_t kernel_trellis_mm_mv<1>;
+ template [[host_name("kernel_trellis_mm_mv_8")]] kernel kernel_trellis_mm_mv_t kernel_trellis_mm_mv<8>;
+ 
++// one slot per threadgroup with phase 3 folded in, so a token needs two dispatches instead of three. Rows without an
++// output rotation (rot_out 1, NVFP4) are finished by the threadgroup that computed them. With a rotation, each
++// threadgroup counts its strip on the block's counter (zeroed by kernel_trellis_mm_in); the last of the block's
++// rot_out/16 strips to finish rotates the block. grid (m/16, n_slot*n_part).
++#define TR_OUT_MAX 3072
++kernel void kernel_trellis_mm_mv_o(
++        constant ggml_metal_kargs_trellis_mm & args,
++        device const ushort  * codes,
++        device const int32_t * desc,
++        device const char    * gamma,
++        device const half    * lut,
++        device const char    * ids,
++        device const float   * rbs,
++        device const float   * xr,
++        device       char    * dst,
++        device const char    * signs,
++        device const float   * scale,
++        device const char    * io,
++        device       atomic_int * ctr,
++        uint3   tgpig[[threadgroup_position_in_grid]],
++        ushort  tiisg[[thread_index_in_simdgroup]],
++        ushort  sgitg[[simdgroup_index_in_threadgroup]],
++        ushort3 tpitg[[thread_position_in_threadgroup]]) {
++    const int sp   = tgpig.y;
++    const int slot = sp / args.n_part;
++    const int p    = sp % args.n_part;
++    const int a    = tgpig.x;
++    const int e    = tr_expert(args, ids, slot);
++    const int im   = e * args.n_part + p;
++    const int n = args.n, m = args.m;
++    const ushort tid = tpitg.x;
++    threadgroup float tl[256 + 8 * 16];
++    threadgroup float sh[TR_OUT_MAX];
++    threadgroup int   last;
++    const int sl[1] = { slot };
++    tr_strip<1, device const float *>(args, codes, desc, gamma, lut, rbs, xr, dst, tl, sl, 1, a, p, im, tid, tiisg, sgitg);
++
++    device float * yo = (device float *) (dst + (int64_t) (slot % args.n_used) * args.dst_nb1 + (int64_t) (slot / args.n_used) * args.dst_nb2) + p * m;
++    device const float * so = args.has_io ? (device const float *) (io + (int64_t) e * args.io_nb1) + n + p * m : nullptr;
++    device const uchar * sv = (device const uchar *) (signs + (int64_t) im * args.signs_nb1) + n / 8;
++    const float sc = scale[im];
++    const bool nvfp4 = desc[im * 8] == TR_KIND_NVFP4;
++    if (nvfp4 || args.rot_out <= 1) {
++        // tr_strip's writers were threads 0..15: each finishes its own row
++        if (tid < 16) {
++            const int r = a * 16 + tid;
++            yo[r] = sc * yo[r] * (nvfp4 ? 1.0f : tr_sign(sv, r)) * (so ? so[r] : 1.0f);
++        }
++        return;
++    }
++    const int B   = args.rot_out;
++    const int blk = (a * 16) / B;
++    // publish this strip's rows, then count it
++    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
++    threadgroup_barrier(mem_flags::mem_device);
++    if (tid == 0) {
++        const int old = atomic_fetch_add_explicit(ctr + sp * (m / B) + blk, 1, memory_order_relaxed);
++        last = old == B / 16 - 1;
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    if (!last) {
++        return;
++    }
++    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
++    const int r0 = blk * B;
++    for (int r = tid; r < B; r += 256) {
++        sh[r] = ((volatile device float *) yo)[r0 + r];
++    }
++    threadgroup_barrier(mem_flags::mem_threadgroup);
++    tr_fwht_tg(sh, B, B, tid, 256);
++    for (int r = tid; r < B; r += 256) {
++        yo[r0 + r] = sc * sh[r] * tr_sign(sv, r0 + r) * (so ? so[r0 + r] : 1.0f);
++    }
++}
++
+ // grid (m/16, n_exp*n_part): the slots routed to expert e, G at a time. list holds the slot list (n_slot ints).
+ template <int G>
+ kernel void kernel_trellis_mm_mv_moe(
+-- 
+2.55.0
+
