@@ -200,6 +200,11 @@ MODELS = {
     # SyzygyResearch/llama.cpp-mach (78a537e, Metal: 7 of its 12 ops on the GPU, the rest on the CPU). Sample at 1.0 (its README).
     'llamacpp/majorana-1': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
                                 bin=str(Path.home() / 'Code/llama.cpp-mach/build/bin/llama-server'), args=['--temp', '1.0']),
+    # the same file on the fork's Vulkan build through MoltenVK (2026-12-11, owner: "try vulkan build first"): all 11 MACH1
+    # ops on the GPU (op tests pass); Metal had 7. Built with nix's vulkan-headers, spirv-headers and shaderc (glslc)
+    'llamacpp/majorana-1-vulkan': dict(path=str(Path.home() / 'models/majorana-1/Majorana-1.gguf'), reasoning=True,
+                                       bin=str(Path.home() / 'Code/llama.cpp-mach/build-vulkan/bin/llama-server'), args=['--temp', '1.0'],
+                                       env={'VK_ICD_FILENAMES': '/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json'}),
     'llamacpp/inkling-2-mini-iq3': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True),
     'llamacpp/inkling-2-mini-iq3-dflash2': dict(path=str(M / 'gguf/inkling-2-mini-gsq-rco-iq3_s.gguf'), reasoning=True,
                                                 args=['--spec-type', 'draft-dflash2', '-md', str(M / 'drafters/inkling-2-mini-dflash2-gguf/Inkling-2-Mini-DFlash2-Draft-Q8_0.gguf'), '-ngld', '99']),
@@ -332,7 +337,7 @@ def serve(model, timeout=900):
     if engine == 'omlx':   # MTP on for its model (oMLX turns it off by default)
         (cwd / 'model_settings.json').write_text(json.dumps({'version': 2, 'models': {m['id']: {
             'mtp_enabled': True, 'max_context_window': 65536, 'is_pinned': True, 'is_default': True}}}))
-    proc = subprocess.Popen(e['cmd'](m), cwd=cwd, env=dict(os.environ, **e.get('env', {})),
+    proc = subprocess.Popen(e['cmd'](m), cwd=cwd, env=dict(os.environ, **e.get('env', {}), **m.get('env', {})),
                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     # 2026-12-09: a server started for a queued run is noted, so bench_queue.py stop stops it too (its own session kept
     # it out of the run's process group: stopping #64 left Inkling's llama-server holding 16 GB)
