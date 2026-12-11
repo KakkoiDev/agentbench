@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Majorana-1 on the Mac mini: why it runs on the CPU, and the fix</title>
-<meta name="description" content="Majorana-1 (Inkling-2-Mini at 1.716 bits per weight) on a 32 GB Mac mini M6: why it runs only on the CPU, what was measured, and how it could be fixed.">
+<title>Majorana-1 on the Mac mini: porting its trellis kernels to Metal</title>
+<meta name="description" content="Majorana-1 (Inkling-2-Mini at 1.716 bits per weight) on a Mac mini M6: why it ran only on the CPU, how its trellis kernels were ported to Metal, and each step that made them 162 times faster.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="../site.css">
@@ -23,76 +23,118 @@
 <main class="col-wide v2" >
 
 <nav class="crumb note" aria-label="Breadcrumb"><a href="../learnings.html">Learnings</a> / Reports / Majorana-1</nav>
-<div class="ptitle"><h1>Majorana-1 on the Mac mini: why it runs on the CPU, and the fix</h1>
+<div class="ptitle"><h1>Majorana-1 on the Mac mini: porting its trellis kernels to Metal</h1>
 <p class="dek">Majorana-1 (SyzygyResearch) is Inkling-2-Mini packed to 1.716 bits per weight: one 5.7 GB file instead of a
-20 GB build. On the Mac mini M6 it loads and answers correctly, but runs entirely on the CPU. Measured December 2026.</p></div>
+20 GB build. On the Mac mini M6 it ran only on the CPU, at 0.11 tokens/s. We wrote the missing GPU code and made
+it 162 times faster. Measured December 2026.</p></div>
 <section class="sec" aria-labelledby="short"><div class="sec-h"><h2 id="short">In short</h2></div><ul class="list">
 <li><strong>The cause:</strong> its weights are trellis code streams, read by two operations (<code>TRELLIS_MM</code>,
-<code>TRELLIS_GET_ROWS</code>) that have GPU code only for NVIDIA (CUDA). Metal and Vulkan have none, so
-97% of the weights stay in CPU memory and every matrix multiply runs on the CPU.</li>
-<li><strong>The result:</strong> it reads a prompt at 0.23 tok/s and writes at 0.11 tok/s.
-Our Inkling NVFP4 build reads at 757 tok/s: about 3,291 times faster. Both Mac builds fail the
-first stage of our <a href="https://github.com/KakkoiDev/agentbench/blob/main/docs/checking-a-model.md">model check</a>.</li>
-<li><strong>Can it be fixed?</strong> Yes, by porting the two trellis operations to Metal. The CPU version is
-369 lines; the CUDA version 3,680 lines of tuned variants (11 kernels).
-A correct port can be checked automatically against the CPU version. How fast it would run is unknown until measured.</li>
+<code>TRELLIS_GET_ROWS</code>) that had GPU code only for NVIDIA. On a Mac, 5,290 MiB of weights stayed in CPU
+memory and every matmul ran on 2 CPU cores: 0.11 tok/s writing, 0.23 tok/s reading.</li>
+<li><strong>The port:</strong> 459 lines of Metal for both operations, checked against the fork's CPU
+version (369 lines) by its own op tests: <code>TRELLIS_MM</code> 193/193 pass,
+<code>TRELLIS_GET_ROWS</code> 3/3 pass. All 49 layers and
+5,433 MiB of weights now sit on the GPU, and the answers match the CPU's.</li>
+<li><strong>The speed:</strong> 0.64 tok/s for the first working version, <strong>17.83
+tok/s</strong> after six more steps; a 438-token prompt reads at 80.83 tok/s. Our
+Inkling NVFP4 build still reads prompts far faster (757 tok/s), in 20 GB instead of 6.</li>
+<li><strong>The model check:</strong> stage 1 passes (before: it failed).
+Details below.</li>
 </ul></section>
-<section class="sec" aria-labelledby="where"><div class="sec-h"><h2 id="where">Where the work goes</h2></div>
+<section class="sec" aria-labelledby="where"><div class="sec-h"><h2 id="where">The cause</h2></div>
 <figure class="mmfig"><pre class="mermaid">flowchart LR
     W[&quot;Majorana-1.gguf&lt;br/&gt;1.716 bits per weight&lt;br/&gt;trellis code streams&quot;] --&gt; T{&quot;GPU code for&lt;br/&gt;TRELLIS_MM and&lt;br/&gt;TRELLIS_GET_ROWS?&quot;}
-    T --&gt;|&quot;CUDA (NVIDIA)&quot;| C[&quot;yes: weights on the GPU&quot;]
-    T --&gt;|&quot;Metal (this Mac)&quot;| N1[&quot;no&quot;]
-    T --&gt;|&quot;Vulkan via MoltenVK&quot;| N2[&quot;no&quot;]
-    N1 --&gt; CPU[&quot;weights stay in CPU memory&lt;br/&gt;every matmul on the CPU&quot;]
-    N2 --&gt; CPU
-    CPU --&gt; R[&quot;far too slow:&lt;br/&gt;the model check stops it&quot;]</pre><figcaption class="note">Both Mac builds end in the same place: the trellis operations have no Apple GPU code, so the weights stay in CPU memory.</figcaption></figure>
-<p>The log's "offloaded 49/49 layers to GPU" is misleading. llama.cpp asks each backend, tensor by tensor,
-whether it can compute that kind of weight; for trellis tensors the GPU answers no, so only the small parts (norms,
-attention pieces, the key-value cache) land on the GPU: 143 MiB of 5,433.</p>
-<figure class="mmfig"><pre class="mermaid">sequenceDiagram
-    participant L as Loader
-    participant G as GPU (Metal or Vulkan)
-    participant C as CPU
-    L-&gt;&gt;G: can you run TRELLIS_MM on this tensor?
-    G--&gt;&gt;L: no kernel
-    L-&gt;&gt;C: keep the tensor in CPU memory
-    Note over G,C: every token, every layer
-    G-&gt;&gt;G: small ops: norms, attention parts, KV cache
-    G-&gt;&gt;C: activations
-    C-&gt;&gt;C: decode 1.7-bit codes in software, then multiply
-    C-&gt;&gt;G: results</pre><figcaption class="note">Per token, the bulk of the work (decoding every weight from its code stream, then multiplying) happens on the CPU.</figcaption></figure>
+    T --&gt;|&quot;CUDA (NVIDIA)&quot;| C[&quot;yes&quot;]
+    T --&gt;|&quot;Metal, Vulkan:&lt;br/&gt;before&quot;| N[&quot;no: weights stay in CPU memory,&lt;br/&gt;every matmul on 2 CPU cores&quot;]
+    T --&gt;|&quot;Metal: our port&quot;| M[&quot;yes: all weights on the GPU&quot;]</pre><figcaption class="note">llama.cpp asks each backend, tensor by tensor, whether it can compute that kind of weight. Without trellis GPU code the answer was no, so the weights stayed in CPU memory.</figcaption></figure>
+<p>The log said "offloaded 49/49 layers to GPU", yet only 143 MiB (norms, attention pieces, the key-value
+cache) landed on the GPU. The Vulkan build (MoltenVK) ended in the same place. The fork's other special operations
+(<code>MACH1_*</code>) serve Syzygy's Mach-1 and Mach-2 models; Majorana does not use them.</p>
 </section>
-<section class="sec" aria-labelledby="measured"><div class="sec-h"><h2 id="measured">What was tried and measured</h2></div>
-<div class="tblbox"><table class="mdt"><thead><tr><th scope="col">Step</th><th scope="col">Result</th></tr></thead><tbody><tr><th scope="row">Build the fork with Metal</th><td class="">built (cmake from nix, nothing installed)</td></tr><tr><th scope="row">Build the fork with Vulkan (MoltenVK)</th><td class="">built; sees "Apple M6 (MoltenVK)"</td></tr><tr><th scope="row">Trellis GPU code in the source</th><td class="">CUDA 3 files, CPU 1, <strong>Metal 0, Vulkan 0</strong></td></tr><tr><th scope="row">Op tests, <code>MACH1_*</code> (Syzygy's Mach-1 and Mach-2 models, not Majorana)</th><td class="">Metal 7 of 11 supported, Vulkan 11 of 11; all pass</td></tr><tr><th scope="row">Op tests, <code>TRELLIS_MM</code> and <code>TRELLIS_GET_ROWS</code></th><td class="">the fork has test cases for 2 of 2; Metal and Vulkan: not supported, no kernel to test</td></tr><tr><th scope="row">Load the model (<code>-ngl 99</code>)</th><td class="">"offloaded 49/49 layers to GPU", but 5,290 MiB of weights on the CPU and 143 MiB on the GPU</td></tr><tr><th scope="row">"The capital of France is"</th><td class="">answers "Paris. It was chosen because": reading 0.23 tok/s, writing 0.11 tok/s (7.9 s per token), CPU at 200%</td></tr><tr><th scope="row">Model check, Metal build</th><td class="">stage 1 fail: &#x27;Say OK.&#x27;: too slow: 121.2 s (limit 120 s)</td></tr><tr><th scope="row">Model check, Vulkan build</th><td class="">stage 1 fail: &#x27;Say OK.&#x27;: too slow: 128.6 s (limit 120 s)</td></tr></tbody></table></div>
-<p class="note">An earlier version of this report blamed the fork's <code>MACH1_*</code> operations, 4 of which lack Metal
-code. Majorana does not use them: they serve Syzygy's Mach-1 and Mach-2 models. The Vulkan build runs all 11 of them, and
-Majorana was just as slow.</p></section>
-<section class="sec" aria-labelledby="fix"><div class="sec-h"><h2 id="fix">Can it be fixed?</h2></div>
-<ul class="list">
-<li><strong>The CPU path is slower than it has to be,</strong> but cannot become usable. It is plain scalar C++ that
-decodes every weight again on every token, and llama.cpp picked 2 threads (the M6's performance-core count). More
-threads and NEON vector code might make it several times faster: still under 1 tok/s.</li>
-<li><strong>Metal kernels for the two trellis operations are the real fix.</strong> The work: Metal versions of the
-decode (Hadamard rotation, sign flips, the trellis state lookup), the expert matrix multiply and the embedding gather;
-registering them so the loader puts the weights on the GPU. The fork's op tests already compare a backend against the
-CPU version on random code streams, so each kernel can be checked automatically. The open question is speed:
-decoding 1.7-bit codes costs GPU work on every token that a plain 4-bit model does not pay.</li>
-</ul>
+<section class="sec" aria-labelledby="trellis"><div class="sec-h"><h2 id="trellis">How a trellis matmul works</h2></div>
+<figure class="mmfig"><pre class="mermaid">flowchart LR
+    X[&quot;input x&quot;] --&gt; P1[&quot;1. sign flips,&lt;br/&gt;Hadamard transform&quot;]
+    P1 --&gt; P2[&quot;2. every 16x16 tile:&lt;br/&gt;16-bit state from the bit stream,&lt;br/&gt;weight = codebook[hash(state)] x gamma,&lt;br/&gt;multiply-add&quot;]
+    P2 --&gt; P3[&quot;3. Hadamard in blocks,&lt;br/&gt;sign flips, scale&quot;]
+    P3 --&gt; Y[&quot;output y&quot;]</pre><figcaption class="note">Three phases, read from the CPU reference. Phase 2, the decode, is where nearly all the time goes.</figcaption></figure>
+<p>A weight matrix is stored as 16x16 tiles, each a looping bit stream. Weight <em>k</em> of a tile is the codebook entry
+chosen by a hash of the 16 bits starting at bit <em>k</em> x bits-per-weight (1 to 4 bits for the HASH kind; the VHASH kind
+gets 4 weights from one hash at 2 to 10 bits; a few experts are plain NVFP4). A gamma per tile scales it. Around the
+decode, the input and output are sign-flipped and Hadamard-transformed. Mixture-of-experts layers pick 8 of 128 experts
+per token.</p>
+</section>
+<section class="sec" aria-labelledby="port"><div class="sec-h"><h2 id="port">The port: correct first</h2></div>
 <figure class="mmfig"><pre class="mermaid">flowchart TD
-    S[&quot;no trellis GPU code&lt;br/&gt;for Metal or Vulkan&quot;] --&gt; A[&quot;Ask Syzygy for Metal kernels&quot;]
-    S --&gt; B[&quot;Faster CPU path:&lt;br/&gt;more threads + NEON&quot;]
-    S --&gt; P[&quot;Port the trellis ops to Metal&quot;]
-    S --&gt; D[&quot;Unpack to MXFP8&quot;]
-    A --&gt; A1[&quot;free; recheck the fork&quot;]
-    B --&gt; B1[&quot;still under 1 tok/s&quot;]
-    P --&gt; P1[&quot;the only route to a usable speed;&lt;br/&gt;speed unknown until measured&quot;]
-    D --&gt; D1[&quot;~26 GB: bigger than&lt;br/&gt;our 20 GB build&quot;]</pre><figcaption class="note">Four routes. Only GPU kernels reach a usable speed; asking Syzygy costs nothing.</figcaption></figure>
-<p><strong>What a fix would buy:</strong> Inkling in about 6 GB instead of 20 GB (NVFP4) or 12 to 13 GB (MLX 3-bit),
-leaving room for a second model or a longer context. <strong>What it would not:</strong> better answers than the Inkling
-builds we already run.</p>
+    R[&quot;Read the CPU reference&lt;br/&gt;(the definition of right)&quot;] --&gt; K[&quot;Write Metal kernels:&lt;br/&gt;3 for TRELLIS_MM, 1 for TRELLIS_GET_ROWS&quot;]
+    K --&gt; W[&quot;Register them: supports_op, dispatch,&lt;br/&gt;scratch size, library list&quot;]
+    W --&gt; T[&quot;test-backend-ops: Metal vs CPU&lt;br/&gt;on random code streams&quot;]
+    T --&gt;|&quot;fail&quot;| K
+    T --&gt;|&quot;pass&quot;| L[&quot;Load the real model&quot;]
+    L --&gt;|&quot;crash or CPU fallback&quot;| W
+    L --&gt;|&quot;weights on the GPU,&lt;br/&gt;right answers&quot;| S[&quot;Measure, find the slowest part,&lt;br/&gt;change one thing, test again&quot;]
+    S --&gt; S</pre><figcaption class="note">The loop: the fork's own op tests compare every Metal result with the CPU reference, so correctness is checked automatically at each change.</figcaption></figure>
+<ul class="list">
+<li><strong>Kernels</strong> (<code>ggml-metal/kernels/trellis.metal</code>): one per phase of <code>TRELLIS_MM</code>, one for
+<code>TRELLIS_GET_ROWS</code> (decode, DCT across chunks, Hadamard within chunks, signs). Wired in like the fork's
+<code>MACH1_RT_MM</code>: the support check, the dispatch, the scratch buffer, the kernel library list.</li>
+<li><strong>Tests:</strong> the fork already had op tests for both operations on random code streams, every kind and rate,
+dense and expert layers. They passed on the first build that ran. We added cases taller than threadgroup memory, like the
+output head.</li>
+<li><strong>Two bugs only the real model showed:</strong> the kernel library also had to be listed in a second place, and
+the model loader probes the support check with a stand-in operation that has only one input; reading the others crashed
+the server. Lesson: op tests prove the math, and loading the model proves the wiring.</li>
+<li><strong>Result:</strong> 5,433 MiB of weights on the GPU, 0 MiB on the CPU; "Paris" for
+"The capital of France is"; the same greedy text as the CPU path.</li>
+</ul></section>
+<section class="sec" aria-labelledby="fast"><div class="sec-h"><h2 id="fast">Making it fast</h2></div>
+<figure class="mmfig"><svg viewBox="0 0 720 270" width="100%" role="img" aria-label="Writing speed per step, tokens per second, log scale"><line x1="330.0" x2="330.0" y1="4" y2="250" class="bg"/><text x="330.0" y="262" text-anchor="middle" class="bt">0.1</text><line x1="436.7" x2="436.7" y1="4" y2="250" class="bg"/><text x="436.7" y="262" text-anchor="middle" class="bt">1</text><line x1="543.3" x2="543.3" y1="4" y2="250" class="bg"/><text x="543.3" y="262" text-anchor="middle" class="bt">10</text><line x1="650.0" x2="650.0" y1="4" y2="250" class="bg"/><text x="650.0" y="262" text-anchor="middle" class="bt">100</text><text x="322" y="25" text-anchor="end" class="bl">CPU only (before)</text><rect x="330" y="10" width="4.4" height="22" rx="4" class="bb"><title>CPU only (before): 0.11 tok/s</title></rect><text x="340.4" y="25" class="bv">0.11</text><text x="322" y="55" text-anchor="end" class="bl">Metal kernels for both trellis ops; all weights on t</text><rect x="330" y="40" width="86.0" height="22" rx="4" class="bb"><title>Metal kernels for both trellis ops; all weights on the GPU: 0.64 tok/s</title></rect><text x="422.0" y="55" class="bv">0.64</text><text x="322" y="85" text-anchor="end" class="bl">Flash attention off</text><rect x="330" y="70" width="88.8" height="22" rx="4" class="bb"><title>Flash attention off: 0.68 tok/s</title></rect><text x="424.8" y="85" class="bv">0.68</text><text x="322" y="115" text-anchor="end" class="bl">Output head on the GPU</text><rect x="330" y="100" width="164.3" height="22" rx="4" class="bb"><title>Output head on the GPU: 3.47 tok/s</title></rect><text x="500.3" y="115" class="bv">3.47</text><text x="322" y="145" text-anchor="end" class="bl">Read each 16-bit state with two word loads</text><rect x="330" y="130" width="206.7" height="22" rx="4" class="bb"><title>Read each 16-bit state with two word loads: 8.66 tok/s</title></rect><text x="542.7" y="145" class="bv">8.66</text><text x="322" y="175" text-anchor="end" class="bl">Share decodes across 8 prompt tokens (first try)</text><rect x="330" y="160" width="185.5" height="22" rx="4" class="bb"><title>Share decodes across 8 prompt tokens (first try): 5.48 tok/s</title></rect><text x="521.5" y="175" class="bv">5.48</text><text x="322" y="205" text-anchor="end" class="bl">Share decodes across 8 prompt tokens, per expert</text><rect x="330" y="190" width="206.5" height="22" rx="4" class="bb"><title>Share decodes across 8 prompt tokens, per expert: 8.63 tok/s</title></rect><text x="542.5" y="205" class="bv">8.63</text><text x="322" y="235" text-anchor="end" class="bl">A simdgroup per tile, 8 weights per lane</text><rect x="330" y="220" width="240.1" height="22" rx="4" class="bb"><title>A simdgroup per tile, 8 weights per lane: 17.83 tok/s</title></rect><text x="576.1" y="235" class="bv">17.83</text></svg><figcaption class="note">Writing speed (tokens/s, log scale) after each step. The same numbers are in the table below.</figcaption></figure><style>.bb{fill:#4a7fd4}.bl,.bv,.bt{font:12px system-ui,sans-serif;fill:currentColor}.bt{opacity:.6}.bg{stroke:currentColor;opacity:.12}</style>
+<div class="tblbox"><table class="mdt"><thead><tr><th scope="col">Step</th><th scope="col">What changed</th><th scope="col">Writing (tok/s)</th><th scope="col">Prompt (tok/s)</th></tr></thead><tbody><tr><th scope="row">CPU only (before)</th><td class="">the fork's scalar C++ reference on 2 cores</td><td class="n">0.11</td><td class="n">0.23 (8 tokens)</td></tr><tr><th scope="row">1. Metal kernels for both trellis ops; all weights on the GPU</th><td class="">one thread per weight; flash attention on (it fell back to the CPU: 97 graph splits)</td><td class="n">0.64</td><td class="n">2.32 (7 tokens)</td></tr><tr><th scope="row">2. Flash attention off</th><td class="">the graph is one GPU piece except the output head (6 splits); barely faster, so the time is elsewhere</td><td class="n">0.68</td><td class="n">2.04 (5 tokens)</td></tr><tr><th scope="row">3. Output head on the GPU</th><td class="">the 200,058-row head was refused (its output did not fit threadgroup memory) and ran on 2 CPU cores: 460M weights per token; the output rotation now goes one block at a time</td><td class="n">3.47</td><td class="n">4.01 (5 tokens)</td></tr><tr><th scope="row">4. Read each 16-bit state with two word loads</th><td class="">was 16 single-bit reads per weight</td><td class="n">8.66</td><td class="n">10.8 (5 tokens)</td></tr><tr><th scope="row">5. Share decodes across 8 prompt tokens (first try)</th><td class="">prompt barely faster (MoE tokens still decoded alone) and writing slower (8-token registers paid by single tokens); replaced</td><td class="n">5.48</td><td class="n">8.31 (438 tokens)</td></tr><tr><th scope="row">6. Share decodes across 8 prompt tokens, per expert</th><td class="">separate 1-token and 8-token kernels; for MoE one threadgroup per expert gathers its tokens</td><td class="n">8.63</td><td class="n">30.06 (438 tokens)</td></tr><tr><th scope="row">7. A simdgroup per tile, 8 weights per lane</th><td class="">8 independent decode chains per lane sharing code words, codebook and tile gammas in threadgroup memory, 16-bit hash multiplies, 32-bit NVFP4 offsets</td><td class="n"><strong>17.83</strong></td><td class="n">80.83 (438 tokens)</td></tr><tr><th scope="row">Ceiling: the same build with the decode phase skipped</th><td class="">wrong answers, timing only: everything except the trellis decode</td><td class="n">45.43</td><td class="n">374.19 (438 tokens)</td></tr></tbody></table></div>
+<p class="note">Each step: the same server, "The capital of France is" (48 tokens written, greedy) and a 438-token prompt
+(the first steps used a 5-token prompt). Logs in <code>results/majorana-1/metal-steps/</code>.</p>
+<ul class="list">
+<li><strong>Find what still runs on the CPU.</strong> The scheduler's debug output lists each piece of the graph and its
+device. Flash attention fell back to the CPU, and so did the output head: 200,058 rows did not fit the output kernel's
+threadgroup memory, so 460 million weights per token were decoded on 2 CPU cores. The output rotation only mixes rows
+within small blocks, so it now runs block by block (step 3: 5x).</li>
+<li><strong>Remove the obvious waste.</strong> Each weight read its 16-bit state one bit at a time; two 16-bit word reads
+cover it (step 4: 2.5x).</li>
+<li><strong>Prompts: share the decode.</strong> Each prompt token decoded every weight again. Decoding once for 8 tokens
+helped dense layers only, and one kernel for both cases made single tokens slower (step 5). Separate kernels for 1 and 8
+tokens, plus an expert kernel that gathers the tokens routed to each expert, fixed both (step 6). 16 or 32 tokens per
+decode measured slower than 8.</li>
+<li><strong>Measure before guessing.</strong> Timing each phase on the model's real shapes showed the decode at 95% of the
+time, and cutting instructions gained only 10%: the limit was waiting on memory, not arithmetic. Each thread walked 144
+tiles in a row, one dependent chain per tile. Giving a tile to a whole simdgroup, with each lane decoding 8 neighbouring
+weights at once, halved every kernel (step 7). The NVFP4 experts had their own problem: 64-bit integer division per
+weight, which the GPU emulates in software; 32-bit offsets made them 38x faster.</li>
+</ul>
+<figure class="mmfig"><pre class="mermaid">flowchart LR
+    subgraph before[&quot;Before: one weight per thread&quot;]
+    A1[&quot;thread = weight (i, j)&quot;] --&gt; A2[&quot;walk 144 tiles in a row,&lt;br/&gt;one dependent chain each:&lt;br/&gt;load code, look up, add&quot;]
+    end
+    subgraph after[&quot;After: a simdgroup per tile&quot;]
+    B1[&quot;8 simdgroups split the tiles&quot;] --&gt; B2[&quot;lane = 8 neighbouring weights:&lt;br/&gt;8 independent chains&lt;br/&gt;sharing code words&quot;]
+    B2 --&gt; B3[&quot;sum lanes, then simdgroups,&lt;br/&gt;in threadgroup memory&quot;]
+    end</pre><figcaption class="note">Step 7: the same arithmetic, arranged so each lane has 8 independent loads in flight instead of 1.</figcaption></figure>
+<div class="tblbox"><table class="mdt"><thead><tr><th scope="col">Matrix, one token</th><th scope="col">Before step 7 (µs)</th><th scope="col">After (µs)</th><th scope="col">Faster</th></tr></thead><tbody><tr><th scope="row">dense attention 3072x2304, 4-bit HASH</th><td class="n">167</td><td class="n">78</td><td class="n">2.2x</td></tr><tr><th scope="row">MoE gate+up, 8 of 128 experts, 4-bit HASH</th><td class="n">723</td><td class="n">371</td><td class="n">1.9x</td></tr><tr><th scope="row">MoE down, 8 of 128 experts, 4-bit HASH</th><td class="n">381</td><td class="n">199</td><td class="n">1.9x</td></tr><tr><th scope="row">output head piece, 138,224 rows</th><td class="n">7,680</td><td class="n">2,702</td><td class="n">2.8x</td></tr><tr><th scope="row">MoE down, NVFP4 experts</th><td class="n">6,250</td><td class="n">96</td><td class="n">65.4x</td></tr></tbody></table></div>
 </section>
+<section class="sec" aria-labelledby="check"><div class="sec-h"><h2 id="check">The model check</h2></div>
+<p>Our <a href="https://github.com/KakkoiDev/agentbench/blob/main/docs/checking-a-model.md">model check</a>: first "does it
+work" (short answers within 2 minutes, two requests at once), then the quick tests.</p>
+<div class="tblbox"><table class="mdt"><thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead><tbody><tr><th scope="row">Stage 1: does it work</th><td class="">pass: "Say OK." 2.7 s, "What is 17*23? Answer with the number only." 3.2 s</td></tr><tr><th scope="row">Before, CPU only</th><td class="">stage 1 fail: &#x27;Say OK.&#x27;: too slow: 121.2 s (limit 120 s)</td></tr><tr><th scope="row">Quick tests (math, logic, code, tools, JSON, Japanese, French)</th><td class="">12 of 12 right; median answer 10.44 s</td></tr><tr><th scope="row">Recall (a code hidden in a long prompt)</th><td class="">3 of 3: 3,997 tokens found, 33,100 tokens found, 33,053 tokens found</td></tr><tr><th scope="row">Reading a 3,997-token prompt</th><td class="">49.47 s (81 tok/s)</td></tr><tr><th scope="row">Reading a 33,100-token prompt</th><td class="">479.39 s (69 tok/s)</td></tr><tr><th scope="row">Writing speed</th><td class="">17.9 tok/s; memory 7.48 GB idle, 10.2 GB peak</td></tr><tr><th scope="row">Parallel requests (1 server slot: extra requests wait their turn)</th><td class="">1 at once: 1 of 1 right, 17.4 tok/s; 2 at once: 2 of 2 right, 16.1 tok/s; 4 at once: 3 of 4 right, 16.6 tok/s</td></tr><tr><th scope="row">Agent task (fix code until hidden tests pass)</th><td class="">solved, hidden tests 4/4, 120.7 s</td></tr></tbody></table></div>
+</section>
+<section class="sec" aria-labelledby="left"><div class="sec-h"><h2 id="left">What is left</h2></div><ul class="list">
+<li><strong>Prompts</strong> run at a fifth of their ceiling (374.19 tok/s with the decode skipped). The fix
+is a real tiled matmul: decode a tile once into fast memory and multiply it against many tokens with the GPU's matrix
+units.</li>
+<li><strong>Writing</strong> is at 39% of its ceiling
+(45.43 tok/s). Past that, the fork's graph itself (about 11,000 nodes per token) is the limit.</li>
+<li><strong>Flash attention</strong> on Metal refuses this model; it runs with it off.</li>
+<li><strong>Upstream:</strong> the kernels are on a local branch (<code>metal-trellis</code>) of the fork; offering them to
+SyzygyResearch is the next step.</li>
+</ul></section>
 <section class="sec" aria-labelledby="src"><div class="sec-h"><h2 id="src">Sources</h2></div><ul class="list">
-<li>Model: <a href="https://huggingface.co/SyzygyResearch/Majorana-1-GGUF">SyzygyResearch/Majorana-1-GGUF</a>; runtime: <a href="https://github.com/SyzygyResearch/llama.cpp-mach">SyzygyResearch/llama.cpp-mach</a>.</li>
+<li>Model: <a href="https://huggingface.co/SyzygyResearch/Majorana-1-GGUF">SyzygyResearch/Majorana-1-GGUF</a>; runtime: <a href="https://github.com/SyzygyResearch/llama.cpp-mach">SyzygyResearch/llama.cpp-mach</a> (our kernels: branch <code>metal-trellis</code>, local).</li>
 <li>The full write-up: <a href="https://github.com/KakkoiDev/agentbench/blob/main/docs/majorana-1-on-mac.md">majorana-1-on-mac.md</a>.</li>
 <li>Data: <a href="../data/reports/majorana-1.json">majorana-1.json</a>; page built by <a href="https://github.com/KakkoiDev/agentbench/blob/main/scripts/majorana_report.py">majorana_report.py</a>.</li>
 </ul></section>
