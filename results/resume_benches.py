@@ -112,6 +112,14 @@ def used_gb():
     return round((v.get('Pages wired down', 0) + v.get('Pages active', 0) + v.get('Pages occupied by compressor', 0)) * page / 1e9, 1)
 
 
+def smoke_target(m):
+    """The engine's own chat URL and model name (2026-12-11: the smoke sent every engine model to 8098, mlx-vlm's port,
+    so no llama.cpp model could pass it; llama.cpp entries have no 'id')."""
+    engine = m.split('/', 1)[0]
+    return (f"http://127.0.0.1:{local_engines.ENGINES[engine]['port']}/v1/chat/completions",
+            local_engines.MODELS[m].get('id', m.split('/', 1)[1]))
+
+
 def smoke_one(m):
     r = dict(model=m, at=time.strftime('%F %T'), idle_gb=used_gb())
     stop = None
@@ -132,7 +140,8 @@ def smoke_one(m):
             t0 = time.time()
             stop = local_engines.serve(m)
             r['load_s'] = round(time.time() - t0)
-            out, s = chat('http://127.0.0.1:8098/v1/chat/completions', dict(model=local_engines.MODELS[m]['id'], max_tokens=64,
+            url, name = smoke_target(m)
+            out, s = chat(url, dict(model=name, max_tokens=64,
                           reasoning_effort='none', messages=[dict(role='user', content=QUESTION)]))
             answer = out['choices'][0]['message'].get('content') or ''
         else:
