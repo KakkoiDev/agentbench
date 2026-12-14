@@ -1,0 +1,109 @@
+[
+  {
+    "passed": false,
+    "reason": "no completed final answer",
+    "checks": 0,
+    "variant": "baseline",
+    "repeat": 1,
+    "code_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "baseline",
+    "repeat": 2,
+    "code_sha256": "e774b7137d2d7b9df78db66defc4a2483292dcfe30ca3190ac712e2d13355f48"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "baseline",
+    "repeat": 3,
+    "code_sha256": "254957e163f9a91826bfabb41bec819050de912746f4254440bb5181c853c599"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "fixed",
+    "repeat": 1,
+    "code_sha256": "2fcceeaf4c22740fb4316ca20f76cb346d297a6a344fc38b3d4bf6135089bfd1"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "fixed",
+    "repeat": 2,
+    "code_sha256": "0221a393fdf25772e403e8f3c4c7287434583c6fc3b2e97a0a684fe85bf73ab3"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "fixed",
+    "repeat": 3,
+    "code_sha256": "a47539de406c49b6d257875a42d9c247ad8252faf72cb465c5d2556c64fefd4f"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark3",
+    "repeat": 1,
+    "code_sha256": "891e861820470813d06335d815ccb8c040322b76fc1406644ad57b82867b25c8"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark3",
+    "repeat": 2,
+    "code_sha256": "b85b5827edb8e1cf699786a065301a7fef389d2eb9ce0e065ebc41d8820d610a"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark3",
+    "repeat": 3,
+    "code_sha256": "39422a29720fd507eb40c292c7911d40e21aad76d6233b33c4328b09dfb34220"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark7",
+    "repeat": 1,
+    "code_sha256": "bbd1c4a5ce1deae1a75619a718f1139c57074b618c8a818fde9e00b0d7498404"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark7",
+    "repeat": 2,
+    "code_sha256": "f59d08dd7356adc1299dab76eb17f1932948b8c088a03ebcdb4c90246d371aaa"
+  },
+  {
+    "passed": true,
+    "exit_code": 0,
+    "stdout": "passed 20 checks\n",
+    "stderr": "",
+    "variant": "dspark7",
+    "repeat": 3,
+    "code_sha256": "655795c8ffc366077e78e82df1f36bf5f33de608eb35969718ef7e4e7bc5b36d"
+  }
+]

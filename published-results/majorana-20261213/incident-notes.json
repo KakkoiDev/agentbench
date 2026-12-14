@@ -1,0 +1,16 @@
+{
+  "kind": "manually recorded observations; not raw execution logs",
+  "installer_mode": {
+    "observed": "Live subprocess launch raised PermissionError, errno 13, for ~/.local/bin/agentbox before the server started.",
+    "verified_modes": {"installed_after_copy2": "0644", "backed_up_installed_launcher": "0755", "source_launcher": "0644"},
+    "cause": "Installer used shutil.copy2 on the source launcher, copying source mode onto the installed entry point.",
+    "repair": "Restored backed-up mode after checking contents matched the staged launcher; changed installation to shutil.copyfile to preserve destination permissions.",
+    "evidence_limit": "The original exception was returned in the interactive tool output, not redirected to a separate log file. The failed attempt's server log is empty. This note is a retrospective record."
+  },
+  "long_context_runner": {
+    "observed": "An interrupted thread-pool owner continued waiting for its request; a new health probe could hit the still-running old server. A replacement attempt got HTTP 503 and a bind failure.",
+    "repair": "Stopped the specifically identified owned server, retained failed records, increased request timeout, and added a port preflight in the prepared runner. The completed two-slot record is separate from the failed one.",
+    "evidence_limit": "One early live log descriptor was no longer reachable by pathname after the runner output directory was replaced. The retained aborted snapshot is partial."
+  },
+  "no_cherry_picking": "The wrong-child artifact, short-budget Liquid failures, staging dependency denial, aborted memory attempt and installation failure remain documented alongside later successful configurations."
+}

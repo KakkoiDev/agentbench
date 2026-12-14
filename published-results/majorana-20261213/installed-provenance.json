@@ -1,0 +1,9 @@
+{
+  "${HOME}/Code/llama.cpp-mach/build/bin/llama-server": "837d1b32c5257f1639b372aaed7c4cd2cc0f0e9961abce8c93500681e1b4e3d0",
+  "${HOME}/Code/llama.cpp-mach/build/bin/libllama-common.1.1.1.dylib": "309f6b03fc25d8d249d217c8db2c1b68b97c86d25088c6dff8a3b226333e3fd7",
+  "${HOME}/Code/llama.cpp-mach/build/bin/libllama.1.1.1.dylib": "43cb08e9c4bc0a8ae7656c821b8322222201bbccbb877df0a2a014e7c0e22ad5",
+  "${HOME}/Code/llama.cpp-mach/build/bin/libggml-metal.1.2.0.dylib": "3647304ddc1ebf4985188fb5be6154ee927caf05e9ce67df3fb086f4ab2bd034",
+  "${HOME}/Code/llama.cpp-mach/common/parsers/inkling.cpp": "b5e56fe4296eac5bbbdb63da3fa61bb5107e8391ecbed60ccf51377a1f34d0e8",
+  "${HOME}/Code/llama.cpp-mach/tests/test-chat.cpp": "48f4715b44635d303db2f6be778f61e425ee2772db394be4505061e68529e170",
+  "${HOME}/Models/majorana-1/Majorana-1.gguf": "8dd84ba41d4c79b6f022b61d35b27aed83d567324eeb1d096718cc6a3fac878e"
+}

@@ -1,0 +1,38 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "The time in Tokyo is 12:34 JST."
+      }
+    }
+  ],
+  "created": 1797090807,
+  "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+  "system_fingerprint": "b0-unknown",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 15,
+    "prompt_tokens": 160,
+    "total_tokens": 175,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-8hPKzihc8WOacuqNZqhWMuY8md3tB9TW",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 160,
+    "prompt_ms": 2111.107,
+    "prompt_per_token_ms": 13.19441875,
+    "prompt_per_second": 75.78962127452564,
+    "predicted_n": 15,
+    "predicted_ms": 896.495,
+    "predicted_per_token_ms": 64.03535714285714,
+    "predicted_per_second": 15.616372651269668,
+    "draft_n": 15,
+    "draft_n_accepted": 10
+  }
+}

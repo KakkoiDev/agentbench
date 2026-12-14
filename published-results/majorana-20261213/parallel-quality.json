@@ -1,0 +1,532 @@
+[
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "integration/memory-parallel.json",
+    "row": 0,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "integration/memory-parallel.json",
+    "row": 1,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "integration/memory-parallel.json",
+    "row": 1,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "integration-full/memory-parallel.json",
+    "row": 1,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "integration-full/memory-parallel.json",
+    "row": 1,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-5.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 0,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-6.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 0,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-7.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 1,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-8.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 1,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-9.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 2,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-10.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 2,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 3,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 3,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 4,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 4,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 5,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 5,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 6,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 6,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-19.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 6,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-20.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 6,
+    "request": 3,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 7,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 7,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-23.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 7,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-24.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 7,
+    "request": 3,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 8,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel/results.json",
+    "row": 8,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-27.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 8,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": false,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"${EXPERIMENT}/parallel-quality-28.py\", line 2, in <module>\n    assert fibonacci(0)==[]\n           ^^^^^^^^^\nNameError: name 'fibonacci' is not defined\n",
+    "exit_code": 1,
+    "source": "mixed-parallel/results.json",
+    "row": 8,
+    "request": 3,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 0,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 0,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 1,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 1,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 2,
+    "request": 0,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 2,
+    "request": 1,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 3,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 3,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 4,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 4,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 5,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 5,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 6,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 6,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 6,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 6,
+    "request": 3,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 7,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 7,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 7,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 7,
+    "request": 3,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 8,
+    "request": 0,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 8,
+    "request": 1,
+    "kind": "majorana"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 8,
+    "request": 2,
+    "kind": "liquid"
+  },
+  {
+    "passed": true,
+    "stdout": "passed 5 checks\n",
+    "stderr": "",
+    "exit_code": 0,
+    "source": "mixed-parallel-budget1536/results.json",
+    "row": 8,
+    "request": 3,
+    "kind": "liquid"
+  }
+]

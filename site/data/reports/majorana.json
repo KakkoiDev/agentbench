@@ -1,0 +1,224 @@
+{
+  "report_date": "2026-12-15",
+  "campaign_label": "2026-12-13",
+  "runs": [
+    {
+      "variant": "baseline",
+      "name": "Original adapter",
+      "n": 3,
+      "passed": 2,
+      "wall_mean_s": 100.7060399055481,
+      "wall_min_s": 89.3823459148407,
+      "wall_max_s": 106.502614736557,
+      "generation_mean_tps": 14.755212976542703,
+      "generated_tokens": [
+        1536,
+        1536,
+        1314
+      ],
+      "rates_tps": [
+        14.67287204570205,
+        14.63399101444351,
+        14.95877586948255
+      ]
+    },
+    {
+      "variant": "fixed",
+      "name": "Thinking-off repair",
+      "n": 3,
+      "passed": 3,
+      "wall_mean_s": 25.705846389134724,
+      "wall_min_s": 25.364948272705078,
+      "wall_max_s": 26.296798944473267,
+      "generation_mean_tps": 16.566996731827718,
+      "generated_tokens": [
+        395,
+        396,
+        409
+      ],
+      "rates_tps": [
+        16.618412112409807,
+        16.560240915869365,
+        16.522337167203986
+      ]
+    },
+    {
+      "variant": "dspark3",
+      "name": "Repair + DSpark3",
+      "n": 3,
+      "passed": 3,
+      "wall_mean_s": 21.38122232755025,
+      "wall_min_s": 20.024603843688965,
+      "wall_max_s": 23.367920875549316,
+      "generation_mean_tps": 19.79083400558431,
+      "generated_tokens": [
+        378,
+        376,
+        419
+      ],
+      "rates_tps": [
+        19.775753447026606,
+        20.377034918630425,
+        19.21971365109589
+      ]
+    },
+    {
+      "variant": "dspark7",
+      "name": "Repair + DSpark7",
+      "n": 3,
+      "passed": 3,
+      "wall_mean_s": 18.333996931711834,
+      "wall_min_s": 18.08162212371826,
+      "wall_max_s": 18.690919876098633,
+      "generation_mean_tps": 22.988949286444186,
+      "generated_tokens": [
+        383,
+        390,
+        381
+      ],
+      "rates_tps": [
+        23.297153423281895,
+        22.788070650048756,
+        22.881623786001903
+      ]
+    }
+  ],
+  "capacity": {
+    "short_single_gib": 7.848846435546875,
+    "short_double_gib": 9.4625244140625,
+    "full_double_gib": 10.76043701171875,
+    "full_slowest_s": 850.0164574580012,
+    "short_double_tps": 11.778889681167957,
+    "mixed_gib": 15.179397583007812,
+    "mixed_batches": 3,
+    "mixed_wall_s": 12.862179930332786,
+    "mixed_majorana_tps": 9.778933970374167,
+    "mixed_liquid_tps": 49.3637620639452
+  },
+  "port_steps": [
+    {
+      "log": "1-kernels.log",
+      "commit": "517905c",
+      "step": "Metal kernels for both trellis ops; all weights on the GPU",
+      "detail": "one thread per weight; flash attention on (it fell back to the CPU: 97 graph splits)",
+      "write_tok_s": 0.64,
+      "prompt_tok_s": 2.32,
+      "prompt_tokens": 7
+    },
+    {
+      "log": "2-fa-off.log",
+      "commit": "517905c",
+      "step": "Flash attention off",
+      "detail": "the graph is one GPU piece except the output head (6 splits); barely faster, so the time is elsewhere",
+      "write_tok_s": 0.68,
+      "prompt_tok_s": 2.04,
+      "prompt_tokens": 5
+    },
+    {
+      "log": "3-head-on-gpu.log",
+      "commit": "3a5bfc0",
+      "step": "Output head on the GPU",
+      "detail": "the 200,058-row head was refused (its output did not fit threadgroup memory) and ran on 2 CPU cores: 460M weights per token; the output rotation now goes one block at a time",
+      "write_tok_s": 3.47,
+      "prompt_tok_s": 4.01,
+      "prompt_tokens": 5
+    },
+    {
+      "log": "4-two-word-state.log",
+      "commit": "3a5bfc0",
+      "step": "Read each 16-bit state with two word loads",
+      "detail": "was 16 single-bit reads per weight",
+      "write_tok_s": 8.66,
+      "prompt_tok_s": 10.8,
+      "prompt_tokens": 5
+    },
+    {
+      "log": "5-shared-decode-naive.log",
+      "commit": "-",
+      "step": "Share decodes across 8 prompt tokens (first try)",
+      "detail": "prompt barely faster (MoE tokens still decoded alone) and writing slower (8-token registers paid by single tokens); replaced",
+      "write_tok_s": 5.48,
+      "prompt_tok_s": 8.31,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "6-shared-decode.log",
+      "commit": "3a5bfc0",
+      "step": "Share decodes across 8 prompt tokens, per expert",
+      "detail": "separate 1-token and 8-token kernels; for MoE one threadgroup per expert gathers its tokens",
+      "write_tok_s": 8.63,
+      "prompt_tok_s": 30.06,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "7-simdgroup-per-tile.log",
+      "commit": "73dd6da",
+      "step": "A simdgroup per tile, 8 weights per lane",
+      "detail": "8 independent decode chains per lane sharing code words, codebook and tile gammas in threadgroup memory, 16-bit hash multiplies, 32-bit NVFP4 offsets",
+      "write_tok_s": 17.83,
+      "prompt_tok_s": 80.83,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "8-64bit-windows.log",
+      "commit": "58f360f",
+      "step": "Read a lane's code words as one 64-bit window",
+      "detail": "a shared decoder (tr_dec): the lane's 8 states come from four code words loaded once per tile",
+      "write_tok_s": 19.91,
+      "prompt_tok_s": 96.8,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "9-tiled-matmul.log",
+      "commit": "58f360f",
+      "step": "Tiled matrix-unit matmul for prompts",
+      "detail": "16+ tokens: each 16x16 tile decoded once into threadgroup memory and multiplied against 32 tokens with simdgroup 8x8 matrices; the inputs for 4 tile columns are loaded per barrier",
+      "write_tok_s": 19.91,
+      "prompt_tok_s": 149.06,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "10-cheaper-hadamard.log",
+      "commit": "58f360f",
+      "step": "Cheaper Hadamard transform, tile scale applied once",
+      "detail": "bit-op indexing and two butterfly levels per barrier; the gamma and row-group scale multiply the dot product, not each weight",
+      "write_tok_s": 21.82,
+      "prompt_tok_s": 159.73,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "11-fused-input-rotation.log",
+      "commit": "-",
+      "step": "Input rotation inside the decode kernel (tried)",
+      "detail": "saves a dispatch, but every threadgroup repeats the 2,304-point rotation: writing 22 -> 16 tok/s; removed",
+      "write_tok_s": 16.05,
+      "prompt_tok_s": 159.64,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "12-fused-output-rotation.log",
+      "commit": "2741863",
+      "step": "Output rotation folded into the decode kernel",
+      "detail": "one token takes two dispatches, not three: the last threadgroup to finish a block of rows rotates it (device-scope counter); dense one-token ops 73 -> 52-63 us",
+      "write_tok_s": 22.13,
+      "prompt_tok_s": 159.41,
+      "prompt_tokens": 438
+    },
+    {
+      "log": "ceiling-no-decode.log",
+      "commit": "73dd6da",
+      "step": "Ceiling: the same build with the decode phase skipped",
+      "detail": "wrong answers, timing only: everything except the trellis decode",
+      "ceiling": true,
+      "write_tok_s": 45.43,
+      "prompt_tok_s": 374.19,
+      "prompt_tokens": 438
+    }
+  ],
+  "cpu_generation_tps": 0.1104719711382822,
+  "port_speedup": 34.578125,
+  "approximate_earlier_rate_tps": 0.5,
+  "earlier_rate_status": "approximate recollection; earliest retained Metal step is 0.64 tok/s",
+  "request_speedup": 5.492857901124632,
+  "draft_generation_speedup": 1.387635288312632
+}

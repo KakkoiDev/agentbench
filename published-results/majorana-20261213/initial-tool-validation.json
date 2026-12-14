@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "leaked_markers": [
+    "<|content_thinking|>",
+    "<|end_message|>",
+    "<|message_model|>",
+    "<|content_text|>"
+  ],
+  "original_assertions_passed": true,
+  "reason": "Original check accepted protocol and thinking tokens inside content; this is a failed tool follow-up."
+}

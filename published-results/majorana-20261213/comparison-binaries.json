@@ -1,0 +1,14 @@
+{
+  "build": {
+    "llama-server": "65bc3e9560364f56102a6aa81dcd28fe9b78b53608677845968580583f4908ee",
+    "libllama-common.1.1.1.dylib": "6f55d4e5deed01699bebf897a406142c00b260af7957becdbd7a6fa2a446e478",
+    "libggml-metal.1.2.0.dylib": "2d6a885441fd9d608c9b98d19db3a6c19db09faca6d0ed8d13572ff75445c0aa",
+    "libllama.1.1.1.dylib": "db52d5f776fb89247f47053d599a445cff59b23e85f69dbc707ad50febe0dc62"
+  },
+  "candidate-build": {
+    "llama-server": "01de2b41c1538a49b58dab13f6ce35fc1b9d90971807b6bf1f53c5c6592c034f",
+    "libllama-common.1.1.1.dylib": "b4033a1b9b9174431c8d9700474537205f2a1e07b05147f14e26222bef3fdb1a",
+    "libggml-metal.1.2.0.dylib": "244ff9473a77990014df51280905aa22fa999b34409301ac16cb42b3bd1c4423",
+    "libllama.1.1.1.dylib": "a1364d3509ed9e4f2362a50e92c6763e195db75f12aa6b62f1d886fb5f251554"
+  }
+}

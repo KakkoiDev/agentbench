@@ -1,0 +1,1025 @@
+[
+  {
+    "variant": "baseline",
+    "repeat": 1,
+    "command": [
+      "${EXPERIMENT}/build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 42,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "length",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "",
+            "reasoning_content": "We need answer only one Python code block defining three functions, no imports. Need ensure correctness. Need think through implementation.\n\nRequirements:\n1 fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError. Means sequence [0,1,1,2,...] first n. If n negative ValueError. Implementation: if n < 0: raise ValueError(...); if n ==0 return []; fib=[0,1] etc. For n=1 return [0]. Build list length n.\n2 merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return list of tuples, do not mutate input. Empty input gives []. Need sort intervals by start (and maybe end) without mutating input. Input can be list/tuple of tuples. Copy sorted: sorted(intervals, key=lambda iv:(iv[0], iv[1])). Then iterate, merge if cur.start <= last_end? Touching means end >= next.start (e.g. [0,2],[2,4] touch at 2) merge. Since sorted by start, condition iv[0] <= merged_end. Set merged_end=max(merged_end, iv[1]). If not, append tuple(merged) and start new. Need not mutate input: we create tuples. If input entries are lists, tuple(iv). Sorting doesn't mutate original list but sorted returns new list; safe. If input is iterator? not required; list/tuple. Use list(intervals). Return list of tuples.\nPotential edge: unsorted intervals, sorting by start. If interval with same start and different end, sort by end too; fine.\n3 parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on first equals, last duplicate key wins. Empty text gives {}. Missing equals or empty key raises ValueError. Need handle text empty string -> {}. Also whitespace-only text? Empty text gives {} maybe strip text; if stripped empty return {}. Split on comma. For each raw part, strip. Skip empty parts? Hmm missing equals or empty key raises ValueError. Empty text gives {}. What about \"a=1,,b=2\" or trailing comma? Ambiguous. Need decide. Comma-separated entries. Empty text gives {}. Missing equals raises ValueError. Empty key raises ValueError. Should whitespace-only parts be ignored or error? Safest: strip text; if empty return {}. Then split on ','. For each segment, strip. If segment empty, perhaps skip? But if text \"a=1,\" trailing comma, segment empty; is that missing equals? Could raise ValueError for empty entry? The spec only says missing equals or empty key raises ValueError. Empty entry has no equals, so missing equals -> ValueError. But many parsers skip empty segments. Need infer. \"parse comma-separated key=value entries\" suggests each entry must contain key=value. Missing equals raises ValueError. Empty entry missing equals => ValueError. But \"Empty text gives {}\" only empty text. So trailing comma likely ValueError. Could also ignore blank segments between commas? Let's examine exact wording: \"parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\" This implies entries are comma-separated; for each entry, split first equals; if no equals ValueError; key stripped? likely key and value strip whitespace. Empty key after strip ValueError. Last duplicate key wins. Empty text gives {}. What about a whitespace-only segment? Missing equals (no '=') -> ValueError, unless empty and skipped. I'd implement strict: for segment in text.split(','): segment=segment.strip(); if segment=='': continue? Hmm.\n\nNeed only code block, no explanations. Let's craft robust code.\n\nFor parse_pairs, value may contain equals? split('=',1); key=before.strip(); value=after.strip(); if key=='' raise ValueError; result[key]=value. Duplicate keys: later assignment wins. Missing equals: if '=' not in segment: raise ValueError(\"missing '=' in entry: ...\"). Empty text: if text is None? Type not specified. Don't handle None. Strip whole text first: text.strip(); if not text return {}. Then split(',') on stripped text. Strict segments: for segment in text.split(','): segment=segment.strip(); if not segment: continue? Let's decide.\n\nPotential tests might expect: parse_pairs(\"\") == {}, parse_pairs(\"  \") == {}, parse_pairs(\"a=1,b=2\") == {\"a\":\"1\",\"b\":\"2\"}, parse_pairs(\"a = 1, b = 2\") etc, duplicate last wins, \"bad\" raises ValueError, \"=1\" raises ValueError (empty key). What about \"a=1,\"? Tests may not include. Strict empty segment raising ValueError could be seen as too aggressive? If they test empty text only, no issue. If they test \"a=1,,b=2\" maybe? Unknown.\n\nCould design to skip fully empty segments while still raising for missing equals in nonempty segments. But then \"a=1,\" would parse to {\"a\":\"1\"}, which might be reasonable CSV-like behavior. Spec says comma-separated key=value entries; an empty segment is not a key=value entry, but skipping blanks is common. However missing equals raises ValueError: an empty segment is missing equals. Hmm.\n\nLet's parse phrase carefully: \"parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\" Empty text gives {} implies empty string is special-cased. It doesn't say blank entries are ignored. So strict is defensible: after stripping text, if not empty, split; any segment that lacks '=' raises ValueError, including empty segment. But then \"a=1, b=2,\" raises ValueError. Is that desired? Could be. Alternatively, \"Missing equals\" could refer to entries, not blanks; empty entry arguably has no equals, so ValueError. I'll do strict, but perhaps treat whitespace-only whole text as empty.\n\nNeed ensure no imports. Code block only. Functions names exact. Include ValueError messages maybe.\n\nNeed return only one Python code block with no prose. Ensure no imports. Code block with python fence. Good.\n\nLet's formul"
+          }
+        }
+      ],
+      "created": 1797089693,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b7-2741863",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 1536,
+        "prompt_tokens": 154,
+        "total_tokens": 1690,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-gmuYzxJfOX0kaaIrOlVdAE6TM2a4Ldzc",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 154,
+        "prompt_ms": 1616.8,
+        "prompt_per_token_ms": 10.498701298701299,
+        "prompt_per_second": 95.24987629886195,
+        "predicted_n": 1536,
+        "predicted_ms": 104614.829,
+        "predicted_per_token_ms": 68.15298306188924,
+        "predicted_per_second": 14.67287204570205
+      }
+    },
+    "wall_s": 106.23315906524658
+  },
+  {
+    "variant": "baseline",
+    "repeat": 2,
+    "command": [
+      "${EXPERIMENT}/build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 43,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    fibs = []\n    a, b = 0, 1\n    for _ in range(n):\n        fibs.append(a)\n        a, b = b, a + b\n    return fibs\n\ndef merge_intervals(intervals):\n    merged = []\n    for start, end in sorted(intervals, key=lambda interval: interval[0]):\n        if merged and start <= merged[-1][1]:\n            if end > merged[-1][1]:\n                merged[-1] = (merged[-1][0], end)\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    if not text.strip():\n        return {}\n    pairs = {}\n    for entry in text.split(','):\n        entry = entry.strip()\n        if '=' not in entry:\n            raise ValueError(\"missing '=' in entry: {!r}\".format(entry))\n        key, value = entry.split('=', 1)\n        key = key.strip()\n        value = value.strip()\n        if not key:\n            raise ValueError(\"empty key in entry: {!r}\".format(entry))\n        pairs[key] = value\n    return pairs\n```",
+            "reasoning_content": "The user wants only one Python code block defining three functions with no imports. Need ensure correctness.\n\nLet's design:\n\ndef fibonacci(n):\n    if n < 0: raise ValueError(\"n must be non-negative\")\n    fibs=[]\n    a,b=0,1\n    for _ in range(n):\n        fibs.append(a)\n        a,b=b,a+b\n    return fibs\n\nCheck: n=0 [], n=1 [0], n=2 [0,1], n=3 [0,1,1]. Good.\n\nmerge_intervals(intervals): need not mutate input. Sort by start. Copy? We can create list of tuples (s,e). Need handle input maybe list of tuples/lists. Return tuples. Sort by start; if same start maybe by end irrelevant. Iterate:\nmerged=[]\nfor s,e in sorted(intervals, key=lambda x: x[0]):\n    s=... e=...\n    if merged and s <= merged[-1][1]:  # touching means s <= end (e.g., [1,2],[2,3] touch at 2 -> merge)\n        if e > merged[-1][1]: merged[-1]=(merged[-1][0], e)\n    else:\n        merged.append((s,e))\nreturn merged\nNeed ensure tuple((s,e)) even if input lists. For merged[-1][1], if initial merged tuples. Fine. Do not mutate input: sorted returns new list, lambda doesn't mutate. But if input intervals are tuples, okay. If input has weird objects, assume pairs. Empty -> []. Note touching: intervals like [1,2] and [2,3] touch at 2 merge. Using s <= last_end works. Also [1,2],[1.5,1.2] invalid end<start maybe not specified. Could leave.\n\nparse_pairs(text):\nif not isinstance(text, str): maybe not required. Empty text gives {}. text.strip(); if empty return {}.\npairs={}\nfor part in text.split(','):\n    part=part.strip()\n    if not part: continue? Hmm comma-separated entries; missing equals or empty key raises ValueError. What about empty parts due to trailing comma? E.g. \"a=1,\" splits [\"a=1\",\"\"] ; empty part: is that missing equals? Could raise ValueError or skip? The spec: parse comma-separated key=value entries, strip whitespace, split on first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError. It doesn't say empty entry. Safest: for each entry, strip; if empty raise ValueError? But \"empty text gives {}\" means whole text empty after strip. For trailing comma, an empty entry likely has missing equals -> ValueError. But maybe should skip blank entries? Ambiguous. Need decide. Missing equals should raise ValueError. An empty entry has no equals, so missing equals -> ValueError. That is consistent. However \"a=1,,b=2\" -> empty entry -> ValueError. Probably acceptable.\n    if '=' not in part: raise ValueError(\"missing '=' in entry: ...\")\n    key, value = part.split('=', 1)\n    key=key.strip()\n    value=value.strip()\n    if not key: raise ValueError(\"empty key\")\n    pairs[key]=value\nreturn pairs\nNeed note value can be empty? Spec doesn't say empty value raises. Missing equals only. So allow empty value.\n\nNeed only code block no imports. Exactly one Python code block and no extra text. Ensure no prose. Final with ```python ... ``` only.\n\nNeed be careful: \"Return only one Python code block\" so final should be code block only, no other text.\n\nPotential nuance fibonacci first n Fibonacci numbers starting at 0; standard fib sequence 0,1,1,2... yes.\n\nmerge_intervals input sorted by start: if equal starts, sort stable by original order, but merging still works because sorted by start only and last end may be from earlier equal start? Example intervals [(1,10),(1,2)] sorted stable keeps (1,10) first, then (1,2), merge -> (1,10). Good. Example [(1,2),(1,10)] sorted stable keeps first, then second, merge -> (1,10). Good. Example [(1,5),(2,3),(3,4)] -> sorted same. merges to (1,5). Good.\n\nDo not mutate input: we create new list but if intervals contains mutable tuples? Tuples immutable; if input lists, we don't mutate them, only read. Good.\n\nShould validate endpoints? Not requested.\n\nFinal only code block."
+          }
+        }
+      ],
+      "created": 1797089800,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b7-2741863",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 1536,
+        "prompt_tokens": 154,
+        "total_tokens": 1690,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-qIo6o94I6TK3RHzohnVyvuHIRfivoloZ",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 154,
+        "prompt_ms": 1599.638,
+        "prompt_per_token_ms": 10.38725974025974,
+        "prompt_per_second": 96.27178149056223,
+        "predicted_n": 1536,
+        "predicted_ms": 104892.78,
+        "predicted_per_token_ms": 68.33405863192182,
+        "predicted_per_second": 14.63399101444351
+      }
+    },
+    "wall_s": 106.502614736557
+  },
+  {
+    "variant": "baseline",
+    "repeat": 3,
+    "command": [
+      "${EXPERIMENT}/build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 44,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    merged = []\n    for start, end in sorted(intervals, key=lambda interval: interval[0]):\n        if merged and start <= merged[-1][1]:\n            last_start, last_end = merged.pop()\n            merged.append((last_start, max(last_end, end)))\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    if text is None or text.strip() == '':\n        return {}\n    result = {}\n    for part in text.split(','):\n        entry = part.strip()\n        if '=' not in entry:\n            raise ValueError(\"missing '=' in entry\")\n        key, value = entry.split('=', 1)\n        key = key.strip()\n        value = value.strip()\n        if not key:\n            raise ValueError(\"empty key\")\n        result[key] = value\n    return result\n```",
+            "reasoning_content": "The user wants only one Python code block defining three functions, no imports. Need ensure correctness.\n\nfibonacci(n): first n Fibonacci numbers starting at 0. n=0 gives []; negative raises ValueError. So fib list: [0,1,1,2,...]. For n=1 -> [0]. n=2 -> [0,1]. Good.\n\nmerge_intervals(intervals): intervals list of (start,end). merge overlapping or touching. Touching means next.start <= current.end? Need define: intervals overlapping or touching. Typically touching if start <= current end (e.g. (1,2),(2,3) touch at 2). If start <= current.end, merge. If start == current.end, merge into (start, max(end, end)). Use current.end as max. Sort by start. Need not mutate input; copy. Return list of tuples. Need handle unsorted input by sorting. Need not mutate input: iterate sorted(intervals, key=lambda x: x[0]) creates new list but references original tuples. That's fine, don't mutate. Return tuples.\n\nEdge cases: invalid intervals? Not specified. Could ignore. Empty input gives [].\n\nparse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on first equals, last duplicate key wins. Empty text gives {}. Missing equals or empty key raises ValueError.\n\nDetails: text could be None? Not specified; assume string. Empty text: text.strip() == '' -> {}. Split on ','. For each part: strip whitespace. Should we skip empty parts? Hmm. \"comma-separated key=value entries\" Empty text gives {}. Missing equals or an empty key raises ValueError. What about empty segments like \"a=1,,b=2\"? Not specified. Missing equals raises ValueError. An empty segment has no equals, so raises ValueError? But perhaps empty entries should be skipped? Need be careful.\n\nThe spec: parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n\nAlgorithm: if not text or text.strip()=='': return {}. parts = text.split(','). For each part, s = part.strip(). If not s: ? It doesn't contain '=', so missing equals -> ValueError. But is that intended? Possibly empty segment is not a valid entry, so raise ValueError. However, trailing comma \"a=1,\" would then raise. The spec doesn't say to ignore empties. I'd treat any non-empty? Actually \"Empty text gives {}\" only handles whole empty text. I'd say if s == '': raise ValueError? That may be surprising. Alternatively, skip empty parts after stripping, treating \",,\" as empty? But then missing equals? Hmm.\n\nLet's reason: Missing equals or an empty key raises ValueError. An empty part has no equals, so it satisfies \"missing equals\". Thus raise ValueError. Empty key: \"=v\" -> after split on first '=', key='', value='v' -> empty key raises. Also whitespace around key stripped -> \" \" -> strip -> '' -> empty key raises. Good. Split on first equals: key, _, value = s.partition('=')? partition gives ('','',s) if no '='. Need detect missing equals: if '=' not in s: raise ValueError. Then key, value = s.split('=', 1). key=key.strip(); value=value.strip(). If not key: raise ValueError. dict[key]=value. Last duplicate wins because assigning overwrites.\n\nShould value be stripped? \"strip whitespace\" likely applies to entries and keys/values. Strip whitespace around entries. I'd strip key and value too. Good.\n\nReturn only one Python code block, no imports, no prose. Code block with functions. Need no imports. Could include docstrings? Fine but maybe minimal.\n\nEnsure only one code block. No extra text."
+          }
+        }
+      ],
+      "created": 1797089889,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b7-2741863",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 1314,
+        "prompt_tokens": 154,
+        "total_tokens": 1468,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-ipyYJWYUqPtEPTtPHuJ0pnbDIoqVIIon",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 154,
+        "prompt_ms": 1597.508,
+        "prompt_per_token_ms": 10.373428571428573,
+        "prompt_per_second": 96.40014322306993,
+        "predicted_n": 1314,
+        "predicted_ms": 87774.562,
+        "predicted_per_token_ms": 66.85038994668697,
+        "predicted_per_second": 14.95877586948255
+      }
+    },
+    "wall_s": 89.3823459148407
+  },
+  {
+    "variant": "fixed",
+    "repeat": 1,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 42,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda iv: (iv[0], iv[1]))\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            last_start, last_end = merged.pop()\n            merged.append((last_start, max(last_end, end)))\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    if not text or not text.strip():\n        return {}\n    result = {}\n    for part in text.split(\",\"):\n        part = part.strip()\n        if not part:\n            continue\n        if \"=\" not in part:\n            raise ValueError(\"missing '=' in entry: \" + repr(part))\n        key, _, value = part.partition(\"=\")\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key in entry: \" + repr(part))\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797089951,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 395,
+        "prompt_tokens": 156,
+        "total_tokens": 551,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-IHJyeKb52GQt3cbHrTWdOztoqRFhwitD",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1655.398,
+        "prompt_per_token_ms": 10.61152564102564,
+        "prompt_per_second": 94.23715626091129,
+        "predicted_n": 395,
+        "predicted_ms": 23708.643,
+        "predicted_per_token_ms": 60.17422081218274,
+        "predicted_per_second": 16.618412112409807
+      }
+    },
+    "wall_s": 25.364948272705078
+  },
+  {
+    "variant": "fixed",
+    "repeat": 2,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 43,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    fib = []\n    a, b = 0, 1\n    for _ in range(n):\n        fib.append(a)\n        a, b = b, a + b\n    return fib\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: x[0])\n    merged = [tuple(sorted_intervals[0])]\n    for start, end in sorted_intervals[1:]:\n        last_start, last_end = merged[-1]\n        if start <= last_end:\n            new_end = max(last_end, end)\n            merged[-1] = (last_start, new_end)\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    result = {}\n    if text is None or text.strip() == \"\":\n        return result\n    for entry in text.split(\",\"):\n        entry = entry.strip()\n        if entry == \"\":\n            continue\n        if \"=\" not in entry:\n            raise ValueError(\"entry missing '='\")\n        key, _, value = entry.partition(\"=\")\n        key = key.strip()\n        if key == \"\":\n            raise ValueError(\"empty key\")\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797089976,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 396,
+        "prompt_tokens": 156,
+        "total_tokens": 552,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-fCkG2l5bUou2YEEnwFoCawzVVgdvHrXi",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1597.834,
+        "prompt_per_token_ms": 10.242525641025642,
+        "prompt_per_second": 97.63216954952766,
+        "predicted_n": 396,
+        "predicted_ms": 23852.31,
+        "predicted_per_token_ms": 60.38559493670886,
+        "predicted_per_second": 16.560240915869365
+      }
+    },
+    "wall_s": 25.45579195022583
+  },
+  {
+    "variant": "fixed",
+    "repeat": 3,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 44,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return []\n    result = [0]\n    if n == 1:\n        return result\n    result.append(1)\n    while len(result) < n:\n        result.append(result[-1] + result[-2])\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: x[0])\n    merged = [list(sorted_intervals[0])]\n    for start, end in sorted_intervals[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return [(s, e) for s, e in merged]\n\ndef parse_pairs(text):\n    if not text or not text.strip():\n        return {}\n    result = {}\n    for part in text.split(','):\n        part = part.strip()\n        if not part:\n            continue\n        if '=' not in part:\n            raise ValueError(\"missing '=' in entry\")\n        key, _, value = part.partition('=')\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key\")\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090003,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 409,
+        "prompt_tokens": 156,
+        "total_tokens": 565,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-69GrdHEYRypliftoGk060lyYfJdRvRi1",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1597.487,
+        "prompt_per_token_ms": 10.240301282051282,
+        "prompt_per_second": 97.65337683499146,
+        "predicted_n": 409,
+        "predicted_ms": 24693.843,
+        "predicted_per_token_ms": 60.524125000000005,
+        "predicted_per_second": 16.522337167203986
+      }
+    },
+    "wall_s": 26.296798944473267
+  },
+  {
+    "variant": "dspark3",
+    "repeat": 1,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 42,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: x[0])\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1] = (merged[-1][0], max(merged[-1][1], end))\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    result = {}\n    if not text or not text.strip():\n        return result\n    for entry in text.split(','):\n        entry = entry.strip()\n        if not entry:\n            continue\n        if '=' not in entry:\n            raise ValueError(\"missing '=' in entry: \" + entry)\n        key, _, value = entry.partition('=')\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key in entry: \" + entry)\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090025,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 378,
+        "prompt_tokens": 156,
+        "total_tokens": 534,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-sQaL8oSjONc6eWcsXIiqGu66gF27ahan",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1684.576,
+        "prompt_per_token_ms": 10.798564102564102,
+        "prompt_per_second": 92.60490473567235,
+        "predicted_n": 378,
+        "predicted_ms": 19063.749,
+        "predicted_per_token_ms": 50.56697347480106,
+        "predicted_per_second": 19.775753447026606,
+        "draft_n": 315,
+        "draft_n_accepted": 272
+      }
+    },
+    "wall_s": 20.751142263412476
+  },
+  {
+    "variant": "dspark3",
+    "repeat": 2,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 43,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: x[0])\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1] = (merged[-1][0], max(merged[-1][1], end))\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    if not text.strip():\n        return {}\n    result = {}\n    for entry in text.split(\",\"):\n        entry = entry.strip()\n        if not entry:\n            continue\n        if \"=\" not in entry:\n            raise ValueError(\"entry missing '=': \" + entry)\n        key, value = entry.split(\"=\", 1)\n        key = key.strip()\n        value = value.strip()\n        if not key:\n            raise ValueError(\"empty key\")\n        result[key] = value\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090045,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 376,
+        "prompt_tokens": 156,
+        "total_tokens": 532,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-lK299aNPgA2Ayx775UIHGjFH4PCxfzKh",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1615.667,
+        "prompt_per_token_ms": 10.356839743589743,
+        "prompt_per_second": 96.55454991653602,
+        "predicted_n": 376,
+        "predicted_ms": 18403.07,
+        "predicted_per_token_ms": 49.07485333333333,
+        "predicted_per_second": 20.377034918630425,
+        "draft_n": 303,
+        "draft_n_accepted": 274
+      }
+    },
+    "wall_s": 20.024603843688965
+  },
+  {
+    "variant": "dspark3",
+    "repeat": 3,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 44,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return []\n    if n == 1:\n        return [0]\n    fib = [0, 1]\n    while len(fib) < n:\n        fib.append(fib[-1] + fib[-2])\n    return fib\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda iv: (iv[0], iv[1]))\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            if end > merged[-1][1]:\n                merged[-1] = (merged[-1][0], end)\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    if text is None or text.strip() == \"\":\n        return {}\n    result = {}\n    for entry in text.split(\",\"):\n        entry = entry.strip()\n        if entry == \"\":\n            continue\n        if \"=\" not in entry:\n            raise ValueError(\"Missing '=' in entry: \" + entry)\n        key, value = entry.split(\"=\", 1)\n        key = key.strip()\n        value = value.strip()\n        if key == \"\":\n            raise ValueError(\"Empty key in entry: \" + entry)\n        result[key] = value\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090068,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 419,
+        "prompt_tokens": 156,
+        "total_tokens": 575,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-cbj2glvktogGSE3jSdu4Z1rPkkOyk8wl",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1613.427,
+        "prompt_per_token_ms": 10.342480769230768,
+        "prompt_per_second": 96.68860134359969,
+        "predicted_n": 419,
+        "predicted_ms": 21748.503,
+        "predicted_per_token_ms": 52.02991148325359,
+        "predicted_per_second": 19.21971365109589,
+        "draft_n": 357,
+        "draft_n_accepted": 299
+      }
+    },
+    "wall_s": 23.367920875549316
+  },
+  {
+    "variant": "dspark7",
+    "repeat": 1,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "7",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 42,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: x[0])\n    merged = []\n    current = list(sorted_intervals[0])\n    for start, end in sorted_intervals[1:]:\n        if start <= current[1]:\n            current[1] = max(current[1], end)\n        else:\n            merged.append(tuple(current))\n            current = [start, end]\n    merged.append(tuple(current))\n    return merged\n\ndef parse_pairs(text):\n    if not text or not text.strip():\n        return {}\n    result = {}\n    for item in text.split(','):\n        item = item.strip()\n        if not item:\n            continue\n        if '=' not in item:\n            raise ValueError(\"missing equals sign\")\n        key, value = item.split('=', 1)\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key\")\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090087,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 383,
+        "prompt_tokens": 156,
+        "total_tokens": 539,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-qiPdPMg6E4MsRTCIVh1SpRBkcvW22FEV",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1679.65,
+        "prompt_per_token_ms": 10.76698717948718,
+        "prompt_per_second": 92.87649212633583,
+        "predicted_n": 383,
+        "predicted_ms": 16396.853,
+        "predicted_per_token_ms": 42.923698952879576,
+        "predicted_per_second": 23.297153423281895,
+        "draft_n": 441,
+        "draft_n_accepted": 323
+      }
+    },
+    "wall_s": 18.08162212371826
+  },
+  {
+    "variant": "dspark7",
+    "repeat": 2,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "7",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 43,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    result = []\n    a, b = 0, 1\n    for _ in range(n):\n        result.append(a)\n        a, b = b, a + b\n    return result\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: (x[0], x[1]))\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            merged[-1] = (merged[-1][0], max(merged[-1][1], end))\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    result = {}\n    if not text or not text.strip():\n        return result\n    for entry in text.split(\",\"):\n        entry = entry.strip()\n        if not entry:\n            continue\n        if \"=\" not in entry:\n            raise ValueError(\"missing '=' in entry: %r\" % entry)\n        key, value = entry.split(\"=\", 1)\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key in entry: %r\" % entry)\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090106,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 390,
+        "prompt_tokens": 156,
+        "total_tokens": 546,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-AJJCWu7NpIHtW9TN0rqM3rp5bYW1jVrD",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1614.464,
+        "prompt_per_token_ms": 10.349128205128205,
+        "prompt_per_second": 96.62649647189409,
+        "predicted_n": 390,
+        "predicted_ms": 17070.335,
+        "predicted_per_token_ms": 43.88260925449871,
+        "predicted_per_second": 22.788070650048756,
+        "draft_n": 462,
+        "draft_n_accepted": 325
+      }
+    },
+    "wall_s": 18.690919876098633
+  },
+  {
+    "variant": "dspark7",
+    "repeat": 3,
+    "command": [
+      "${EXPERIMENT}/candidate-build/bin/llama-server",
+      "-m",
+      "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "-ngl",
+      "99",
+      "-fa",
+      "on",
+      "-t",
+      "4",
+      "-c",
+      "8192",
+      "--parallel",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18990",
+      "--jinja",
+      "--reasoning",
+      "auto",
+      "--reasoning-effort",
+      "none",
+      "-md",
+      "${EXPERIMENT}/dspark-Inkling-2-Mini-BF16-mainline.gguf",
+      "--spec-type",
+      "draft-dspark",
+      "--spec-draft-n-max",
+      "7",
+      "--spec-draft-sampling",
+      "probabilistic"
+    ],
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only one Python code block defining these three functions, with no imports:\n1. fibonacci(n): first n Fibonacci numbers starting at 0; n=0 gives []; negative n raises ValueError.\n2. merge_intervals(intervals): merge overlapping or touching (start,end) pairs, sorted by start. Return a list of tuples, do not mutate the input. Empty input gives [].\n3. parse_pairs(text): parse comma-separated key=value entries, strip whitespace, split on the first equals, last duplicate key wins. Empty text gives {}. Missing equals or an empty key raises ValueError.\n"
+        }
+      ],
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 40,
+      "seed": 44,
+      "max_tokens": 1536,
+      "cache_prompt": false,
+      "reasoning_effort": "none"
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "```python\ndef fibonacci(n):\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    fibs = []\n    a, b = 0, 1\n    for _ in range(n):\n        fibs.append(a)\n        a, b = b, a + b\n    return fibs\n\ndef merge_intervals(intervals):\n    if not intervals:\n        return []\n    sorted_intervals = sorted(intervals, key=lambda x: (x[0], x[1]))\n    merged = []\n    for start, end in sorted_intervals:\n        if merged and start <= merged[-1][1]:\n            if end > merged[-1][1]:\n                merged[-1] = (merged[-1][0], end)\n        else:\n            merged.append((start, end))\n    return merged\n\ndef parse_pairs(text):\n    result = {}\n    if not text or not text.strip():\n        return result\n    for part in text.split(\",\"):\n        part = part.strip()\n        if not part:\n            continue\n        if \"=\" not in part:\n            raise ValueError(\"missing equals sign\")\n        key, value = part.split(\"=\", 1)\n        key = key.strip()\n        if not key:\n            raise ValueError(\"empty key\")\n        result[key] = value.strip()\n    return result\n```"
+          }
+        }
+      ],
+      "created": 1797090124,
+      "model": "${HOME}/Models/majorana-1/Majorana-1.gguf",
+      "system_fingerprint": "b0-unknown",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 381,
+        "prompt_tokens": 156,
+        "total_tokens": 537,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-zLjjRyamVZREUw1gL9VLF9KRFxmqPbAk",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 156,
+        "prompt_ms": 1616.08,
+        "prompt_per_token_ms": 10.359487179487179,
+        "prompt_per_second": 96.52987475867532,
+        "predicted_n": 381,
+        "predicted_ms": 16607.213,
+        "predicted_per_token_ms": 43.703192105263156,
+        "predicted_per_second": 22.881623786001903,
+        "draft_n": 455,
+        "draft_n_accepted": 318
+      }
+    },
+    "wall_s": 18.229448795318604
+  }
+]
