@@ -245,6 +245,17 @@ MODELS = {
                                  args=(json.loads((ROOT / 'results/expert-stream-lossy-choice.json').read_text())['args']
                                        if (ROOT / 'results/expert-stream-lossy-choice.json').exists() else ['--slots', '16'])),
 }
+# Explicit TurboQuant campaign aliases; never replace the normal models or installed server.
+_tq = json.loads((ROOT / 'variants/turboquant/flint-liquid.json').read_text())
+for _model in _tq['models'].values():
+    for _setting, _base_cache in _tq['settings'].items():
+        _cache = _model.get('cache_overrides', {}).get(_setting, _base_cache)
+        MODELS[f"llamacpp/{_model['id']}-{_setting}"] = dict(
+            path=str(ROOT / _model['file']), bin=str(ROOT / _tq['server']),
+            ctx=_tq['context'], reasoning=_model['reasoning'], env=_tq['env'],
+            args=['-ctk', _cache['k'], '-ctv', _cache['v'], '--temp', str(_tq['temperature']),
+                  '--seed', str(_tq['seed']), '-b', '512', '-ub', '128', '--log-verbosity', '4'])
+
 for _k, _m in MODELS.items():
     _m['id'] = _k.split('/', 1)[1]
 

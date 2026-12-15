@@ -33,7 +33,9 @@ a small stand-in model, **OLMoE-1B-7B-0125-Instruct, MLX 4-bit (~3.89 GB)**, to 
 expert streaming safely; those results do not transfer directly to GLM.
 
 Recovery coverage: [Agentbox/Nav regression suite](benches/recovery-v1/README.md).
-Research: [TurboQuant on our local stack](research/2026-12-15-turboquant.md).
+Research: [TurboQuant on our local stack](research/2026-12-15-turboquant.md),
+[Liquid/Flint campaign and failures](docs/experiments/2026-12-15-turboquant-liquid.md),
+[Jeveration image generation](research/2026-12-15-jeveration.md).
 
 ## All docs
 

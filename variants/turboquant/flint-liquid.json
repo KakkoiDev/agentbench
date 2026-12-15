@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source": "https://github.com/TheTom/llama-cpp-turboquant",
+  "revision": "f7c3638e83ff6ee2c8c1ccd7db642dbe2360eccf",
+  "server": "engines/llama-turboquant/build/bin/llama-server",
+  "context": 32768,
+  "slots": 1,
+  "temperature": 0.2,
+  "seed": 42,
+  "env": {
+    "TURBO_SPARSE_V": "0",
+    "TURBO_LAYER_ADAPTIVE": "0",
+    "TURBO_AUTO_ASYMMETRIC": "0"
+  },
+  "settings": {
+    "f16": {
+      "k": "f16",
+      "v": "f16"
+    },
+    "q8": {
+      "k": "q8_0",
+      "v": "q8_0"
+    },
+    "turbo3": {
+      "k": "q8_0",
+      "v": "turbo3"
+    },
+    "turbo4": {
+      "k": "q8_0",
+      "v": "turbo4"
+    }
+  },
+  "models": {
+    "liquid": {
+      "ollama": "lfm2.5:8b-a1b-card",
+      "file": "models/gguf/lfm2.5-8b-a1b-q4_k_m.gguf",
+      "id": "lfm25-tq",
+      "reasoning": true,
+      "cache_overrides": {
+        "turbo3": {
+          "k": "turbo3",
+          "v": "turbo3"
+        },
+        "turbo4": {
+          "k": "turbo4",
+          "v": "turbo4"
+        }
+      },
+      "agent_profile": "profiles/llamacpp-lfm2.5-8b-a1b.json"
+    },
+    "flint": {
+      "ollama": "flint-1.1:40b-ud-q3_k_xl-agentbox-c32k",
+      "file": "models/gguf/flint-1.1-ud-q3_k_xl.gguf",
+      "id": "flint-tq",
+      "reasoning": true
+    }
+  }
+}

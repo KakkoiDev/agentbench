@@ -1,5 +1,7 @@
 # TurboQuant assessment — 2026-12-15
 
+Follow-up: [Liquid/Flint campaign, backend failures and provisional results](../docs/experiments/2026-12-15-turboquant-liquid.md). The assessment below preceded that campaign.
+
 Worth testing for long contexts and concurrent requests; **no measured speedup
 for our Majorana/Flint setup yet**. No runtime settings or weights changed, and no
 GPU benchmark was launched alongside the active Nav agent.
