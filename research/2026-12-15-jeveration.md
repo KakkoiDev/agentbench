@@ -1,8 +1,8 @@
 # Jeveration: fast image generation — reviewed 2026-12-15
 
-This is the model the user called “jevation.” It is worth a local benchmark.
-**No local latency or image-quality result has been measured yet.** The GPU is
-occupied by the Liquid cache campaign; do not run both at once.
+This is the model the user called “jevation.” A real-model smoke now passes
+after the Liquid campaign completed. Broader warm-latency and quality benches
+remain pending. Never run the image pipeline alongside a text-model campaign.
 
 ## Evidence
 
@@ -24,7 +24,7 @@ not AgentBench measurements. [MLX int8 model card](https://huggingface.co/c2p-cm
 
 Reviewed code is locally in ignored `engines/jeveration-mlx-port`, commit
 `c16e0a899ff0b12cb53145a48e6be6165fb39b21`.
-Model revisions inspected via Hub metadata (no weight downloads):
+Model revisions inspected via Hub metadata (the int8 bundle was subsequently downloaded):
 
 | Candidate | Revision |
 |---|---|
@@ -59,3 +59,35 @@ we must instrument loading and fully materialized inference separately.
 A normal chat server cannot simply emit these images: the runtime needs parallel
 image-code prediction, its task heads and image decoder. Integration with Agentbox
 would be a separate image-generation tool backed by this pipeline.
+
+## Minimaton integration smoke — 2026-12-15
+
+The user requested Jeveration for explicit **quick** image requests. Minimaton
+now routes that choice to an isolated per-request MLX process, including when
+ComfyUI is stopped, without the extra LLM prompt rewrite. It preserves the choice
+when Mini rewrites the subject. There is no silent model fallback. The code and
+setup notes are [Minimaton commit dcab733](https://github.com/KakkoiDev/minimaton/commit/dcab733).
+
+A separate Python 3.12 environment and pinned int8 bundle were installed outside
+the benchmark environment. The downloaded 6,176,403,392-byte safetensors file
+matched SHA-256 `f9b9b53bd0ac0727f498eb3138f86211afd5c4f5c87ec0386617b3c9c7a65c5d`.
+The download stalled partway; resuming with Xet disabled completed it. This was
+a setup failure, not an inference failure.
+
+One fresh process, under `.bench.lock`, generated a 512×512 PNG for
+“a red fox sitting in fresh snow, pine trees, morning sunlight”, seed 42. Visual
+inspection matched that scene. End-to-end wall time was **5.44 s**, comprising
+2.48 s imports/model load and 2.53 s generation/PNG encoding, plus process overhead.
+This is a busy-desktop first-process smoke, not a cold-SSD benchmark, a warm
+latency distribution or a broad quality score. The author’s warm 0.5 s claim
+has not been reproduced by this per-request integration.
+
+`time -l` measured 7.79 GB peak process memory footprint and 6.84 GB maximum RSS;
+MLX peak allocation was 6.76 GB. These counters overlap; do not add them or claim
+they measure total-machine RAM. The process exits to release model memory.
+The proposed multiple-prompt/repeat and int4 comparisons above remain unrun.
+
+Minimaton validation: full Go suite and vet passed, quick routing tests passed
+with the race detector, Python compilation passed, the real adapter emitted a
+valid inspected PNG, and the installed app restarted successfully. Fake-runtime
+Go tests check routing/errors/cancellation but do not measure generation quality.
