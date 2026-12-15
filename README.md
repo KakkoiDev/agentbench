@@ -32,6 +32,9 @@ machine on 2026-10-21 (it had been remembered as about 0.1). The lab's earlier r
 a small stand-in model, **OLMoE-1B-7B-0125-Instruct, MLX 4-bit (~3.89 GB)**, to learn
 expert streaming safely; those results do not transfer directly to GLM.
 
+Recovery coverage: [Agentbox/Nav regression suite](benches/recovery-v1/README.md).
+Research: [TurboQuant on our local stack](research/2026-12-15-turboquant.md).
+
 ## All docs
 
 0. [Lab guide: mission, method and how to continue](docs/00-lab-guide.md)

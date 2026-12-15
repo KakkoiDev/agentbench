@@ -11,6 +11,9 @@ bottleneck here).
 
 ## Scan log
 
+2026-12-15: reviewed TurboQuant paper, Google report, MLX Swift/Python caches,
+llama.cpp CLI and experimental Metal path. [Assessment and experiment protocol](2026-12-15-turboquant.md). No GPU run; Nav active.
+
 | Date | Scope | By |
 |---|---|---|
 | 2026-10-18 | MoE offloading, expert caching and prefetch, speculative prefetch, Apple Silicon SSD streaming (round 1, OLMoE lab) | Claude |
@@ -94,3 +97,4 @@ quarterly or on any new Colibri release, GLM release or Mac.
 | mastouri GLM-5.2 Colibri E8/IQ3 container (Aug 2026) | model conversion | [HF](https://huggingface.co/mastouri/GLM-5.2-colibri-E8-IQ3-with-int8-mtp) | 3.06 bpw Colibri container, 289 GB vs 429 GB int4 (-33%); card: 22-33% faster when disk-streaming, "no measurable loss"; ships int8 MTP and a warm `.coli_usage` | Cheapest byte cut available without a conversion, but it is GLM-5.2 (not 5.3) and Metal support for E8/IQ3 blocks is unverified (may run on the CPU like GGUF). Predates the window; missed by earlier scans | candidate (~289 GB download; `e8-iq3-glm52`) | 2026-12-01 |
 | Other GLM conversions in the window (TensorFold GLM-5.3-TFQ-Ultra, lipqil/anmol5656 int4 re-uploads, NVFP4, GLM-5.3-Flash variants) | model hub | [zai-org](https://huggingface.co/zai-org) | No new zai-org model after GLM-5.3 (GLM-5.4 rumour only); TFQ needs 512 GB and its own runtime; the rest are int4 re-uploads or GPU-only formats | Nothing smaller than what we have for full GLM-5.x | rejected | 2026-12-01 |
 | Apple M6 14" MacBook Pro reviews (shipped 2026-11-06) | hardware | [Tom's Guide review](https://www.tomsguide.com/computing/macbooks/apple-macbook-pro-m6-review) | Blackmagic read ~6.65 GB/s (16/24 GB units); 32 GB model 170 GB/s memory | Matches our ~6.5 GB/s: exact ceiling ~0.52 tok/s at no hits. No new Mac announced in the window | reference | 2026-12-01 |
+| TurboQuant KV compression | paper + runtime implementations | [paper](https://arxiv.org/abs/2504.19874), [review](2026-12-15-turboquant.md) | Compresses attention state; not model weights | Potential longer contexts/concurrency; Swift support verified, installed Majorana Metal/draft compatibility unverified; no measured local speed gain | watch (explicit backend variant needed) | 2026-12-15 |
