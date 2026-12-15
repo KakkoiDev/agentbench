@@ -1,6 +1,6 @@
 # Flint / Liquid TurboQuant campaign — 2026-12-15
 
-Status: **Liquid campaign running**, Flint variants prepared. This is an isolated
+Status: **Liquid campaign complete (nine runs)**, Flint variants prepared but not run. This is an isolated
 experimental server, not a change to the user's Ollama or Agentbox default.
 
 ## Reproduce
@@ -75,16 +75,16 @@ these are the normal `agentbox harness` coding benches, not the full host workfl
    (actual prompt token counts are recorded), three facts and a 1,024-token output
    cap. At 3,000 words all three turbo3 repeats produced no final answer and hit
    the cap in repetitive reasoning (0/3 facts); fp16 returned 3/3 in all three
-   repeats. All settings tested so far failed the 10,000-word probe, so that
+   repeats. All settings failed the 10,000-word probe, so that
    failure cannot be attributed exclusively to compression.
-4. **No coding-quality win.** All seven fully completed setting/repeat runs at
-   this snapshot solved 0/2 recovery tasks, often reaching both 600-second caps.
+4. **No coding-quality win.** All nine setting/repeat runs
+   solved 0/2 recovery tasks, often reaching both 600-second caps.
    One q8 trial edited a supplied test and is explicitly marked. Some broken
    edits cause unittest import errors (0/1 rather than 0/9); these are failures,
    not denominator improvements. Native coding scores and raw outputs are kept.
    Proxy BrokenPipe traces also occurred after clients timed out; these are not
    being counted as successful tool exchanges.
-5. **No speed win so far.** In the completed 3,000-word native probes, fp16 decode
+5. **No speed win.** In the completed 3,000-word native probes, fp16 decode
    was about 113 tokens/s, q8 about 113 and turbo3 about 101. Outputs differ and
    turbo3 failed recall, so these cannot be treated as equal-quality throughput.
    The short turbo3 smoke's roughly 109 tokens/s was never evidence of a win.
@@ -94,9 +94,25 @@ these are the normal `agentbox harness` coding benches, not the full host workfl
    initially mistook TIME_WAIT for a live listener; `SO_REUSEADDR` fixes the
    probe without permitting replacement of an active listener.
 
-The final fp16/q8 repeats were still running when this note was written. Do not
-promote turbo3 to a default. Complete the controls, then consider turbo4 or a
-separate kernel/quality investigation. Benchmark validation: four new unit tests
+All nine runs finished. Completion means the trials ran, not that the tasks
+passed. Aggregated native results (three facts at each of three lengths, three
+repeats; 27 possible facts per setting):
+
+| Cache | Facts recalled | KV allocated | Mean decode tokens/s, 300 / 3,000 / 10,000 words | Coding tasks solved |
+| --- | --- | --- | --- | --- |
+| fp16 | 18/27 | 384 MiB | 115.4 / 112.9 / 105.5 | 0/6 |
+| q8 | 18/27 | 204 MiB | 115.6 / 112.8 / 104.3 | 0/6 |
+| turbo3 | 9/27 | 150 MiB | 107.5 / 101.0 / 89.4 | 0/6 |
+
+These timing means include failed responses and unequal output lengths. They
+are not equal-quality speed comparisons. Turbo3 lost recall and was slower;
+its 234 MiB KV saving over fp16 does not justify promotion. q8 preserved recall
+on these probes and saved 180 MiB, but showed no coding or throughput gain.
+All settings failed the longest probe; that shared failure deserves a separate
+model/prompt/harness investigation before attributing it to cache compression.
+Keep the existing default. Consider turbo4 only as a new, controlled experiment.
+
+Benchmark validation: four new unit tests
 pass; `make test` ran 160 tests with two existing private-result failures, one
 missing-local-GLM error and eight skips. The lock-holder test that failed on an
 earlier run passed this time.
